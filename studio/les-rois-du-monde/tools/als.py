@@ -1,15 +1,19 @@
-"""Ableton Live 12 set (.als) writer: MIDI tracks, one empty audio track, return tracks, locators.
+"""Ableton Live 12 set (.als) writer: MIDI tracks, empty audio tracks, return tracks, locators.
 
 Adapted from als-generator by Daito Manabe (MIT, see LICENSES/als-generator-MIT.txt),
-https://github.com/daitomanabe/als-generator at commit 955c954 (references/als_generator.py
-and scripts/build_als.py). Every XML element below is the form those files write; the sets
-they produce were reported to open in Live 12.4.16. Changes made here:
+https://github.com/daitomanabe/als-generator at commit 955c954. Provenance of the XML forms:
 
-* one allocator for the whole Pointee namespace (AutomationTarget, ModulationTarget,
-  ControllerTargets, Pointee), so Ids can never collide, and NextPointeeId computed from the
-  largest Id actually written (gate 3 of the als-generator QA notes);
-* track volume, locators, return tracks without devices and an empty audio track in one set.
+* MIDI tracks and MIDI clips: references/als_generator.py (its sets are reported as opening in "Live 12");
+* audio tracks, return tracks, sends, locators, main and pre-hear tracks: scripts/build_als.py (its sets
+  are reported as opening in Live 12.4.16).
 
+Forms neither reference wrote (not yet opened in Live by anyone): a deactivated track (Speaker
+Manual false, on CHORD MAP in the main set only), sends on MIDI tracks, return tracks without devices,
+empty audio tracks in the same set as MIDI tracks, and one shared counter for the Pointee namespace
+(the layout format.md recommends). The backup set avoids the first four and, with pointee_start,
+numbers Pointee elements from 19700 exactly as als_generator.py does.
+
+NextPointeeId is computed from the largest Id actually written (gate 3 of the QA notes).
 Documents are written as Live 12.3 documents (MinorVersion 12.0_12300): they need Live 12.3 or
 later. No devices are written: instruments and effects are added in Live (see GUIDE.md).
 """
@@ -28,12 +32,24 @@ VOL_MAX = 1.99526238        # +6 dB
 
 
 class IDAlloc:
-    def __init__(self, start: int):
+    """Ids of the Pointee namespace. By default one counter for everything (format.md: 'issue Ids from
+    one shared allocator'). With pointee_start, <Pointee Id> elements come from their own counter, as in
+    the reference als_generator.py (aid from 1, pid from 19700)."""
+
+    def __init__(self, start: int, pointee_start: int | None = None):
         self._next = start
+        self._pointee = pointee_start
 
     def next(self) -> int:
         v = self._next
         self._next += 1
+        return v
+
+    def pointee(self) -> int:
+        if self._pointee is None:
+            return self.next()
+        v = self._pointee
+        self._pointee += 1
         return v
 
 
@@ -287,7 +303,7 @@ def midi_track_xml(track: Track, track_id: int, aid: IDAlloc, n_returns: int) ->
         if a.start + a.length > b.start + 1e-9:
             raise ValueError(f"overlapping clips on {track.name}: {a.name} / {b.name}")
     clip_xml = "".join(midi_clip_xml(c, i, track.color) for i, c in enumerate(clips))
-    seq_p, mix_p, frz_p = aid.next(), aid.next(), aid.next()
+    seq_p, mix_p, frz_p = aid.pointee(), aid.pointee(), aid.pointee()
     return (
         f'<MidiTrack Id="{track_id}" SelectedToolPanel="2" SelectedTransformationName="Arpeggiate" SelectedGeneratorName="Rhythm">'
         f'{xml_track_head(track.name, track.color)}'
@@ -319,7 +335,7 @@ def audio_track_xml(track: Track, track_id: int, aid: IDAlloc, n_returns: int) -
     """An empty audio track (no clips): the vocal is dropped in by hand in Live."""
     if track.clips:
         raise ValueError("audio clips are not written by this tool")
-    mix_p, seq_p, frz_p = aid.next(), aid.next(), aid.next()
+    mix_p, seq_p, frz_p = aid.pointee(), aid.pointee(), aid.pointee()
     return (
         f'<AudioTrack Id="{track_id}" SelectedToolPanel="3" SelectedTransformationName="" SelectedGeneratorName="">'
         f'{xml_track_head(track.name, track.color)}'
@@ -339,7 +355,7 @@ def audio_track_xml(track: Track, track_id: int, aid: IDAlloc, n_returns: int) -
 
 
 def return_track_xml(ret: ReturnTrack, track_id: int, aid: IDAlloc, n_returns: int) -> str:
-    mix_p, frz_p = aid.next(), aid.next()
+    mix_p, frz_p = aid.pointee(), aid.pointee()
     return (
         f'<ReturnTrack Id="{track_id}" SelectedToolPanel="7" SelectedTransformationName="" SelectedGeneratorName="">'
         f'{xml_track_head(ret.name, ret.color)}'
@@ -354,7 +370,7 @@ def return_track_xml(ret: ReturnTrack, track_id: int, aid: IDAlloc, n_returns: i
 
 
 def main_track_xml(tempo, aid):
-    mix_p, tempo_a, tempo_m, ts_a = aid.next(), aid.next(), aid.next(), aid.next()
+    mix_p, tempo_a, tempo_m, ts_a = aid.pointee(), aid.next(), aid.next(), aid.next()
     env = '<AutomationTransformViewState><IsTransformPending Value="false"/><TimeAndValueTransforms/></AutomationTransformViewState>'
     return (
         f'<MainTrack SelectedToolPanel="7" SelectedTransformationName="" SelectedGeneratorName="">'
@@ -394,7 +410,7 @@ def main_track_xml(tempo, aid):
         f'<TempoAutomationViewBottom Value="60"/><TempoAutomationViewTop Value="200"/>'
         f'</Mixer>'
         f'<FreezeSequencer><AudioSequencer Id="0">'
-        f'{xml_device_header(aid, aid.next())}<ClipSlotList>{xml_clip_slots()}</ClipSlotList><MonitoringEnum Value="1"/><KeepRecordMonitoringLatency Value="true"/>'
+        f'{xml_device_header(aid, aid.pointee())}<ClipSlotList>{xml_clip_slots()}</ClipSlotList><MonitoringEnum Value="1"/><KeepRecordMonitoringLatency Value="true"/>'
         f'<Sample><ArrangerAutomation><Events/>{env}</ArrangerAutomation></Sample>'
         f'{xml_modulation_targets(aid)}{xml_sequencer_tail()}'
         f'</AudioSequencer></FreezeSequencer>'
@@ -404,7 +420,7 @@ def main_track_xml(tempo, aid):
 
 
 def prehear_track_xml(aid):
-    mix_p = aid.next()
+    mix_p = aid.pointee()
     return (
         f'<PreHearTrack SelectedToolPanel="7" SelectedTransformationName="" SelectedGeneratorName="">'
         f'<LomId Value="0"/><LomIdView Value="0"/><IsContentSelectedInDocument Value="false"/><PreferredContentViewMode Value="0"/>'
@@ -508,13 +524,14 @@ def max_id(root) -> int:
     return m
 
 
-def build_set_xml(tempo: float, tracks: list, returns: list, locators: list, length_beats: float, creator: str) -> str:
+def build_set_xml(tempo: float, tracks: list, returns: list, locators: list, length_beats: float, creator: str,
+                  pointee_start: int | None = None) -> str:
     if not (60 <= tempo <= 200):
         raise ValueError("tempo outside 60-200")
     names = [t.name for t in tracks] + [r.name for r in returns]
     if len(set(names)) != len(names):
         raise ValueError("track names must be unique")
-    aid = IDAlloc(1)
+    aid = IDAlloc(1, pointee_start)
     n_ret = len(returns)
     parts = []
     tid = 10
@@ -535,7 +552,7 @@ def build_set_xml(tempo: float, tracks: list, returns: list, locators: list, len
     footer = FOOTER.replace("__LOOPLEN__", g(length_beats)).replace("__LOCATORS__", locators_xml(locators))
     body = (f'<Tracks>{"".join(parts)}</Tracks>{main}{prehear}{sends_pre}{scenes_xml(tempo)}{footer}')
     probe = ET.fromstring(f"<LiveSet>{body}</LiveSet>")   # well-formed check and Id scan
-    next_pointee = max(max_id(probe), aid._next) + 1
+    next_pointee = max(max_id(probe), aid._next, aid._pointee or 0) + 1
     return (f'<?xml version="1.0" encoding="UTF-8"?>'
             f'<Ableton MajorVersion="5" MinorVersion="{MINOR_VERSION}" SchemaChangeCount="1" Creator="{esc(creator)}" Revision="">'
             f'<LiveSet><NextPointeeId Value="{next_pointee}"/><OverwriteProtectionNumber Value="3075"/><LomId Value="0"/><LomIdView Value="0"/>'
@@ -543,6 +560,7 @@ def build_set_xml(tempo: float, tracks: list, returns: list, locators: list, len
 
 
 def write_set(path, **kw) -> str:
+    """Write a gzip-compressed set to `path` (keywords as build_set_xml)."""
     xml = build_set_xml(**kw)
     ET.fromstring(xml)
     with gzip.open(path, "wb") as f:

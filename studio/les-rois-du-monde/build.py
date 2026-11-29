@@ -15,6 +15,7 @@ Aucune mélodie ni parole de l'original n'est reproduite : la voix vient de ta p
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 from pathlib import Path
@@ -46,7 +47,7 @@ SECTIONS = [
     ("04", "Procession", 81, 16, "04 Procession - instrumental, pedale Eb"),
     ("05", "Chant II", 97, 16, "05 Chant II - VOX refrain 2 (orig 49-56) x2"),
     ("06", "Fire", 113, 32, "06 Fire - acid hypnotique, sans voix"),
-    ("07", "Clearing", 145, 16, "07 Clairiere - VOX couplet 2 (orig 33-48), Eb MAJEUR"),
+    ("07", "Clairiere", 145, 16, "07 Clairiere - VOX couplet 2 (orig 33-48), Eb MAJEUR"),
     ("08", "Pont Rise", 161, 16, "08 Pont Rise - pont x2, montee"),
     ("09", "Rois", 177, 32, "09 Rois - VOX refrains finaux (orig 65-96)"),
     ("10", "Embers", 209, 16, "10 Embers - VOX couplet 1 (orig 9-24), Eb majeur"),
@@ -65,6 +66,12 @@ VOCAL_PLAN = [
     ("VOX REF", 177, 32, 65, 96, "Refrains finaux"),
     ("VOX COUP", 209, 16, 9, 24, "Couplet 1 (embers)"),
 ]
+
+# Region kept on each vocal track, as "bar.beat" (GUIDE 3.4). Refrains keep a 1-beat pickup; a refrain's
+# first pass stops on beat 4 where its second pass starts; couplets start on the downbeat and stop on
+# beat 4 of their last bar (so they do not carry the next refrain's pickup).
+VOCAL_REGIONS = {65: ("64.4", "72.4"), 73: ("72.4", "81.1"), 97: ("96.4", "104.4"), 105: ("104.4", "113.1"),
+                 145: ("145.1", "160.4"), 177: ("176.4", "209.1"), 209: ("209.1", "224.4")}
 
 # ------------------------------------------------------------------ harmony
 REFRAIN = [("Ebm", 2), ("Abm7", 2), ("Db", 2), ("Bb7/D", 2)]                          # 2 bars
@@ -276,9 +283,16 @@ def p_perc():
     return out
 
 
+def lead_cb_spans():
+    return [(b, b + d) for p, b, d, v in p_lead() if p % 12 == 11]
+
+
 def p_bell():
+    """Bb3 every 3 sixteenths. Bb is a chord tone of Ebm, Bb, Bb7/D, Gb, Gm, Eb... and a colour on the
+    others (9th on Abm7/Ab, 6th on Db, major 7th on Cb). It rests while the lead holds a Cb (minor 9th)."""
     out = []
     hit = 0
+    cb = lead_cb_spans()
     for bar in range(25, 241):
         for s in range(1, 17):
             g = (bar - 25) * 16 + (s - 1)
@@ -288,6 +302,8 @@ def p_bell():
             k = hit
             hit += 1
             if 145 <= bar <= 160 or (bar == 176 and s >= 13):
+                continue
+            if any(a - 1e-9 <= B(bar, s) < z - 1e-9 for a, z in cb):
                 continue
             out.append((70, B(bar, s), 0.25, v))
             if 177 <= bar <= 208 and k % 4 == 0 and chord_at(B(bar, s))[2] != "Abm7":
@@ -306,7 +322,7 @@ def bass_mode(bar):
 
 
 ROLL_STEPS = [s for s in range(1, 17) if (s - 1) % 4]          # 2,3,4,6,7,8,...
-ROLL_VEL = {1: 100, 2: 75, 3: 90}
+ROLL_VEL = {1: 80, 2: 90, 3: 100}    # the 16th right after the kick is the softest
 
 
 def p_bass():
@@ -328,7 +344,10 @@ def p_bass():
                     p, v = p + 12, 80
                 out.append((p, B(bar, s), 0.2, v))
         elif m == "whole":
-            out.append((bass_root(B(bar)), B(bar), 4.0, 80))
+            if bar == 145:   # the impact carries the Eb sub for the first half-bar
+                out.append((bass_root(B(bar)), B(bar, 9), 2.0, 80))
+            else:
+                out.append((bass_root(B(bar)), B(bar), 4.0, 80))
     return out
 
 
@@ -354,7 +373,7 @@ def var_b(var):
 
 def acid_template(sym):
     r, ivs, _ = th.parse(sym)
-    R = 44 + ((r - 44) % 12)
+    R = 49 + ((r - 49) % 12)        # Db2..C3: always above the ROLL BASS (no unison, nothing under 120 Hz)
     third, fifth = R + ivs[1], R + 7
     return [(R, 127, False), (R, 80, False), (R + 12, 100, True), (R, 80, False), (third, 100, False), None,
             (R + 12, 127, True), (fifth, 90, False)]
@@ -536,7 +555,7 @@ def p_riser():
 
 
 def p_impact():
-    return [(39, B(bar), 4.0, 120) for bar in (145, 177)]
+    return [(39, B(bar), 2.0, 120) for bar in (145, 177)]
 
 
 def p_chordmap():
@@ -602,6 +621,34 @@ def transpose_symbol(sym, n):
     return out
 
 
+def progression_label(syms):
+    """'Ebm Abm7 Db Bb7/D' x16 -> '(Ebm Abm7 Db Bb7/D) x16'; whole symbols only."""
+    out, i = [], 0
+    while i < len(syms):
+        best = (1, 1)
+        for size in range(1, 9):
+            cell = syms[i:i + size]
+            if len(cell) < size:
+                break
+            n = 1
+            while syms[i + n * size:i + (n + 1) * size] == cell:
+                n += 1
+            if n > 1 and size * n > best[0] * best[1]:
+                best = (size, n)
+        size, n = best
+        cell = " ".join(syms[i:i + size])
+        out.append(f"({cell}) x{n}" if n > 1 and size > 1 else (f"{cell} x{n}" if n > 1 else cell))
+        i += size * n
+    text, keep = "", []
+    for part in out:
+        if len(text) + len(part) + 1 > 196:
+            keep.append("...")
+            break
+        keep.append(part)
+        text = " ".join(keep)
+    return " ".join(keep)
+
+
 def clips_for(name, notes, transpose=0):
     """One clip per section that has notes; times relative to the clip."""
     clips = []
@@ -615,7 +662,7 @@ def clips_for(name, notes, transpose=0):
                 raise ValueError(f"{name}: note at beat {t} runs past the end of section {sname}")
         label = f"{sid} {sname}"
         if name == "CHORD MAP":
-            label += " | " + " ".join(transpose_symbol(sym, transpose) for s, d, sym, k in HARMONY if a <= s < b)[:200]
+            label += " | " + progression_label([transpose_symbol(sym, transpose) for s, d, sym, k in HARMONY if a <= s < b])
         clips.append(als.Clip(start=a, length=b - a, name=label,
                               notes=[(p, t - a, d, v) for p, t, d, v in inside]))
     return clips
@@ -625,7 +672,7 @@ def build_tracks(parts, transpose=0, with_audio=True):
     tracks = []
     for name, fn, color, vol, sends, tonal, inst in PARTS:
         t = als.Track(name=name, color=color, volume_db=0.0 if name == "CHORD MAP" else vol,
-                      sends_db=list(sends) if with_audio else [], muted=(name == "CHORD MAP"),
+                      sends_db=list(sends) if with_audio else [], muted=(name == "CHORD MAP" and with_audio),
                       clips=clips_for(name, parts[name], transpose))
         tracks.append(t)
     if with_audio:
@@ -652,7 +699,7 @@ def song_map(transpose=0):
         "duration_s": round(TOTAL_BARS * 4 * 60 / TEMPO, 1),
         "sections": [{"id": sid, "name": n, "start_bar": s, "bars": b, "locator": loc} for sid, n, s, b, loc in SECTIONS],
         "vocal_plan": [{"track": t, "edit_start_bar": s, "bars": n, "orig_bars": [o1, o2], "label": lab,
-                        "shift_bars": s - o1,
+                        "shift_bars": s - o1, "copy_at_bar": s - o1 + 1, "region": list(VOCAL_REGIONS[s]),
                         "orig_time_s": [round(ORIG_BAR1_S + (o1 - 1) * 240 / ORIG_TEMPO, 2),
                                         round(ORIG_BAR1_S + o2 * 240 / ORIG_TEMPO, 2)]}
                        for t, s, n, o1, o2, lab in VOCAL_PLAN],
@@ -686,20 +733,30 @@ def main():
     print(f"musique : {sum(len(v) for v in parts.values())} notes, toutes les verifications passent")
 
     # 2. Live sets
+    # Both sets are written to temporary files and only replace the previous ones once they pass.
     main_set = project / f"{TITLE}{suffix}.als"
-    als.write_set(main_set, tempo=TEMPO, tracks=build_tracks(parts, a.transpose, True),
-                  returns=[als.ReturnTrack(n, c) for n, c in RETURNS], locators=locators(a.transpose),
-                  length_beats=B(TOTAL_BARS + 1), creator="aplanos studio build.py (als-generator forms)")
     safe_set = project / f"{TITLE}{suffix} (secours, MIDI seul).als"
-    als.write_set(safe_set, tempo=TEMPO, tracks=build_tracks(parts, a.transpose, False), returns=[], locators=[],
-                  length_beats=B(TOTAL_BARS + 1), creator="aplanos studio build.py (als-generator forms)")
-    ok1 = check(str(main_set), expect_tracks=len(PARTS) + len(AUDIO_TRACKS) + len(RETURNS),
-                expect_locators=len(SECTIONS), verbose=False)
-    ok2 = check(str(safe_set), expect_tracks=len(PARTS), expect_locators=0, verbose=False)
+    exp_main = dict(expect_tracks=len(PARTS) + len(AUDIO_TRACKS) + len(RETURNS), expect_locators=len(SECTIONS))
+    exp_safe = dict(expect_tracks=len(PARTS), expect_locators=0)
+    tmp_main, tmp_safe = main_set.with_name(main_set.name + ".tmp"), safe_set.with_name(safe_set.name + ".tmp")
+    creator = "aplanos studio build.py (als-generator forms)"
+    als.write_set(tmp_main, tempo=TEMPO, tracks=build_tracks(parts, a.transpose, True),
+                  returns=[als.ReturnTrack(n, c) for n, c in RETURNS], locators=locators(a.transpose),
+                  length_beats=B(TOTAL_BARS + 1), creator=creator)
+    # the backup set keeps the reference generator's layout: no returns, sends, audio tracks or locators,
+    # every track active, Pointee elements numbered from 19700 as in als_generator.py
+    als.write_set(tmp_safe, tempo=TEMPO, tracks=build_tracks(parts, a.transpose, False), returns=[], locators=[],
+                  length_beats=B(TOTAL_BARS + 1), creator=creator, pointee_start=19700)
+    ok1 = check(str(tmp_main), verbose=False, **exp_main)
+    ok2 = check(str(tmp_safe), verbose=False, **exp_safe)
     if not (ok1 and ok2):
-        check(str(main_set), verbose=True)
-        check(str(safe_set), verbose=True)
+        check(str(tmp_main), verbose=True, **exp_main)
+        check(str(tmp_safe), verbose=True, **exp_safe)
+        tmp_main.unlink(missing_ok=True)
+        tmp_safe.unlink(missing_ok=True)
         sys.exit(1)
+    os.replace(tmp_main, main_set)
+    os.replace(tmp_safe, safe_set)
     print(f"sets Live : {main_set.name} + version de secours, controles structurels OK")
 
     # 3. MIDI files

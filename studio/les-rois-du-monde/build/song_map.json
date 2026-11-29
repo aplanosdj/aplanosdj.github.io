@@ -50,7 +50,7 @@
   },
   {
    "id": "07",
-   "name": "Clearing",
+   "name": "Clairiere",
    "start_bar": 145,
    "bars": 16,
    "locator": "07 Clairiere - VOX couplet 2 (orig 33-48), Eb MAJEUR"
@@ -102,6 +102,11 @@
    ],
    "label": "Refrain 1, passe 1 (filtree passe-bande)",
    "shift_bars": 40,
+   "copy_at_bar": 41,
+   "region": [
+    "64.4",
+    "72.4"
+   ],
    "orig_time_s": [
     50.99,
     67.66
@@ -117,6 +122,11 @@
    ],
    "label": "Refrain 1, passe 2 (pleine)",
    "shift_bars": 48,
+   "copy_at_bar": 49,
+   "region": [
+    "72.4",
+    "81.1"
+   ],
    "orig_time_s": [
     50.99,
     67.66
@@ -132,6 +142,11 @@
    ],
    "label": "Refrain 2, passe 1",
    "shift_bars": 48,
+   "copy_at_bar": 49,
+   "region": [
+    "96.4",
+    "104.4"
+   ],
    "orig_time_s": [
     100.99,
     117.66
@@ -147,6 +162,11 @@
    ],
    "label": "Refrain 2, passe 2 (throws)",
    "shift_bars": 56,
+   "copy_at_bar": 57,
+   "region": [
+    "104.4",
+    "113.1"
+   ],
    "orig_time_s": [
     100.99,
     117.66
@@ -162,6 +182,11 @@
    ],
    "label": "Couplet 2 (clairiere, Eb majeur)",
    "shift_bars": 112,
+   "copy_at_bar": 113,
+   "region": [
+    "145.1",
+    "160.4"
+   ],
    "orig_time_s": [
     67.66,
     100.99
@@ -177,6 +202,11 @@
    ],
    "label": "Refrains finaux",
    "shift_bars": 112,
+   "copy_at_bar": 113,
+   "region": [
+    "176.4",
+    "209.1"
+   ],
    "orig_time_s": [
     134.32,
     200.99
@@ -192,6 +222,11 @@
    ],
    "label": "Couplet 1 (embers)",
    "shift_bars": 200,
+   "copy_at_bar": 201,
+   "region": [
+    "209.1",
+    "224.4"
+   ],
    "orig_time_s": [
     17.66,
     50.99

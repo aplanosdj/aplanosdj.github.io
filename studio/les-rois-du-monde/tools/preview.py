@@ -61,8 +61,10 @@ def render(parts, outdir: Path, tempo, total_bars, suffix=""):
             mix += stem
 
     add(m.render("kick", parts["KICK"]), "kick")
+    # rumble only over the Eb pedal (GUIDE section 6): 9-62, 81-94, 113-142, 225-240
+    rumble_ranges = [(9, 62), (81, 94), (113, 142), (225, 240)]
     rumble_notes = [(36, b, 1.0, 100) for b in kick_beats
-                    if (B(9) <= b < B(145)) or b >= B(177)]
+                    if any(B(x) <= b < B(y + 1) for x, y in rumble_ranges)]
     add(m.render("rumble", rumble_notes), "rumble")
     add(m.render("clap", parts["CLAP"]), "clap", True)
     hats = [n for n in parts["HATS"] if n[0] == 42]

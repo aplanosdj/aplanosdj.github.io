@@ -18,21 +18,21 @@ KIND_FR = {"pedal": "pédale", "drone": "drone", "turn": "transition", "refrain"
            "couplet": "couplet (majeur)", "pont": "pont"}
 
 RECIPES = [
-    ("KICK", "Drum Rack, pad C1", "kick 909 ou techno long, accordé sur Eb ; Saturator → EQ Eight ; envoi C −6 dB ; source des sidechains"),
-    ("CLAP", "Drum Rack, pad D#1", "clap 909 ; roulements en 96, 173–176 (Transpose 0 → +7) et 192"),
+    ("KICK", "Drum Rack, pad C1", "kick court (909, Decay bas), accordé sur Eb ; Saturator → EQ Eight ; source des sidechains et du rumble"),
+    ("CLAP", "Drum Rack, pad D#1", "clap 909 ; roulements en 96, 173–176 (Transpose du Simpler 0 → +7) et 192"),
     ("HATS", "Drum Rack, F#1 / A#1", "909 fermée / ouverte, même Choke Group ; EQ HP 300 Hz"),
     ("RIDE", "Drum Rack, pad D#2", "ride 909 ; EQ HP 500 Hz"),
     ("PERC", "Drum Rack, C#1 + A1 B1 D2", "rim en cycle de 5, toms accordés vers Eb"),
-    ("BELL", "Operator (Suite) / Simpler", "une seule note Bb3, cycle de 3 ; passe-bande 2 kHz → Delay 3/16"),
-    ("ROLL BASS", "Drift, Mono", "Triangle + Saw −1 oct, LP ≈ 380 Hz ; sidechain KICK ; Bass Mono 120 Hz"),
-    ("ACID", "Drift, Mono + Glide", "Saw, LP Type II, Res ≈ 70 % ; Saturator → Auto Filter automatisé → Delay"),
+    ("BELL", "Operator (Suite) / Simpler", "une seule note Bb3, cycle de 3 ; Operator Coarse 2 / 7, Transpose −12 ; passe-bande 2 kHz → Delay 3/16"),
+    ("ROLL BASS", "Drift, Mono", "Triangle + Saw −1 oct, LP ≈ 380 Hz ; Saturator Analog Clip ; sidechain KICK ; Bass Mono 120 Hz"),
+    ("ACID", "Drift, Mono, Legato + Glide", "Saw, LP Type II, Res ≈ 70 %, Freq Mod Env 2 + Velocity ; Saturator → Auto Filter automatisé → Delay"),
     ("PAD", "Wavetable (Suite) / Drift Poly", "drones en quinte à vide, accords tenus ; Chorus-Ensemble → Auto Filter → sidechain"),
     ("ARP", "Drift", "Pulse + Saw +1 oct, LP ≈ 1,2 kHz ; Delay 3/16 ping-pong"),
-    ("LEAD", "Wavetable (Suite) / Drift Unison", "supersaw, LP ≈ 5 kHz ; −2 dB vers 3 kHz pour la voix"),
+    ("LEAD", "Wavetable (Suite) / Drift Unison", "supersaw en Poly, sans octave en dessous, LP ≈ 5 kHz ; −2 dB vers 3 kHz pour la voix"),
     ("CHANT CHOP", "Drum Rack C1 / C#1 / D1", "chop de la mesure 25 (temps 1–2), version inversée, note finale de l'original"),
     ("CRASH", "Drum Rack, pad C#2", "crash 909"),
     ("RISER", "Drift, Noise seul", "enveloppe de clip sur le cutoff : montée (Eb3) ou descente (Eb2)"),
-    ("IMPACT", "Drift, sinus", "Env 2 → pitch +24 → 0 en ≈ 600 ms ; réverb 3 s"),
+    ("IMPACT", "Drift, sinus", "Pitch Mod par Env 2 (≈ deux octaves → 0 en ≈ 600 ms) ; réverb 3 s"),
     ("CHORD MAP", "piste désactivée", "la grille exacte en accords plaqués, pour vérifier un calage de voix"),
 ]
 
@@ -50,7 +50,8 @@ def data():
                 counts[k] += 1 if k == first else 0.25
         act[name] = [round(c, 2) for c in counts]
     harmony = [{"s": s, "d": d, "c": sym, "k": k} for s, d, sym, k in S.HARMONY]
-    vocals = [{"t": t, "a": a, "n": n, "o1": o1, "o2": o2, "l": lab, "shift": a - o1}
+    vocals = [{"t": t, "a": a, "n": n, "o1": o1, "o2": o2, "l": lab, "shift": a - o1,
+               "r0": S.VOCAL_REGIONS[a][0], "r1": S.VOCAL_REGIONS[a][1]}
               for t, a, n, o1, o2, lab in S.VOCAL_PLAN]
     sections = [{"id": sid, "n": n, "a": a, "b": b, "loc": loc} for sid, n, a, b, loc in S.SECTIONS]
     return {"tempo": S.TEMPO, "orig": S.ORIG_TEMPO, "bar1": S.ORIG_BAR1_S, "bars": bars, "act": act,
@@ -125,7 +126,7 @@ button.bar-btn { all: unset; }
 
   <section>
     <h2>Placer la voix</h2>
-    <p style="margin-bottom:12px">Cale d'abord la voix sur sa grille d'origine : Warp en Complex Pro, <b>Set 1.1.1 Here</b> sur le premier temps fort (0:00,99), Seg. BPM <b>115.2</b>. Pose ensuite une copie du clip entier avec son début sur la mesure « 1.1.1 à », et garde seulement la région. Chaque région commence un temps avant pour garder la levée.</p>
+    <p style="margin-bottom:12px">Cale d'abord la voix sur sa grille d'origine : Warp en Complex Pro, <b>Warp From Here (Straight)</b> puis <b>Set 1.1.1 Here</b> sur le premier temps fort (0:00,99), BPM <b>115.2</b>. Colle ensuite une copie du clip entier sur une piste de travail, avec son début à la mesure « copie à », découpe la région, puis glisse-la verticalement sur sa piste VOX. Ne pose jamais une copie entière sur une piste VOX : elle écraserait les régions déjà posées. « 64.4 » se lit mesure 64, temps 4.</p>
     <div class="tablewrap"><table id="vox"></table></div>
   </section>
 
@@ -191,7 +192,7 @@ lanes.slice(3).forEach(l => {
     if (!c) continue;
     const o = Math.min(1, .35 + .65 * Math.sqrt(c / 16));
     const muted = l.track === "CHORD MAP";
-    s += `<rect class="cell" x="${X(b)}" y="${l.y}" width="${BAR_W - 1}" height="${l.h}" fill="${muted ? col("muted") : col("accent")}" fill-opacity="${o.toFixed(2)}"/>`;
+    s += `<rect class="cell" x="${X(b)}" y="${l.y}" width="${BAR_W - 1}" height="${l.h}" fill="${muted ? col("muted") : col("soft")}" fill-opacity="${o.toFixed(2)}"/>`;
   }
 });
 // bar ruler
@@ -203,7 +204,7 @@ s += "</svg>";
 const strip = document.getElementById("strip");
 strip.innerHTML = s;
 
-const legend = [["refrain","refrain (Ebm Abm7 | Db Bb7/D)"],["couplet","couplet, Eb majeur"],["pont","pont"],["turn","transition (grille du refrain)"],["colour","couleurs sur pédale Eb"],["drone","drone Eb"],["vox","voix de l'original"],["accent","notes MIDI (densité)"]];
+const legend = [["refrain","refrain (Ebm Abm7 | Db Bb7/D)"],["couplet","couplet, Eb majeur"],["pont","pont"],["turn","transition (grille du refrain)"],["colour","couleurs sur pédale Eb"],["drone","drone Eb"],["vox","voix de l'original"],["soft","notes MIDI (densité)"]];
 document.getElementById("legend").innerHTML = legend.map(([c, l]) => `<span style="--c:var(--${c})">${l}</span>`).join("");
 
 function show(b) {
@@ -233,8 +234,8 @@ show(cur);
 
 // ---- tables
 const vox = document.getElementById("vox");
-vox.innerHTML = `<tr><th>Piste</th><th class="num">Région (edit)</th><th class="num">Original</th><th class="num">Temps original</th><th class="num">1.1.1 à</th><th>Rôle</th></tr>` +
-  D.vocals.map(v => `<tr><td class="track">${v.t}</td><td class="num">${v.a - 1}.4 → ${v.a + v.n}.1</td><td class="num">${v.o1}–${v.o2}</td>` +
+vox.innerHTML = `<tr><th>Piste</th><th class="num">Région (edit)</th><th class="num">Original</th><th class="num">Temps original</th><th class="num">Copie à</th><th>Rôle</th></tr>` +
+  D.vocals.map(v => `<tr><td class="track">${v.t}</td><td class="num">${v.r0} → ${v.r1}</td><td class="num">${v.o1}–${v.o2}</td>` +
   `<td class="num">${tOrig(v.o1)} → ${tOrig(v.o2 + 1)}</td><td class="num">mesure ${v.shift + 1}</td><td>${v.l}</td></tr>`).join("");
 document.getElementById("secs").innerHTML = `<tr><th>Repère</th><th class="num">Mesures</th><th class="num">Début</th></tr>` +
   D.sections.map(s => `<tr><td>${s.loc}</td><td class="num">${s.a}–${s.a + s.b - 1}</td><td class="num">${t145(s.a)}</td></tr>`).join("");
