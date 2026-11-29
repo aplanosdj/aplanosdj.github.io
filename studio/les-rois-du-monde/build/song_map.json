@@ -1,0 +1,2261 @@
+{
+ "title": "Les Rois du Monde (aplanos Rituel Edit)",
+ "tempo": 145.0,
+ "original_tempo": 115.2,
+ "transpose": 0,
+ "total_bars": 256,
+ "duration_s": 423.7,
+ "sections": [
+  {
+   "id": "01",
+   "name": "Intro",
+   "start_bar": 1,
+   "bars": 32,
+   "locator": "01 Intro - sol rituel (mix-in DJ, drums)"
+  },
+  {
+   "id": "02",
+   "name": "Smoke",
+   "start_bar": 33,
+   "bars": 32,
+   "locator": "02 Smoke - drone Eb + acid + chops"
+  },
+  {
+   "id": "03",
+   "name": "Chant I",
+   "start_bar": 65,
+   "bars": 16,
+   "locator": "03 Chant I - VOX refrain 1 (orig 25-32) x2"
+  },
+  {
+   "id": "04",
+   "name": "Procession",
+   "start_bar": 81,
+   "bars": 16,
+   "locator": "04 Procession - instrumental, pedale Eb"
+  },
+  {
+   "id": "05",
+   "name": "Chant II",
+   "start_bar": 97,
+   "bars": 16,
+   "locator": "05 Chant II - VOX refrain 2 (orig 49-56) x2"
+  },
+  {
+   "id": "06",
+   "name": "Fire",
+   "start_bar": 113,
+   "bars": 32,
+   "locator": "06 Fire - acid hypnotique, sans voix"
+  },
+  {
+   "id": "07",
+   "name": "Clearing",
+   "start_bar": 145,
+   "bars": 16,
+   "locator": "07 Clairiere - VOX couplet 2 (orig 33-48), Eb MAJEUR"
+  },
+  {
+   "id": "08",
+   "name": "Pont Rise",
+   "start_bar": 161,
+   "bars": 16,
+   "locator": "08 Pont Rise - pont x2, montee"
+  },
+  {
+   "id": "09",
+   "name": "Rois",
+   "start_bar": 177,
+   "bars": 32,
+   "locator": "09 Rois - VOX refrains finaux (orig 65-96)"
+  },
+  {
+   "id": "10",
+   "name": "Embers",
+   "start_bar": 209,
+   "bars": 16,
+   "locator": "10 Embers - VOX couplet 1 (orig 9-24), Eb majeur"
+  },
+  {
+   "id": "11",
+   "name": "Outro",
+   "start_bar": 225,
+   "bars": 16,
+   "locator": "11 Outro - drone Eb (mix-out)"
+  },
+  {
+   "id": "12",
+   "name": "Drums",
+   "start_bar": 241,
+   "bars": 16,
+   "locator": "12 Drums seuls (mix-out DJ)"
+  }
+ ],
+ "vocal_plan": [
+  {
+   "track": "VOX FX",
+   "edit_start_bar": 65,
+   "bars": 8,
+   "orig_bars": [
+    25,
+    32
+   ],
+   "label": "Refrain 1, passe 1 (filtree passe-bande)",
+   "shift_bars": 40,
+   "orig_time_s": [
+    50.99,
+    67.66
+   ]
+  },
+  {
+   "track": "VOX REF",
+   "edit_start_bar": 73,
+   "bars": 8,
+   "orig_bars": [
+    25,
+    32
+   ],
+   "label": "Refrain 1, passe 2 (pleine)",
+   "shift_bars": 48,
+   "orig_time_s": [
+    50.99,
+    67.66
+   ]
+  },
+  {
+   "track": "VOX REF",
+   "edit_start_bar": 97,
+   "bars": 8,
+   "orig_bars": [
+    49,
+    56
+   ],
+   "label": "Refrain 2, passe 1",
+   "shift_bars": 48,
+   "orig_time_s": [
+    100.99,
+    117.66
+   ]
+  },
+  {
+   "track": "VOX REF",
+   "edit_start_bar": 105,
+   "bars": 8,
+   "orig_bars": [
+    49,
+    56
+   ],
+   "label": "Refrain 2, passe 2 (throws)",
+   "shift_bars": 56,
+   "orig_time_s": [
+    100.99,
+    117.66
+   ]
+  },
+  {
+   "track": "VOX COUP",
+   "edit_start_bar": 145,
+   "bars": 16,
+   "orig_bars": [
+    33,
+    48
+   ],
+   "label": "Couplet 2 (clairiere, Eb majeur)",
+   "shift_bars": 112,
+   "orig_time_s": [
+    67.66,
+    100.99
+   ]
+  },
+  {
+   "track": "VOX REF",
+   "edit_start_bar": 177,
+   "bars": 32,
+   "orig_bars": [
+    65,
+    96
+   ],
+   "label": "Refrains finaux",
+   "shift_bars": 112,
+   "orig_time_s": [
+    134.32,
+    200.99
+   ]
+  },
+  {
+   "track": "VOX COUP",
+   "edit_start_bar": 209,
+   "bars": 16,
+   "orig_bars": [
+    9,
+    24
+   ],
+   "label": "Couplet 1 (embers)",
+   "shift_bars": 200,
+   "orig_time_s": [
+    17.66,
+    50.99
+   ]
+  }
+ ],
+ "harmony": [
+  {
+   "bar": 17,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 18,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 19,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 20,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 21,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 22,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 23,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 24,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 25,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 26,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 27,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 28,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 29,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 30,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 31,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 32,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb5",
+   "kind": "pedal"
+  },
+  {
+   "bar": 33,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 34,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 35,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 36,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 37,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 38,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 39,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 40,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 41,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 42,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 43,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 44,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 45,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 46,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 47,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 48,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 49,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 50,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 51,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 52,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 53,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 54,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 55,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 56,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 57,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 58,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 59,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 60,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 61,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 62,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 63,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "turn"
+  },
+  {
+   "bar": 63,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "turn"
+  },
+  {
+   "bar": 64,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "turn"
+  },
+  {
+   "bar": 64,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "turn"
+  },
+  {
+   "bar": 65,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 65,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 66,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 66,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 67,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 67,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 68,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 68,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 69,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 69,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 70,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 70,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 71,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 71,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 72,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 72,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 73,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 73,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 74,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 74,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 75,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 75,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 76,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 76,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 77,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 77,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 78,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 78,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 79,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 79,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 80,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 80,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 81,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 82,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 83,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 84,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Db/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 85,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 86,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 87,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 88,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Db/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 89,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 90,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 91,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 92,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Db/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 93,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 94,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 95,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "turn"
+  },
+  {
+   "bar": 95,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "turn"
+  },
+  {
+   "bar": 96,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "turn"
+  },
+  {
+   "bar": 96,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "turn"
+  },
+  {
+   "bar": 97,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 97,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 98,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 98,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 99,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 99,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 100,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 100,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 101,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 101,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 102,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 102,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 103,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 103,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 104,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 104,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 105,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 105,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 106,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 106,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 107,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 107,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 108,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 108,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 109,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 109,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 110,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 110,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 111,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 111,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 112,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 112,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 113,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 114,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 115,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 116,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 117,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 118,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 119,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 120,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 121,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 122,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 123,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 124,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 125,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 126,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 127,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 128,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 129,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 130,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 131,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 132,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 133,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 134,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 135,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 136,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 137,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 138,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 139,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 140,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb/Eb",
+   "kind": "colour"
+  },
+  {
+   "bar": 141,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 142,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "colour"
+  },
+  {
+   "bar": 143,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "turn"
+  },
+  {
+   "bar": 143,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "turn"
+  },
+  {
+   "bar": 144,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "turn"
+  },
+  {
+   "bar": 144,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "turn"
+  },
+  {
+   "bar": 145,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 146,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 147,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb7/D",
+   "kind": "couplet"
+  },
+  {
+   "bar": 148,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 149,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ab",
+   "kind": "couplet"
+  },
+  {
+   "bar": 150,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb/G",
+   "kind": "couplet"
+  },
+  {
+   "bar": 151,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Fm7",
+   "kind": "couplet"
+  },
+  {
+   "bar": 152,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 153,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 154,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 155,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb7/D",
+   "kind": "couplet"
+  },
+  {
+   "bar": 156,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 157,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ab",
+   "kind": "couplet"
+  },
+  {
+   "bar": 158,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb/G",
+   "kind": "couplet"
+  },
+  {
+   "bar": 159,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Fm7",
+   "kind": "couplet"
+  },
+  {
+   "bar": 160,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 161,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb",
+   "kind": "pont"
+  },
+  {
+   "bar": 162,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Gb",
+   "kind": "pont"
+  },
+  {
+   "bar": 163,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb/D",
+   "kind": "pont"
+  },
+  {
+   "bar": 164,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Gm",
+   "kind": "pont"
+  },
+  {
+   "bar": 165,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Db",
+   "kind": "pont"
+  },
+  {
+   "bar": 166,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bbm",
+   "kind": "pont"
+  },
+  {
+   "bar": 167,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bbsus4",
+   "kind": "pont"
+  },
+  {
+   "bar": 168,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "pont"
+  },
+  {
+   "bar": 169,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Cb",
+   "kind": "pont"
+  },
+  {
+   "bar": 170,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Gb",
+   "kind": "pont"
+  },
+  {
+   "bar": 171,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb/D",
+   "kind": "pont"
+  },
+  {
+   "bar": 172,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Gm",
+   "kind": "pont"
+  },
+  {
+   "bar": 173,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Db",
+   "kind": "pont"
+  },
+  {
+   "bar": 174,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bbm",
+   "kind": "pont"
+  },
+  {
+   "bar": 175,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bbsus4",
+   "kind": "pont"
+  },
+  {
+   "bar": 176,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "pont"
+  },
+  {
+   "bar": 177,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 177,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 178,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 178,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 179,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 179,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 180,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 180,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 181,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 181,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 182,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 182,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 183,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 183,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 184,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 184,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 185,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 185,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 186,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 186,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 187,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 187,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 188,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 188,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 189,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 189,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 190,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 190,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 191,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 191,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 192,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 192,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 193,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 193,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 194,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 194,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 195,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 195,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 196,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 196,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 197,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 197,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 198,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 198,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 199,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 199,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 200,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 200,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 201,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 201,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 202,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 202,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 203,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 203,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 204,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 204,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 205,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 205,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 206,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 206,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 207,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Ebm",
+   "kind": "refrain"
+  },
+  {
+   "bar": 207,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Abm7",
+   "kind": "refrain"
+  },
+  {
+   "bar": 208,
+   "beat_in_bar": 1.0,
+   "beats": 2,
+   "chord": "Db",
+   "kind": "refrain"
+  },
+  {
+   "bar": 208,
+   "beat_in_bar": 3.0,
+   "beats": 2,
+   "chord": "Bb7/D",
+   "kind": "refrain"
+  },
+  {
+   "bar": 209,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 210,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 211,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb7/D",
+   "kind": "couplet"
+  },
+  {
+   "bar": 212,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 213,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ab",
+   "kind": "couplet"
+  },
+  {
+   "bar": 214,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb/G",
+   "kind": "couplet"
+  },
+  {
+   "bar": 215,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Fm7",
+   "kind": "couplet"
+  },
+  {
+   "bar": 216,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 217,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 218,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 219,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb7/D",
+   "kind": "couplet"
+  },
+  {
+   "bar": 220,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 221,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ab",
+   "kind": "couplet"
+  },
+  {
+   "bar": 222,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Eb/G",
+   "kind": "couplet"
+  },
+  {
+   "bar": 223,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Fm7",
+   "kind": "couplet"
+  },
+  {
+   "bar": 224,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Bb",
+   "kind": "couplet"
+  },
+  {
+   "bar": 225,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 226,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 227,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 228,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 229,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 230,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 231,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 232,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 233,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 234,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 235,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 236,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 237,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 238,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 239,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  },
+  {
+   "bar": 240,
+   "beat_in_bar": 1.0,
+   "beats": 4,
+   "chord": "Ebm",
+   "kind": "drone"
+  }
+ ]
+}

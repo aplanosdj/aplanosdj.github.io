@@ -72,6 +72,7 @@ class Track:
     pan: float = 0.0
     sends_db: list = field(default_factory=list)   # one value per return track; <= -70 means off
     clips: list = field(default_factory=list)
+    muted: bool = False     # track activator off (Speaker Manual = false)
 
 
 @dataclass
@@ -125,8 +126,8 @@ def xml_device_header(aid, pointee_id):
             f'<SourceContext><Value/></SourceContext><MpePitchBendUsesTuning Value="true"/><ViewData Value="{{}}" />')
 
 
-def xml_speaker(aid):
-    return (f'<Speaker><LomId Value="0"/><Manual Value="true"/><AutomationTarget Id="{aid.next()}"><LockEnvelope Value="0"/></AutomationTarget>'
+def xml_speaker(aid, on=True):
+    return (f'<Speaker><LomId Value="0"/><Manual Value="{"true" if on else "false"}"/><AutomationTarget Id="{aid.next()}"><LockEnvelope Value="0"/></AutomationTarget>'
             f'<MidiCCOnOffThresholds><Min Value="64"/><Max Value="127"/></MidiCCOnOffThresholds></Speaker>')
 
 
@@ -150,13 +151,13 @@ def xml_sends(aid, values):
     return f"<Sends>{out}</Sends>"
 
 
-def xml_mixer(aid, pointee_id, volume=1.0, pan=0.0, sends=None):
+def xml_mixer(aid, pointee_id, volume=1.0, pan=0.0, sends=None, speaker_on=True):
     return (f'<Mixer><LomId Value="0"/><LomIdView Value="0"/><IsExpanded Value="true"/><BreakoutIsExpanded Value="false"/>{xml_on_bool(aid)}'
             f'<ModulationSourceCount Value="0"/><ParametersListWrapper LomId="0"/><Pointee Id="{pointee_id}"/>'
             f'<LastSelectedTimeableIndex Value="0"/><LastSelectedClipEnvelopeIndex Value="0"/><LastPresetRef><Value/></LastPresetRef>'
             f'<LockedScripts/><IsFolded Value="false"/><ShouldShowPresetName Value="false"/><UserName Value=""/><Annotation Value=""/>'
             f'<SourceContext><Value/></SourceContext><MpePitchBendUsesTuning Value="true"/><ViewData Value="{{}}" />'
-            f'{xml_sends(aid, sends)}{xml_speaker(aid)}<SoloSink Value="false"/><PanMode Value="0"/>'
+            f'{xml_sends(aid, sends)}{xml_speaker(aid, speaker_on)}<SoloSink Value="false"/><PanMode Value="0"/>'
             f'{xml_param("Pan", g(pan), "-1", "1", aid, True)}'
             f'{xml_param("SplitStereoPanL", "-1", "-1", "1", aid, True)}'
             f'{xml_param("SplitStereoPanR", "1", "-1", "1", aid, True)}'
@@ -297,7 +298,7 @@ def midi_track_xml(track: Track, track_id: int, aid: IDAlloc, n_returns: int) ->
         f'<DeviceChain>{xml_automation_lanes()}'
         f'<ClipEnvelopeChooserViewState><SelectedDevice Value="1"/><SelectedEnvelope Value="0"/><PreferModulationVisible Value="false"/></ClipEnvelopeChooserViewState>'
         f'{xml_routing_midi()}'
-        f'{xml_mixer(aid, mix_p, db_to_lin(track.volume_db), track.pan, sends_values(track, n_returns))}'
+        f'{xml_mixer(aid, mix_p, db_to_lin(track.volume_db), track.pan, sends_values(track, n_returns), not track.muted)}'
         f'<MainSequencer>{xml_device_header(aid, seq_p)}<ClipSlotList>{xml_clip_slots()}</ClipSlotList>'
         f'<MonitoringEnum Value="1"/><KeepRecordMonitoringLatency Value="true"/>'
         f'<ClipTimeable><ArrangerAutomation><Events>{clip_xml}</Events>'

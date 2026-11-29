@@ -247,7 +247,41 @@ def fx_impact(n, vel):
     return np.tanh((boom + noise) * 1.5) * 0.7 * (vel / 127)
 
 
-DRUMS = {"kick": kick, "clap": clap, "rumble": rumble, "ride": ride}
+@lru_cache(maxsize=32)
+def rim(vel, n):
+    t = np.arange(n) / SR
+    tone = np.sin(2 * np.pi * 1700 * t) * np.exp(-t / 0.012) + 0.5 * np.sin(2 * np.pi * 820 * t) * np.exp(-t / 0.02)
+    click = bp(RNG.standard_normal(n), 1500, 6000) * np.exp(-t / 0.006)
+    return (0.7 * tone + 0.6 * click) * 0.6 * (vel / 127)
+
+
+@lru_cache(maxsize=64)
+def tom(pitch, vel, n):
+    t = np.arange(n) / SR
+    f0 = mtof(pitch)
+    ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.6 * np.exp(-t / 0.03))) / SR
+    y = np.sin(ph) * np.exp(-t / 0.22)
+    return np.tanh(1.5 * y) * 0.6 * (vel / 127)
+
+
+@lru_cache(maxsize=64)
+def bell(pitch, vel, n):
+    """Two-operator FM bell (ratio 3.5)."""
+    t = np.arange(n) / SR
+    f = mtof(pitch)
+    mod = 2.2 * np.exp(-t / 0.12) * np.sin(2 * np.pi * f * 3.5 * t)
+    y = np.sin(2 * np.pi * f * t + mod) * np.exp(-t / 0.4)
+    return y * 0.45 * (vel / 127)
+
+
+@lru_cache(maxsize=8)
+def crash(vel, n):
+    t = np.arange(n) / SR
+    y = hp(RNG.standard_normal(n), 3500, 2) * np.exp(-t / 0.9)
+    return y * 0.35 * (vel / 127)
+
+
+DRUMS = {"kick": kick, "clap": clap, "rumble": rumble, "ride": ride, "rim": rim, "crash": crash}
 TONAL = {"bass": bass, "acid": acid, "pad": pad, "lead": lead, "pluck": pluck, "piano": piano, "stab": stab}
 
 
@@ -264,13 +298,19 @@ class Mixer:
     def render(self, inst, notes, params=None):
         """notes: (pitch, start_beat_abs, dur_beats, vel). Returns (n, 2)."""
         params = params or {}
-        out = np.zeros((self.n, 2))
-        for (p, b, d, v) in notes:
+        out = np.zeros((self.n, 2), dtype=np.float32)
+        for note in notes:
+            p, b, d, v = note[:4]
+            nparams = dict(params, **(note[4] if len(note) > 4 else {}))
             st = self.s(b)
             gate = max(1, int(d * self.spb))
-            if inst in ("kick", "clap", "ride"):
-                n = int(SR * (0.5 if inst != "ride" else 1.2))
+            if inst in ("kick", "clap", "ride", "rim", "crash"):
+                n = int(SR * {"ride": 1.2, "crash": 2.5, "rim": 0.15}.get(inst, 0.5))
                 y = DRUMS[inst](int(v), n)
+            elif inst == "tom":
+                y = tom(int(p), int(v), int(0.6 * SR))
+            elif inst == "bell":
+                y = bell(int(p), int(v), int(0.9 * SR))
             elif inst == "rumble":
                 n = int(min(d * self.spb, SR))
                 y = rumble(int(v), max(n, 64))
@@ -284,8 +324,8 @@ class Mixer:
                 rel = {"pad": 1.2, "lead": 0.35, "piano": 0.6}.get(inst, 0.08)
                 n = gate + int(rel * SR)
                 kw = {}
-                if inst in ("bass", "acid") and "cutoff" in params:
-                    kw["cutoff"] = float(params["cutoff"])
+                if inst in ("bass", "acid") and "cutoff" in nparams:
+                    kw["cutoff"] = float(round(nparams["cutoff"] / 25.0) * 25.0)
                 if inst == "acid":
                     kw["accent"] = v >= 110
                 y = TONAL[inst](int(p), int(v), n, gate, **kw)
@@ -298,7 +338,7 @@ class Mixer:
 
     def sidechain(self, x, kick_beats, depth=0.7, release_beats=0.45):
         """Duck x after each kick (shape of a fast compressor)."""
-        g = np.ones(self.n)
+        g = np.ones(self.n, dtype=np.float32)
         rel = int(release_beats * self.spb)
         curve = 1 - depth * (1 - np.linspace(0, 1, rel)) ** 2
         for b in kick_beats:
@@ -306,13 +346,13 @@ class Mixer:
             end = min(self.n, st + rel)
             if st < self.n:
                 g[st:end] = np.minimum(g[st:end], curve[: end - st])
-        return x * g[:, None]
+        return x * g[:, None].astype(x.dtype)
 
     def gain_curve(self, x, points):
         """points: [(beat, gain_linear), ...] linear interpolation."""
         bs = np.array([self.s(b) for b, _ in points])
         gs = np.array([gv for _, gv in points])
-        g = np.interp(np.arange(self.n), bs, gs)
+        g = np.interp(np.arange(self.n), bs, gs).astype(x.dtype)
         return x * g[:, None]
 
     def filter_curve(self, x, points, block=1024, kind="low"):
@@ -369,9 +409,9 @@ def master(x, target_peak_db=-1.0):
     # gentle glue: slow RMS compression
     rms = np.sqrt(lp(np.mean(x ** 2, axis=1), 3, 1) + 1e-9)
     thr = np.percentile(rms, 70)
-    gain = np.where(rms > thr, (thr / rms) ** 0.35, 1.0)
+    gain = np.where(rms > thr, (thr / rms) ** 0.2, 1.0)
     x = x * gain[:, None]
-    x = x / (np.abs(x).max() + 1e-9) * 1.8
+    x = x / (np.abs(x).max() + 1e-9) * 1.25
     x = np.tanh(x)
     x = x / (np.abs(x).max() + 1e-9) * 10 ** (target_peak_db / 20)
     return x
@@ -389,5 +429,5 @@ def write_wav(path, x):
 
 
 def to_mp3(wav_path, mp3_path, title="", artist=""):
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path), "-codec:a", "libmp3lame", "-b:a", "256k",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path), "-codec:a", "libmp3lame", "-b:a", "192k",
                     "-metadata", f"title={title}", "-metadata", f"artist={artist}", str(mp3_path)], check=True)
