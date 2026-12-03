@@ -79,17 +79,18 @@ Le tempo du set (145) et la grille de 115,2 du clip conservent les mesures : une
 | Piste | Région à garder (mesures de l'edit) | Source (mesures de l'original) | Décalage | Copie posée à | Rôle |
 |---|---|---|---|---|---|
 | `VOX FX` | 64.4 → 72.4 | refrain 1 (25–32) | +40 | mesure 41 | Chant I, passe 1 : filtrée en passe-bande, comme venue d'une autre pièce |
-| `VOX REF` | 72.4 → 81.1 | refrain 1 (25–32) | +48 | mesure 49 | Chant I, passe 2 : pleine |
+| `VOX REF` | 72.4 → 80.4 | refrain 1 (25–32) | +48 | mesure 49 | Chant I, passe 2 : pleine |
 | `VOX REF` | 96.4 → 104.4 | refrain 2 (49–56) | +48 | mesure 49 | Chant II, passe 1 |
-| `VOX REF` | 104.4 → 113.1 | refrain 2 (49–56) | +56 | mesure 57 | Chant II, passe 2, avec throws de delay |
-| `VOX COUP` | 145.1 → 160.4 | couplet 2 (33–48) | +112 | mesure 113 | Clairière : le premier Eb majeur du morceau |
+| `VOX REF` | 104.4 → 113.4 | refrain 2 (49–56) | +56 | mesure 57 | Chant II, passe 2, avec throws de delay ; finit sur le Bb tenu de la mesure 113 |
+| `VOX COUP` | 144.4 → 160.4 | couplet 2 (33–48) | +112 | mesure 113 | Clairière : le premier Eb majeur du morceau |
 | `VOX REF` | 176.4 → 209.1 | refrains finaux (65–96) | +112 | mesure 113 | Rois, le sommet |
-| `VOX COUP` | 209.1 → 224.4 | couplet 1 (9–24) | +200 | mesure 201 | Embers |
+| `VOX COUP` | 208.4 → 224.4 | couplet 1 (9–24) | +200 | mesure 201 | Embers |
 
 « 64.4 » se lit « mesure 64, temps 4 ». Une même copie peut servir à deux lignes (les deux lignes « +48 », ou les deux « +112 ») : découpe ses deux régions avant de les déplacer.
 
 Points d'attention :
-- Les **refrains** commencent **un temps avant** leur mesure d'entrée, pour garder les levées chantées. Toutes ces levées tombent sur l'accord de dominante (Bb ou Bb7/D), comme dans l'original : `build.py` le vérifie. Les **couplets** commencent sur le temps fort (pas de levée) et s'arrêtent au temps 4 de leur dernière mesure, pour ne pas emporter la levée du refrain suivant de l'original.
+- Chaque région commence **un temps avant** sa mesure d'entrée, pour garder la levée chantée : sur la version de 2009, le premier mot de chaque couplet attaque juste avant le temps fort (mesure 8, temps 4). Toutes ces levées tombent sur l'accord de dominante (Bb ou Bb7/D), comme dans l'original : `build.py` le vérifie.
+- Une région s'arrête au **temps 4** de sa dernière mesure quand ce temps porte déjà le premier mot de la section suivante de l'original (fin de Chant I, fin des deux couplets). Le refrain 2 finit au contraire sur un **Bb tenu** qui déborde sur la mesure suivante : Chant II passe 2 garde donc la mesure 113 jusqu'au temps 4, un Bb qui sonne juste sur le drone Eb de Fire.
 - Entre deux passes d'un même refrain, la passe 1 s'arrête au temps 4 de sa dernière mesure et la passe 2 démarre sur ce temps. Mets un fondu de 10 ms à la jonction.
 - Il ne doit rester **aucune voix entre 81 et 96** (Procession instrumentale) ni **entre 161 et 176** : sous le pont de l'edit, la copie +112 contient le refrain 2 de l'original, qui jurerait. Les refrains finaux s'arrêtent **à la fin de la mesure 208** ; la note finale de l'original sert plus loin (3.5).
 - **En cas de doute sur une levée**, écoute en solo les pistes VOX avec `CHORD MAP` réactivée : la carte d'accords joue la grille exacte sous la voix.
@@ -99,7 +100,7 @@ Points d'attention :
 Prends les chops dans le **stem de voix calé (3.2) et accordé (3.3)**, sur une copie posée dans `TEMP`, puis consolide-les (Ctrl/Cmd+J) : la correction de cents est alors intégrée au sample. Charge un **Drum Rack vide** sur `CHANT CHOP` et glisse :
 - sur **C1** : le **chop**, soit la mesure **25** de l'original, temps 1–2 (≈ 0:51,0 → 0:52,0), la moitié Ebm de la première mesure du refrain. Dans le Simpler du pad : Warp activé, Complex Pro, cents à 0 ;
 - sur **C#1** : le même chop **inversé** (bouton **Reverse** du clip, ou touche R dans l'Arrangement, avant de consolider), pour les montées des mesures 32 et 128 ;
-- sur **D1** : la **dernière note tenue** de l'original (mesure 97, vers 3:21), aussi longue que le disque la donne. Elle sonne à la mesure 225 sur le drone Eb : gèle-la dans une réverb longue. Si cette note n'est ni un Eb ni un Bb, ne l'utilise pas.
+- sur **D1** : la **dernière note tenue** de l'original (mesure 97, vers 3:21), aussi longue que le disque la donne. Elle sonne à la mesure 225 sur le drone Eb : gèle-la dans une réverb longue. Si cette note n'est ni un Eb ni un Bb, ne l'utilise pas : sur la version de 2009, c'est un F court et faible, donc à laisser de côté.
 
 Les chops ne tombent que sur des mesures Ebm ou sur le drone : `build.py` le vérifie.
 
@@ -174,7 +175,7 @@ Ajoute un Auto Filter HP qui monte en parallèle et un Utility dont la Width pas
 - **`VOX REF`** (refrains), **`VOX COUP`** (couplets), **`VOX FX`** (passe filtrée) :
   - EQ Eight (HP 150 Hz, −3 dB à 350 Hz, +2 dB au-dessus de 8 kHz) → Compressor (4:1, attaque 5 ms, release 60 ms, 4 à 6 dB) → Saturator (Soft Sine, Drive 2 dB, Dry/Wet 30 %) ;
   - sur `VOX FX`, ajoute un Auto Filter **passe-bande** à ≈ 1,2 kHz (Q ≈ 0,8). Sur 65–72, automatise sa fréquence ou son Dry/Wet pour l'ouvrir progressivement ;
-  - sur `VOX REF`, ajoute un **Delay** (ou Echo) en insert, Dry/Wet à 0 % : il sert au throw de la mesure 112 (section 6) ;
+  - sur `VOX REF`, ajoute un **Delay** (ou Echo) en insert, Dry/Wet à 0 % : il sert au throw de la mesure 113 (section 6) ;
   - si le stem laisse passer l'orchestre sous 200 Hz, ajoute un Gate ou monte le HP.
 - **`REF ORIGINAL`** : voir 3.4. Désactive-la avant l'export.
 
@@ -233,7 +234,7 @@ Le rumble est un Eb grave : il ne doit sonner que **sur la pédale Eb** (section
 | 65–72 | VOX FX | passe-bande qui s'ouvre progressivement |
 | 105–112 | ACID | cutoff ≈ 20 % (teaser) |
 | 109–112 | LEAD | filtre fermé (LP ≈ 900 Hz) : on devine la mélodie |
-| 112, temps 4 | VOX REF | throw de la dernière syllabe : Dry/Wet du Delay en insert de 0 à 100 % (feedback ≈ 70 %), puis retour à 0 % avant 113.2. Le retour B DELAY ne bouge pas |
+| 113, temps 1–2 | VOX REF | throw du Bb tenu qui finit le refrain 2 : Dry/Wet du Delay en insert de 0 à 100 % (feedback ≈ 60 %), puis retour à 0 % avant 114.1. Le retour B DELAY ne bouge pas |
 | 113–140 | ACID | cutoff 30 % → 70 % (une variation de motif toutes les 8 mesures est déjà écrite) |
 | 141–144 | DRUMS | Auto Filter LP 20 kHz → 300 Hz ; ACID cutoff → 10 % |
 | 173–176 | CLAP | Transpose du Simpler du pad D#1 0 → +7 demi-tons, Auto Filter HP 200 Hz → 1,5 kHz |
@@ -267,7 +268,7 @@ La même carte existe en version interactive : `carte.html`.
 | 03 Chant I | 65–80 | 16 | 1:45,9 | Refrain 1, deux fois : filtré « depuis une autre pièce », puis plein en 73. Pas d'acid sur toute la section (il revient en 105), pas de clap avant 73 |
 | 04 Procession | 81–96 | 16 | 2:12,4 | Respiration instrumentale : pédale Eb, couleurs Cb/Eb et Db/Eb, chops en 81, 85, 89, 93. Roulement de clap en 96 |
 | 05 Chant II | 97–112 | 16 | 2:38,9 | Refrain 2, deux fois. La ride et les toms reviennent ; l'acid joue les accords dès 105 ; teaser du lead en 109 |
-| 06 Fire | 113–144 | 32 | 3:05,4 | 32 mesures sans voix : l'acid change de motif toutes les 8 mesures sur Ebm et Cb/Eb, chops en 113, 121, 129, 137, chop inversé en 128. Fermeture du filtre en 141–144, **grille du refrain en 143–144** pour amener le couplet |
+| 06 Fire | 113–144 | 32 | 3:05,4 | 32 mesures sans voix : l'acid change de motif toutes les 8 mesures sur Ebm et Cb/Eb, le Bb tenu du refrain 2 et son écho en 113, chops en 117, 121, 129, 137, chop inversé en 128. Fermeture du filtre en 141–144, **grille du refrain en 143–144** pour amener le couplet |
 | 07 Clairière | 145–160 | 16 | 3:58,3 | **Le premier Eb majeur du morceau.** Plus de kick ; couplet 2 intime, nappe ouverte, arpège en 3, rim très bas, charleston à partir de 153, lead tenu en 157–160 |
 | 08 Pont Rise | 161–176 | 16 | 4:24,8 | Pont joué deux fois : kick en noires (161–174, coupé en 175–176), basse en contretemps puis roulement (169), riser de 8 mesures, clap qui monte de +7, **un temps de silence** en 176.4 sous la levée de la voix |
 | 09 Rois | 177–208 | 32 | 4:51,3 | Le sommet : refrains finaux, tout l'orchestre, réponses du lead (177–192) ; acid sur les accords à partir de 185 ; à partir de 193, phrase entière du lead à l'octave et arpège verrouillé |
@@ -289,7 +290,18 @@ Abm7 est joué **sans sa tierce** dans la nappe. Sur le disque, la tierce (Cb ou
 
 ---
 
-## 9. Variante « Re-Pitch » (sol mineur)
+## 9. Maquette complète avec ta voix
+`tools/assemble.py` assemble une maquette complète : l'instru de la pré-écoute et ta voix isolée, étirée à 145 BPM sans changer sa hauteur, posée selon le tableau de 3.4, avec chops, throws et ducking de la musique sous la voix. C'est une référence d'écoute, pas le son final.
+
+```
+python3 tools/assemble.py --vocal voix.wav --bar1 1.11 --orig-bpm 115 --out ../maquette --skip-final-note
+```
+
+`--bar1` est l'instant du premier temps de la mesure 1 dans le fichier de voix (1,11 s pour la version de 2009). `--skip-final-note` écarte la dernière note de l'original quand ce n'est ni un Eb ni un Bb. Ne mets jamais la maquette ni la voix dans ce dépôt : elles contiennent l'enregistrement original.
+
+---
+
+## 10. Variante « Re-Pitch » (sol mineur)
 Accélérer la voix en mode **Re-Pitch** de 115,2 à 145 BPM la monte de **+3,98 demi-tons** (Eb mineur devient **sol mineur**) : c'est le son « sped-up » des bootlegs. Pour cette version :
 
 ```
@@ -303,7 +315,7 @@ Le script crée un second projet `… [Gm] Project` et `MIDI [Gm]/`. Toutes les 
 
 ---
 
-## 10. Ce qui a été vérifié, et ce qui ne l'a pas été
+## 11. Ce qui a été vérifié, et ce qui ne l'a pas été
 **Vérifié automatiquement à chaque `python3 build.py`** :
 - les sections se suivent, en multiples de 8, sur 256 mesures ;
 - sous chaque passage chanté, la grille de l'edit est **celle de l'original, mesure pour mesure**, et chaque levée tombe sur la dominante ;
@@ -321,12 +333,12 @@ Le script crée un second projet `… [Gm] Project` et `MIDI [Gm]/`. Toutes les 
 **Non vérifié** :
 - **l'ouverture dans Live lui-même** : aucun Live ici. Les pistes MIDI et les clips reprennent les formes du générateur de référence (sets signalés comme s'ouvrant dans Live 12) ; les pistes audio, retours, envois et repères reprennent celles de son second script (sets ouverts dans Live 12.4.16). Cinq formes n'ont encore jamais été ouvertes par personne : la piste désactivée (CHORD MAP), les envois sur des pistes MIDI, les retours sans device, les pistes audio vides mêlées aux pistes MIDI, et la numérotation unique des identifiants. Le set de secours n'en garde aucune ;
 - les accords du **pont** : moins sûrs, mais le pont est instrumental, donc une erreur ne toucherait que les synthés ;
-- l'accordage 440 ou 434 Hz (voir 3.3) ;
+- l'accordage 440 ou 434 Hz pour le single de 2000 (voir 3.3) ; la version de 2009 mesure 440 Hz ;
 - la fin de l'original (mesures 93–96) : si le disque ralentit ou conclut plus tôt, cale la fin de Rois à l'oreille.
 
 ---
 
-## 11. Droits
+## 12. Droits
 Cet edit est un **bootleg pour usage DJ**. Paroles et musique sont de Gérard Presgurvic. L'enregistrement de 2000 appartient à Mercury / Universal Music France (Baxter / Double 6), et l'œuvre est déposée à la SACEM.
 - **Le jouer en club** est couvert par la licence SACEM du lieu.
 - **Le diffuser ou le vendre** (plateformes, téléchargement, label) demande l'accord de l'éditeur pour l'adaptation et du producteur pour l'utilisation de la voix.

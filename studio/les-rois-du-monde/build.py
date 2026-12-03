@@ -67,11 +67,13 @@ VOCAL_PLAN = [
     ("VOX COUP", 209, 16, 9, 24, "Couplet 1 (embers)"),
 ]
 
-# Region kept on each vocal track, as "bar.beat" (GUIDE 3.4). Refrains keep a 1-beat pickup; a refrain's
-# first pass stops on beat 4 where its second pass starts; couplets start on the downbeat and stop on
-# beat 4 of their last bar (so they do not carry the next refrain's pickup).
-VOCAL_REGIONS = {65: ("64.4", "72.4"), 73: ("72.4", "81.1"), 97: ("96.4", "104.4"), 105: ("104.4", "113.1"),
-                 145: ("145.1", "160.4"), 177: ("176.4", "209.1"), 209: ("209.1", "224.4")}
+# Region kept on each vocal track, as "bar.beat" (GUIDE 3.4), checked against the melody of the 2009
+# recording (pitch tracking of the separated vocal): every section, couplets included, starts with a
+# 1-beat pickup; a region stops on beat 4 of its last bar when that beat already carries the next
+# section's first word (end of Chant I, both couplets); refrain 2 ends on a Bb held over the following
+# bar, so Chant II pass 2 keeps bar 113 up to beat 4 (Bb over the Eb drone of Fire).
+VOCAL_REGIONS = {65: ("64.4", "72.4"), 73: ("72.4", "80.4"), 97: ("96.4", "104.4"), 105: ("104.4", "113.4"),
+                 145: ("144.4", "160.4"), 177: ("176.4", "209.1"), 209: ("208.4", "224.4")}
 
 # ------------------------------------------------------------------ harmony
 REFRAIN = [("Ebm", 2), ("Abm7", 2), ("Db", 2), ("Bb7/D", 2)]                          # 2 bars
@@ -533,7 +535,7 @@ def p_chop():
         out.append((36, B(bar), 2.0, 70 + int(40 * i / (len(smoke) - 1))))
     for bar in (81, 85, 89, 93):
         out.append((36, B(bar), 2.0, 95))
-    for bar in (113, 121, 129, 137):
+    for bar in (117, 121, 129, 137):     # not 113: the held Bb of refrain 2 rings there
         out.append((36, B(bar), 2.0, 105))
     for bar, v in ((229, 100), (233, 80), (237, 60)):
         out.append((36, B(bar), 2.0, v))

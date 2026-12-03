@@ -193,6 +193,8 @@ def main():
     ap.add_argument("--orig-bpm", type=float, required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--vocal-db", type=float, default=3.0, help="voice vs instrumental, 300 Hz-4 kHz band")
+    ap.add_argument("--skip-final-note", action="store_true",
+                    help="do not use the last sung note (CHANT CHOP D1) when it is not an Eb or a Bb")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -251,9 +253,12 @@ def main():
     vox = vocal_chain(vox + vox_fx * 0.7)
 
     # delay throws on line ends: Chant II pass 2 (every 2nd bar, beat 4) and the last word of Rois
-    for bar, fb in ((106, 0.5), (108, 0.5), (110, 0.5), (112, 0.62), (208, 0.55)):
-        a0 = int(S.B(bar, 13) * spb_edit * SR)
-        chunk = vox[a0: a0 + int(spb_edit * SR)].copy()
+    # (bar, 16th step, beats fed): Chant II pass 2 line ends, the held Bb that ends refrain 2 (113.1),
+    # the last word of Rois
+    for bar, step, beats, fb in ((106, 13, 1, 0.5), (108, 13, 1, 0.5), (110, 13, 1, 0.5), (113, 1, 2, 0.6),
+                                 (208, 13, 1, 0.55)):
+        a0 = int(S.B(bar, step) * spb_edit * SR)
+        chunk = vox[a0: a0 + int(beats * spb_edit * SR)].copy()
         place(throws, delay_throw(fade(chunk, 5), tempo, 0.75, fb), a0)
 
     # 3. chops (CHANT CHOP drum rack: C1 chop, C#1 reversed, D1 last sung note)
@@ -269,6 +274,8 @@ def main():
         sample = {36: chop, 37: rev_chop, 38: final}[p]
         pos = b * spb_edit * SR
         if p == 38:
+            if a.skip_final_note:
+                continue
             place(big_rev, sample * g, pos)
             place(chops, sample * g * 0.5, pos)
             continue
@@ -296,6 +303,12 @@ def main():
     lrev = R.reverb(big_rev.astype(np.float64), seconds=7.0, predelay=0.04, hp_hz=300).astype(np.float32)
 
     # 6. duck the music bus (and its delay) under the voice, about 3 dB
+    N = len(bus["beat"])
+
+    def fit(x):
+        return x[:N] if len(x) >= N else np.vstack([x, np.zeros((N - len(x), x.shape[1]), x.dtype)])
+
+    vox, chops, throws, vrev, lrev = fit(vox), fit(chops), fit(throws), fit(vrev), fit(lrev)
     vb = vox + chops * 0.5
     e = env_follow(vb, 0.01, 0.25)
     e = e / (np.percentile(e[e > 1e-4], 95) + 1e-9) if np.any(e > 1e-4) else e
