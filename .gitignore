@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 
+studio/**/*.wav
+*maquette*
+_vocal_145.wav

@@ -36,18 +36,17 @@ LEAD_LP = [(B(1), 900), (B(113), 900), (B(157), 2500), (B(176.99), 2500), (B(177
 DRUM_LP = [(B(1), 18000), (B(141), 18000), (B(144.99), 300), (B(145), 18000), (B(257), 18000)]
 
 
-def render(parts, outdir: Path, tempo, total_bars, suffix=""):
-    outdir = Path(outdir)
-    outdir.mkdir(parents=True, exist_ok=True)
+def render_buses(parts, tempo, total_bars):
+    """Render the arrangement to pre-master buses: 'beat' (kick, rumble, drums, bass), 'music' (bell, acid,
+    pad, arp, lead), 'fx' (risers, impacts), 'rev' and 'dly' (return outputs). Their sum is the preview mix."""
     m = R.Mixer(tempo, B(total_bars + 1), tail_s=5.0)
     kick_beats = [b for _, b, _, _ in parts["KICK"]]
-    mix = np.zeros((m.n, 2), dtype=np.float32)
-    rev_bus = np.zeros_like(mix)
-    dly_bus = np.zeros_like(mix)
-    drums = np.zeros_like(mix)
+    z = lambda: np.zeros((m.n, 2), dtype=np.float32)  # noqa: E731
+    bus = {"beat": z(), "music": z(), "fx": z()}
+    rev_bus, dly_bus, drums = z(), z(), z()
 
-    def add(stem, key, to_drums=False):
-        nonlocal mix, rev_bus, dly_bus, drums
+    def add(stem, key, target="beat"):
+        nonlocal rev_bus, dly_bus, drums
         if key in SC:
             stem = m.sidechain(stem, kick_beats, depth=SC[key])
         stem = stem * GAIN[key]
@@ -55,10 +54,10 @@ def render(parts, outdir: Path, tempo, total_bars, suffix=""):
             rev_bus += stem * REV[key]
         if key in DLY:
             dly_bus += stem * DLY[key]
-        if to_drums:
+        if target == "drums":
             drums += stem
         else:
-            mix += stem
+            bus[target] += stem
 
     add(m.render("kick", parts["KICK"]), "kick")
     # rumble only over the Eb pedal (GUIDE section 6): 9-62, 81-94, 113-142, 225-240
@@ -66,41 +65,49 @@ def render(parts, outdir: Path, tempo, total_bars, suffix=""):
     rumble_notes = [(36, b, 1.0, 100) for b in kick_beats
                     if any(B(x) <= b < B(y + 1) for x, y in rumble_ranges)]
     add(m.render("rumble", rumble_notes), "rumble")
-    add(m.render("clap", parts["CLAP"]), "clap", True)
+    add(m.render("clap", parts["CLAP"]), "clap", "drums")
     hats = [n for n in parts["HATS"] if n[0] == 42]
     ohats = [n for n in parts["HATS"] if n[0] == 46]
-    add(m.render("hat", hats) + m.render("ohat", ohats), "hats", True)
-    add(m.render("ride", parts["RIDE"]), "ride", True)
-    add(m.render("rim", [n for n in parts["PERC"] if n[0] == 37]), "rim", True)
-    add(m.render("tom", [n for n in parts["PERC"] if n[0] != 37]), "tom", True)
-    add(m.render("crash", parts["CRASH"]), "crash", True)
-    drums = m.filter_curve(drums, DRUM_LP)
-    mix += drums
+    add(m.render("hat", hats) + m.render("ohat", ohats), "hats", "drums")
+    add(m.render("ride", parts["RIDE"]), "ride", "drums")
+    add(m.render("rim", [n for n in parts["PERC"] if n[0] == 37]), "rim", "drums")
+    add(m.render("tom", [n for n in parts["PERC"] if n[0] != 37]), "tom", "drums")
+    add(m.render("crash", parts["CRASH"]), "crash", "drums")
+    bus["beat"] += m.filter_curve(drums, DRUM_LP)
     del drums
     gc.collect()
 
-    add(m.render("bell", parts["BELL"]), "bell")
+    add(m.render("bell", parts["BELL"]), "bell", "music")
     add(m.render("bass", parts["ROLL BASS"], {"cutoff": 700}), "bass")
     acid = [(p, b, d, v, {"cutoff": curve_value(ACID_CUT, b)}) for p, b, d, v in parts["ACID"]]
-    add(m.render("acid", acid), "acid")
+    add(m.render("acid", acid), "acid", "music")
     pad = m.render("pad", parts["PAD"])
     pad = m.filter_curve(pad, PAD_LP)
-    add(pad, "pad")
+    add(pad, "pad", "music")
     del pad
-    add(m.render("pluck", parts["ARP"]), "arp")
+    add(m.render("pluck", parts["ARP"]), "arp", "music")
     lead = m.filter_curve(m.render("lead", parts["LEAD"]), LEAD_LP)
-    add(lead, "lead")
+    add(lead, "lead", "music")
     del lead
     add(m.render("riser", [n for n in parts["RISER"] if n[0] % 12 == 3 and n[0] >= 60]) +
-        m.render("down", [n for n in parts["RISER"] if n[0] < 60]), "riser")
-    add(m.render("impact", parts["IMPACT"]), "impact")
+        m.render("down", [n for n in parts["RISER"] if n[0] < 60]), "riser", "fx")
+    add(m.render("impact", parts["IMPACT"]), "impact", "fx")
     gc.collect()
 
-    mix += R.reverb(rev_bus.astype(np.float64), seconds=3.2).astype(np.float32) * 0.45
+    bus["rev"] = R.reverb(rev_bus.astype(np.float64), seconds=3.2).astype(np.float32) * 0.45
     del rev_bus
-    mix += R.delay(dly_bus.astype(np.float64), tempo, beats=0.75, fb=0.4).astype(np.float32) * 0.5
+    bus["dly"] = R.delay(dly_bus.astype(np.float64), tempo, beats=0.75, fb=0.4).astype(np.float32) * 0.5
     del dly_bus
     gc.collect()
+    return bus
+
+
+def render(parts, outdir: Path, tempo, total_bars, suffix=""):
+    outdir = Path(outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    bus = render_buses(parts, tempo, total_bars)
+    mix = bus["beat"] + bus["music"] + bus["fx"] + bus["rev"] + bus["dly"]
+    del bus
     out = R.master(mix.astype(np.float64))
     del mix
 

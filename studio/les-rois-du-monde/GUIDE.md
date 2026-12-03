@@ -52,7 +52,8 @@ Dans les trois cas, les notes sont identiques : `build.py` relit le MIDI et le c
 ### 3.1 Obtenir la voix seule
 - **Suite (12.3+)** : glisse l'original (le single de 3:26) sur la piste `REF ORIGINAL`. Clic droit sur le clip, **Separate Stems to New Audio Tracks**, coche **Vocals** seulement, mode **High Quality**. La voix arrive sur une **nouvelle piste** : c'est ta piste de travail pour les étapes 3.2 à 3.5.
 - **Standard** : la séparation n'existe pas. Utilise un a cappella propre, ou sépare la voix avec un autre outil.
-- Vérifie la version : l'original de 2000 (single 3:26) n'est pas l'enregistrement de 2010 « Les Enfants de Vérone ». Les minutages ci-dessous valent pour le single 3:26 ; la version numérique « L'intégrale » (3:22) place la voix environ 2 s plus tôt.
+- Vérifie la version. Les minutages ci-dessous valent pour le single de 2000 (3:26) ; la version numérique « L'intégrale » (3:22) place la voix environ 2 s plus tôt.
+- **Version de 2009 « Les Enfants de Vérone »** (Sargue, Niccolaï, Eyzen, 3:25), mesurée sur le fichier : **même structure mesure pour mesure** (intro 1–8, couplets 9–24 et 33–48, refrains 25–32 et 49–56, pont 57–64, refrains finaux 65–96, accord final en 97), **115,0 BPM** stables, accordée à **440 Hz** (pas de correction de cents). Sa mesure 1 commence à **1,11 s** : utilise ce point pour Set 1.1.1 Here et tape **115** dans le champ BPM. Le plan de placement (3.4) s'applique tel quel.
 
 ### 3.2 Caler la voix sur sa propre grille (115,2 BPM)
 1. Clip de voix sélectionné, **Warp** activé, mode **Complex Pro** (Formants 100 %, Envelope 128 ; essaie 64 si les consonnes bavent).
