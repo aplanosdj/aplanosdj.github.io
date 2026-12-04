@@ -4,3 +4,6 @@ __pycache__/
 studio/**/*.wav
 *maquette*
 _vocal_145.wav
+
+# generated Live sets (rebuilt by the scripts)
+studio/**/build/*.als

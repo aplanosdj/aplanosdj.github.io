@@ -1,0 +1,1179 @@
+#!/usr/bin/env python3
+"""Rave Edit: the score. Constants, sections, chord grids, patterns of every MIDI track, vocal placements.
+
+    python3 rave/song.py            (from the repo folder studio/les-rois-du-monde)
+        writes build/rave_base.als   (23 tracks, 3 returns, one locator per section, tempo 155, no device)
+        and    build/rave_song.json  (sections, chord per half-bar, tracks, vocal placements, who plays where)
+    python3 rave/song.py --check    prints the notes per track and section, the arrangement review and
+                                    runs every self-check (the set is written to a temporary folder only)
+    options: --key-shift N (semitones, overrides KEY_SHIFT), --out DIR (default: ../build)
+
+Contract: rave/SPEC.md. The set is written with tools/als.py (standard library only). build() does the
+same from another script; importing this module only needs the standard library.
+
+Conventions
+  * A note is (pitch, start, duration, velocity), times in beats (quarter notes) from 0; bar n starts at
+    (n - 1) * 4. A "step" is a 16th (0.25 beat), 16 steps per bar, counted from 0.
+  * Note names are scientific (C4 = 60): Eb2 = 39 (77.8 Hz), Gb3 = 54. Live shows them one octave lower.
+  * Tonal tracks carry real pitches; one-shot drum and FX tracks use note 60.
+  * Velocity: 100 normal, 127 accent, 50 to 70 ghost.
+  * KEY_SHIFT transposes every tonal track; the chord names written to the JSON follow it.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import os
+import re
+import sys
+import tempfile
+from collections import namedtuple
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+
+
+def tool(name: str):
+    """tools/als.py (the .als writer) or tools/check_set.py, imported when first needed: the constants,
+    patterns and placements of this module stay importable where ../tools is absent."""
+    if str(REPO / "tools") not in sys.path:
+        sys.path.insert(0, str(REPO / "tools"))
+    return __import__(name)
+
+# =============================================================================================== constants
+TITLE = "Les Rois du Monde (aplanos Rave Edit)"
+TEMPO = 155.0
+TOTAL_BARS = 217
+TAIL_BARS = 2                    # room for the reverb tail after bar 217
+KEY = "Eb minor"
+KEY_SHIFT = 0                    # semitones; transposes every tonal part (and, in vox_prep.py, the vocal)
+
+SECTIONS = [  # (name, first bar, last bar, chord grid)
+    ("INTRO", 1, 8, "R"), ("KICK", 9, 16, "R"), ("HATS", 17, 24, "R"),
+    ("GROOVE A", 25, 40, "R"), ("GROOVE B", 41, 56, "R"),
+    ("BREAK 1", 57, 64, "R"), ("BUILD 1", 65, 72, "R"),
+    ("DROP 1A", 73, 80, "R"), ("DROP 1B", 81, 88, "R"), ("DROP 1C", 89, 104, "R"),
+    ("THEME", 105, 112, "C"), ("PEAK 1", 113, 120, "C"),
+    ("BREAKDOWN", 121, 128, "C"), ("BREAKDOWN THEME", 129, 136, "C"),
+    ("BUILD 2", 137, 145, "R"),
+    ("DROP 2A", 146, 161, "R"), ("PEAK 2", 162, 177, "C"),
+    ("PEAK 3A", 178, 185, "C"), ("PEAK 3B", 186, 193, "R"),
+    ("OUTRO A", 194, 209, "R"), ("OUTRO B", 210, 217, "R"),
+]
+KICK_OUT_BARS = [24, 40, 56, 72, 88, 104, 120, 145, 161, 177, 193, 209]  # whole bar without kick
+NO_KICK = [(1, 8), (57, 72), (121, 145)]      # bars without any kick
+NO_BASS = [(1, 24), (57, 64), (121, 140), (145, 145)]
+# Not in SPEC (see the report): bar 72 is the near-silent bar, and in bar 161 the low end drops out
+# completely before PEAK 2, as in the reference track (ref_profile.md, section 3, "Drop 2a").
+BASS_REST_BARS = [72, 161]
+SILENT_BARS = [72, 145]          # nothing but the riser, the noise (145) and the bare vocal
+
+# Chord grids; they restart at the first bar of each section.
+GRIDS = {
+    "R": [["Ebm"], ["Gb"], ["Abm7"], ["Db"]],          # 4 bars, one chord per bar
+    "C": [["Ebm", "Abm7"], ["Db", "Bb7/D"]],           # 2 bars, two chords per bar
+}
+SCALE = ("Eb", "F", "Gb", "Ab", "Bb", "Cb", "Db")      # Eb natural minor
+SCALE_EXTRA = {"Bb7/D": ("D",)}                        # D natural only while Bb7/D is in force
+
+# Per chord: chord tones, tensions a melody note may hold, bass root (SPEC section 3), stab track and
+# root, pad voicing (root, fifth, third an octave up, seventh where the grid has one), hoover notes
+# (degrees 1, 3 and 5 of the user's motif, kept between Db3 and Db4).
+CHORDS = {
+    "Ebm":   dict(tones=("Eb", "Gb", "Bb"), tensions=("F",), bass="Eb2", stab=("STAB m", "Eb3"),
+                  pad=("Eb3", "Bb3", "Gb4"), hoover=("Eb3", "Gb3", "Bb3")),
+    "Gb":    dict(tones=("Gb", "Bb", "Db"), tensions=("Ab", "Eb"), bass="Gb2", stab=("STAB M", "Gb3"),
+                  pad=("Gb3", "Db4", "Bb4"), hoover=("Gb3", "Bb3", "Db4")),
+    "Abm7":  dict(tones=("Ab", "Cb", "Eb", "Gb"), tensions=("Bb",), bass="Ab2", stab=("STAB m", "Ab3"),
+                  pad=("Ab3", "Eb4", "Gb4", "Cb5"), hoover=("Ab3", "Cb4", "Eb3")),
+    "Db":    dict(tones=("Db", "F", "Ab"), tensions=("Eb", "Bb"), bass="Db2", stab=("STAB M", "Db3"),
+                  pad=("Db3", "Ab3", "F4"), hoover=("Db3", "F3", "Ab3")),
+    "Bb7/D": dict(tones=("Bb", "D", "F", "Ab"), tensions=("Cb",), bass="D2", stab=("STAB M", "Bb3"),
+                  pad=("D3", "Bb3", "F4", "Ab4"), hoover=None),
+}
+
+# =============================================================================================== tracks
+# (group, name, kind, tonal, Live colour index)
+TRACKS = [
+    ("DRUMS", "KICK", "midi", False, 14), ("DRUMS", "CLAP", "midi", False, 14),
+    ("DRUMS", "HAT OFF", "midi", False, 15), ("DRUMS", "HAT 16", "midi", False, 15),
+    ("DRUMS", "RIDE", "midi", False, 15), ("DRUMS", "CRASH", "midi", False, 15),
+    ("DRUMS", "ROLL", "midi", False, 14),
+    ("BASS", "BASS OFF", "midi", True, 2), ("BASS", "BASS OCT", "midi", True, 2),
+    ("BASS", "ACID", "midi", True, 3),
+    ("MUSIC", "LEAD", "midi", True, 24), ("MUSIC", "STAB m", "midi", True, 25),
+    ("MUSIC", "STAB M", "midi", True, 25), ("MUSIC", "HOOVER", "midi", True, 26),
+    ("MUSIC", "ARP", "midi", True, 21), ("MUSIC", "PAD", "midi", True, 22),
+    ("FX", "RISER", "midi", False, 11), ("FX", "IMPACT", "midi", False, 11),
+    ("FX", "NOISE", "midi", False, 11),
+    ("VOX", "VOX REFRAIN", "audio", False, 18), ("VOX", "VOX HOOK A", "audio", False, 18),
+    ("VOX", "VOX HOOK B", "audio", False, 19), ("VOX", "VOX FX", "audio", False, 20),
+]
+RETURNS = [("HALL", 40), ("DELAY", 41), ("PLATE", 42)]
+TRACK_NAMES = [t[1] for t in TRACKS]
+MIDI_TRACKS = [t[1] for t in TRACKS if t[2] == "midi"]
+AUDIO_TRACKS = [t[1] for t in TRACKS if t[2] == "audio"]
+TONAL_TRACKS = [t[1] for t in TRACKS if t[3]]
+ONE_SHOT = 60                    # note of the one-shot drum and FX tracks
+MID_PARTS = ("LEAD", "HOOVER", "STAB", "ARP", "ACID", "VOX")   # what the arrangement review counts
+ABBREV = ["INTRO", "KICK", "HATS", "GRV A", "GRV B", "BRK 1", "BLD 1", "DRP1A", "DRP1B", "DRP1C", "THEME",
+          "PEAK1", "BRKDN", "BD TH", "BLD 2", "DRP2A", "PEAK2", "PK 3A", "PK 3B", "OUT A", "OUT B"]
+
+# =============================================================================================== vocals
+# Phrase id = "<take>_<suffix>": cN_full (lines 1-8), cN_L3 / cN_L7 (hook lines), cN_L3a ("A quoi ca sert"),
+# cN_L3b ("d'etre sur la terre"), cN_L7a ("On s'fout pas mal"), cN_L7b ("de la morale").
+# A placement is (track, suffix, bar, shift_beats); clip position = (bar-1)*4 + shift_beats + offset_beats
+# (offset_beats comes from vox_manifest.json).
+HA, HB, FX, RF = "VOX HOOK A", "VOX HOOK B", "VOX FX", "VOX REFRAIN"
+VOCALS_SPEC = {      # SPEC.md section 5, "Initial placements"
+    "INTRO": [(FX, "L3a", 5, 0), (FX, "L3b", 7, 0)],
+    "HATS": [(FX, "L3b", 23, 0)],
+    "GROOVE A": [(HA, "L3a", 29, 0), (HA, "L3b", 31, 0), (HA, "L3a", 37, 0), (HA, "L3b", 39, 0)],
+    "GROOVE B": [(HB, "L7a", 45, 0), (HB, "L7b", 47, 0), (HB, "L7a", 53, 0), (HB, "L7b", 55, 0)],
+    "BREAK 1": [(HA, "L3", 59, 0), (HB, "L7", 63, 0)],
+    "BUILD 1": [(HB, "L7a", 65, 0), (HB, "L7b", 67, 0), (HB, "L7a", 69, 0), (HB, "L7b", 71, 0),
+                (HA, "L3a", 72, 0)],
+    "DROP 1B": [(HA, "L3a", 81, 0), (HA, "L3b", 83, 0), (HA, "L3a", 85, 0), (HA, "L3b", 87, 0)],
+    "DROP 1C": [(HB, "L7a", 93, 0), (HB, "L7b", 95, 0), (HA, "L3a", 97, 0), (HA, "L3b", 99, 0),
+                (HB, "L7a", 101, 0), (HB, "L7b", 103, 0)],
+    "THEME": [(HA, "L3", 107, 0), (HB, "L7", 111, 0)],
+    "PEAK 1": [(HA, "L3", 115, 0), (HB, "L7", 119, 0), (FX, "L3", 115, 0), (FX, "L7", 119, 0)],
+    "BREAKDOWN": [(RF, "full", 121, 0)],
+    "BREAKDOWN THEME": [(RF, "full", 129, 0)],
+    "BUILD 2": [(HA, "L3a", 137, 0), (HA, "L3b", 139, 0), (HB, "L7a", 141, 0), (HB, "L7b", 143, 0)],
+    "DROP 2A": [(HA, "L3a", 150, 0), (HA, "L3b", 152, 0), (HB, "L7a", 158, 0), (HB, "L7b", 160, 0)],
+    "PEAK 2": [(RF, "full", 162, 0), (RF, "full", 170, 0)],
+    "PEAK 3A": [(RF, "full", 178, 0)],
+    "PEAK 3B": [(HA, "L3a", 186, 0), (HA, "L3b", 188, 0), (HB, "L7a", 190, 0), (HB, "L7b", 192, 0)],
+    "OUTRO A": [(HA, "L3a", 198, 0), (HA, "L3b", 200, 0), (HB, "L7a", 206, 0), (HB, "L7b", 208, 0)],
+    "OUTRO B": [(FX, "L3", 212, 0), (FX, "L3b", 216, 0)],
+}
+VOCALS_EXTRA = {     # SPEC: "denser repeats in 143 to 145 (free)"; both obey the placement rule
+    "BUILD 2": [(HA, "L3a", 142, 0), (HB, "L7a", 145, 0)],
+}
+BARE_EXCEPTIONS = [(HA, "L3a", 72)]          # the deliberate bare "A quoi ca sert ?" in the silent bar
+# Takes: "*" = every hook; a section entry applies to its phrases in order of placement (a tuple gives one
+# take per successive placement on a track).
+TAKES = {"*": "c1", "BREAKDOWN": "c1", "BREAKDOWN THEME": "c2", "PEAK 2": ("c3", "c5"), "PEAK 3A": "c6"}
+# Nominal extent of a phrase in beats from the bar line of its bar (vox_prep.py cut points: a line starts an
+# 8th after its bar line, the halves split at 2.5 beats, the last syllable ends 0.6 beat into the next bar).
+VOX_SPAN = {"a": (0.5, 2.5), "b": (2.5, 4.75), "L": (0.5, 4.75), "full": (-0.5, 33.0)}
+# Where the riff of the LEAD and the HOOVER keep quiet around a phrase, in beats from the bar line of its
+# bar (the theme of the LEAD on grid C is never masked: there it doubles the voice).
+VOX_MASK = {"a": (0.0, 2.5), "b": (2.5, 5.25), "L": (0.0, 5.25), "full": (-0.5, 33.0)}
+
+# =============================================================================================== melodies
+# CHORUS_MELODY: the sung chorus, 8 bars on grid C, at the pitch of the voice (the LEAD plays it one octave
+# higher). Derived from the vocal pitch analysis of the six chorus takes (scratchpad rave/vocal:
+# vocal_phrases.md section 6, melody_meas_c*.json, ridges3.txt, ridges_avg.txt), quantised to 16ths.
+# The singers start each syllable about a 32nd ahead of the grid; onsets are rounded up to the next 16th.
+# Entries: (step, note, length in steps[, "p" = soft pick-up]).
+CHORUS_MELODY = [
+    # 1  Ebm | Abm7    Nous on fait l'a-mour, on vit la (vie)
+    [(0, "Gb3", 2), (2, "Eb3", 2, "p"), (4, "Eb3", 2), (6, "Gb3", 2), (8, "Bb3", 4), (12, "Bb3", 1),
+     (13, "Gb3", 1), (14, "Ab3", 2)],
+    # 2  Db | Bb7/D    (vie) Jour a-pres jour, nuit a-pres (nuit)
+    [(0, "Ab3", 3), (4, "Gb3", 1), (5, "Eb3", 1), (6, "F3", 2), (8, "F3", 2), (10, "Ab3", 2), (12, "Bb3", 2),
+     (14, "Cb4", 2)],
+    # 3  Ebm | Abm7    (nuit) A quoi ca sert d'e-tre sur la (ter-re)            HOOK A
+    [(0, "Bb3", 2), (2, "Gb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 2), (8, "Gb3", 2), (10, "Gb3", 1),
+     (11, "Gb3", 1), (12, "Gb3", 2), (14, "Ab3", 2)],
+    # 4  Db | Bb7/D    (ter-re) Si c'est pour faire nos vies   [a genoux: left to the voice]
+    [(0, "F3", 3), (4, "Gb3", 2), (6, "F3", 2), (8, "F3", 2), (10, "F3", 2), (12, "Bb3", 2)],
+    # 5  Ebm | Abm7    On sait que le temps c'est comme le (vent)
+    [(2, "Eb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 1), (7, "Gb3", 1), (8, "Gb3", 2), (10, "Gb3", 2),
+     (12, "Gb3", 2), (14, "Ab3", 2)],
+    # 6  Db | Bb7/D    (vent) [De] vi-vre y a que ca d'im-por-(tant)
+    [(0, "F3", 2), (4, "Eb3", 2), (6, "F3", 2), (8, "F3", 1), (9, "F3", 1), (10, "F3", 2), (12, "Bb3", 2),
+     (14, "Cb4", 2)],
+    # 7  Ebm | Abm7    (tant) On se fout pas mal de la mo-(ra-le)               HOOK B
+    [(0, "Bb3", 2), (2, "Gb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 2), (8, "Gb3", 2), (10, "Gb3", 1),
+     (11, "Gb3", 1), (12, "Gb3", 2), (14, "Ab3", 2)],
+    # 8  Db | Bb7/D    (ra-le) On sait bien qu'on fait pas d'mal
+    [(0, "F3", 2), (2, "F3", 2, "p"), (4, "F3", 2), (6, "F3", 2), (8, "Ab3", 2), (10, "Ab3", 2),
+     (12, "Bb3", 2), (14, "F3", 2)],
+]
+LEAD_OCTAVE = 12                 # the lead plays the chorus one octave above the voice
+
+# RIFF: 4 bars on grid R (Ebm | Gb | Abm7 | Db), at the pitch of the LEAD. Two cells of the chorus: the leap
+# Gb -> Bb of "l'a-mour" (bars 1-2, pushed onto the 4th 16th of the beat) and the hook cell Gb Gb Gb Ab | F
+# (bar 3 into bar 4, in the rhythm of "d'e-tre sur la ter-re"). Gb is common to the first three chords. A
+# bar gives way to the hoover where the hoover plays (second half of bar 4 in most phrases).
+RIFF = [
+    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Bb4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Bb4", 3),
+     (14, "Gb4", 2)],
+    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Bb4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Db5", 3),
+     (14, "Bb4", 2)],
+    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Ab4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Gb4", 1),
+     (12, "Gb4", 2), (14, "Ab4", 2)],
+    [(0, "F4", 2), (2, "F4", 1), (3, "Ab4", 3), (6, "F4", 2), (8, "F4", 2), (10, "F4", 1), (11, "Db5", 3),
+     (14, "Ab4", 2)],
+]
+
+# LEAD per section. Grid C: (mode, velocity scale, octave doubling). Grid R: one letter per bar:
+#   R = the riff bar of that grid bar, U = the same one octave up (second phrase of a build),
+#   t = teaser (first half of the bar only, soft), . = silent.
+# Around every vocal phrase the riff is masked (VOX_MASK), so that lead, hoover and voice alternate.
+LEAD_THEME = {
+    "THEME": (1.0, False), "PEAK 1": (1.0, True), "BREAKDOWN THEME": (0.76, False),
+    "PEAK 2": (1.0, True), "PEAK 3A": (1.0, True),
+}
+LEAD_RIFF = {
+    "GROOVE B": ".t.......t......",
+    "BUILD 1":  "RRR.UUU.",
+    "DROP 1A":  "RRRRRRRR",
+    "DROP 1B":  "RRR.R.R.",
+    "DROP 1C":  "RRRRRRR.R.R.RRR.",
+    "BUILD 2":  "RRR.UUU..",
+    "DROP 2A":  "RRRRRRR.RRRRR.R.",
+    "PEAK 3B":  "RRR.R.R.",
+}
+LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scale, first to last bar
+
+# HOOVER: the user's motif in 8ths, "1 . 1 . b3 . 1 / 5 . 1 . b3 . 1" (16th grid), on the degrees of the chord
+# in force (the third follows the chord). One letter per bar: H = the whole bar, h = second half only
+# ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
+HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
+HOOVER_BARS = {
+    "GROOVE B": "..HH.H.h..HH.H.h",
+    "DROP 1B":  "...h.H.h",
+    "DROP 1C":  "...h...h.H.h...h",
+    "DROP 2A":  "...h...h...h.H.h",
+    "PEAK 3B":  "...h.H.h",
+}
+
+# ACID: (step, L = bass octave / H = one octave up[, a = accent 127, s = slide: overlaps the next note by a
+# 32nd]). Never on the beat (the kick), never below the bass root.
+ACID_PATTERNS = {
+    "full": [
+        [(1, "L"), (2, "H", "a"), (3, "L"), (5, "L"), (6, "H", "s"), (7, "L"), (9, "L"), (10, "H", "a"), (11, "L"),
+         (13, "H"), (14, "L", "s"), (15, "H")],
+        [(1, "L"), (2, "H", "a"), (3, "L"), (5, "L", "s"), (6, "H"), (7, "L"), (9, "L"), (10, "H", "a"), (11, "L"),
+         (13, "L", "s"), (14, "H", "a"), (15, "H")],
+    ],
+    "sparse": [
+        [(1, "L"), (3, "L"), (6, "H", "a"), (9, "L"), (10, "H", "s"), (11, "L"), (14, "H")],
+        [(1, "L"), (3, "L", "s"), (6, "H"), (9, "L"), (11, "L"), (14, "H", "a"), (15, "H")],
+    ],
+}
+
+# ARP: 16ths through the six lowest chord tones from Db4 up (octaves 4 and 5), in broken thirds.
+ARP_FLOOR = "Db4"
+ARP_UP = [0, 2, 1, 3, 2, 4, 3, 5]
+ARP_DOWN = [4, 2, 3, 1, 2, 0, 1, 3]
+ARP_VEL = [72, 96, 104, 88]      # per 16th of the beat (the first one sits under the kick)
+
+# STABS: off-beat 8ths, with a syncopated pair at the end of every second bar.
+STAB_PATTERNS = {
+    "full":   ([2, 6, 10, 14], [2, 6, 10, 13, 15], 100),
+    "soft":   ([2, 6, 10, 14], [2, 6, 10, 13, 15], 84),
+    "sparse": ([6, 14], [6, 13, 15], 88),
+}
+
+HAT16_VEL = [92, 58, 100, 64, 92, 58, 100, 70, 92, 58, 100, 64, 92, 62, 100, 80]
+FILL = [(8, 70), (10, 82), (12, 92), (13, 102), (14, 112), (15, 124)]      # ROLL in a kick-out bar
+FILL_BARS = [b for b in KICK_OUT_BARS if b not in SILENT_BARS]
+# Build rolls: (first bar, last bar, notes per beat), velocity rising over the whole roll.
+ROLLS = {
+    "BUILD 1": [(65, 68, 2), (69, 70, 4), (71, 71, 8)],          # bar 72 is the silence
+    "BUILD 2": [(137, 140, 2), (141, 143, 4), (144, 144, 8)],    # bar 145 is noise only
+}
+RISERS = [(73, 17), (146, 17), (25, 8), (41, 8), (105, 8), (162, 8)]   # (target bar, beats before it)
+IMPACT_BARS = [9] + [b + 1 for b in KICK_OUT_BARS]                     # crash and impact
+CRASH_EXTRA = [33, 49, 81, 97, 113, 154, 170, 186]                     # crash only, softer (8-bar steps)
+NOISE_SWEEPS = {  # target bar: length in beats of the sweep that ends on its first beat
+    9: 8, 17: 4, 25: 4, 41: 4, 57: 8, 65: 4, 81: 4, 89: 4, 105: 4, 113: 4, 121: 8, 129: 4, 137: 4, 146: 4,
+    162: 4, 178: 4, 186: 4, 194: 8, 210: 4,
+}
+
+# Who plays where. A value is a mode, or a list of (first bar, last bar, mode). KICK, BASS OFF, CRASH,
+# IMPACT, RISER, NOISE and ROLL follow the constants above; LEAD and HOOVER the tables above.
+ARR = {
+    "INTRO":    {"PAD": "full"},
+    "KICK":     {"PAD": "full"},
+    "HATS":     {"CLAP": "on", "HAT OFF": "on", "ARP": "teaser"},
+    "GROOVE A": {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(33, 40, "on")], "STAB": "sparse"},
+    "GROOVE B": {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "soft"},
+    "BREAK 1":  {"HAT OFF": "soft", "ARP": "on", "PAD": "full"},
+    "BUILD 1":  {"HAT OFF": "on", "HAT 16": [(69, 71, "rise")], "ARP": "on", "PAD": "full"},
+    "DROP 1A":  {"BASS OCT": "on", "STAB": "full"},
+    "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full"},
+    "DROP 1C":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "full",
+                 "ACID": "full", "ARP": [(101, 104, "on")]},
+    "THEME":    {"CLAP": "on", "BASS OCT": "on", "ARP": "soft", "PAD": "full"},
+    "PEAK 1":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": [(117, 120, "on")], "BASS OCT": "on",
+                 "STAB": "full", "ARP": [(117, 120, "on")], "PAD": "soft"},
+    "BREAKDOWN": {"PAD": "full"},
+    "BREAKDOWN THEME": {"ARP": "on", "PAD": "full"},
+    "BUILD 2":  {"HAT OFF": "on", "HAT 16": [(141, 144, "rise")], "ARP": "on", "PAD": "full"},
+    "DROP 2A":  {"CLAP": [(154, 161, "on")], "HAT OFF": "low", "BASS OCT": "on", "STAB": "full",
+                 "ACID": "sparse"},
+    "PEAK 2":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
+                 "ARP": [(162, 169, "on")], "ACID": [(170, 177, "full")], "PAD": "soft"},
+    "PEAK 3A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
+                 "ARP": "on", "ACID": "full", "PAD": "soft"},
+    "PEAK 3B":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
+                 "ARP": "on", "ACID": "full"},
+    "OUTRO A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(194, 201, "on")], "BASS OCT": [(194, 201, "on")],
+                 "STAB": [(194, 201, "full"), (202, 209, "sparse")]},
+    "OUTRO B":  {"PAD": "full"},
+}
+
+# =============================================================================================== helpers
+Sec = namedtuple("Sec", "name first last grid")
+SECS = [Sec(*s) for s in SECTIONS]
+SEC = {s.name: s for s in SECS}
+LETTER = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "Cb"]
+EPS = 1e-9
+
+
+def pc(name: str) -> int:
+    """Pitch class of a note name without octave ('Cb' -> 11)."""
+    v = LETTER[name[0]]
+    for ch in name[1:]:
+        v += {"#": 1, "b": -1}[ch]
+    return v % 12
+
+
+def midi(name: str) -> int:
+    """'Eb3' -> 51 (scientific: C4 = 60). 'Cb4' = 59."""
+    m = re.fullmatch(r"([A-G])([#b]*)(-?\d)", name)
+    if not m:
+        raise ValueError(f"bad note name {name!r}")
+    v = LETTER[m.group(1)] + sum({"#": 1, "b": -1}[c] for c in m.group(2))
+    return 12 * (int(m.group(3)) + 1) + v
+
+
+def note_name(p: int) -> str:
+    n = FLAT_NAMES[p % 12]
+    return f"{n}{(p + (1 if n == 'Cb' else 0)) // 12 - 1}"
+
+
+def shift_symbol(sym: str, k: int) -> str:
+    """Chord symbol transposed by k semitones ('Bb7/D', 2 -> 'C7/E')."""
+    def sh(m):
+        return FLAT_NAMES[(pc(m.group(0)) + k) % 12]
+    return sym if k % 12 == 0 else re.sub(r"[A-G][#b]?", sh, sym)
+
+
+def beat(bar: int, step: float = 0) -> float:
+    return (bar - 1) * 4.0 + step * 0.25
+
+
+def in_ranges(bar: int, ranges) -> bool:
+    return any(a <= bar <= b for a, b in ranges)
+
+
+def sec_of_bar(bar: int) -> Sec:
+    for s in SECS:
+        if s.first <= bar <= s.last:
+            return s
+    raise ValueError(f"bar {bar} outside the song")
+
+
+def chord_of(bar: int, half: int) -> str:
+    """Chord in force in half 0 or 1 of a bar."""
+    s = sec_of_bar(bar)
+    grid = GRIDS[s.grid]
+    cell = grid[(bar - s.first) % len(grid)]
+    return cell[half if len(cell) > 1 else 0]
+
+
+def chord_at(t: float) -> str:
+    bar = int(t // 4 + EPS) + 1
+    return chord_of(bar, 1 if (t - (bar - 1) * 4) >= 2 - EPS else 0)
+
+
+def mode(section: str, track: str, bar: int):
+    spec = ARR[section].get(track)
+    if spec is None or isinstance(spec, str):
+        return spec
+    for a, b, m in spec:
+        if a <= bar <= b:
+            return m
+    return None
+
+
+def has_kick(bar: int) -> bool:
+    return not in_ranges(bar, NO_KICK) and bar not in KICK_OUT_BARS
+
+
+def has_bass(bar: int) -> bool:
+    return not in_ranges(bar, NO_BASS) and bar not in BASS_REST_BARS
+
+
+def vel(v: float) -> int:
+    return max(1, min(127, int(round(v))))
+
+
+def phrase_kind(suffix: str) -> str:
+    return "full" if suffix == "full" else ("L" if suffix in ("L3", "L7") else suffix[-1])
+
+
+# =============================================================================================== vocals
+def placements():
+    """Every vocal placement, with its take and nominal extent."""
+    out = []
+    for s in SECS:
+        rows = VOCALS_SPEC.get(s.name, []) + VOCALS_EXTRA.get(s.name, [])
+        count = {}
+        for track, suffix, bar, shift in sorted(rows, key=lambda r: (r[2], TRACK_NAMES.index(r[0]))):
+            take = TAKES.get(s.name, TAKES["*"]) if suffix == "full" else TAKES["*"]
+            if isinstance(take, tuple):
+                take = take[min(count.get(track, 0), len(take) - 1)]
+            count[track] = count.get(track, 0) + 1
+            kind = phrase_kind(suffix)
+            a, b = VOX_SPAN[kind]
+            out.append(dict(track=track, phrase_id=f"{take}_{suffix}", take=take, part=suffix, kind=kind, bar=bar,
+                            shift_beats=shift, section=s.name, grid=s.grid, grid_bar=(bar - s.first) % 4 + 1,
+                            nominal_start_beat=beat(bar) + shift + a, nominal_end_beat=beat(bar) + shift + b,
+                            extra=(track, suffix, bar, shift) in VOCALS_EXTRA.get(s.name, [])))
+    return out
+
+
+def vox_masks(pl):
+    """Spans in beats where the riff of the LEAD and the HOOVER keep quiet."""
+    return [(beat(p["bar"]) + p["shift_beats"] + VOX_MASK[p["kind"]][0],
+             beat(p["bar"]) + p["shift_beats"] + VOX_MASK[p["kind"]][1]) for p in pl]
+
+
+def masked(t: float, masks) -> bool:
+    return any(a - EPS <= t < b - EPS for a, b in masks)
+
+
+# =============================================================================================== parts
+def p_kick():
+    return [(ONE_SHOT, beat(bar, 4 * q), 0.25, 100) for bar in range(1, TOTAL_BARS + 1) if has_kick(bar)
+            for q in range(4)]
+
+
+def p_clap():
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            if mode(s.name, "CLAP", bar) and has_kick(bar):
+                out += [(ONE_SHOT, beat(bar, 4), 0.25, 100), (ONE_SHOT, beat(bar, 12), 0.25, 100)]
+    return out
+
+
+def p_hat_off():
+    v = {"on": 100, "low": 72, "soft": 76}
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "HAT OFF", bar)
+            if m and bar not in SILENT_BARS:
+                out += [(ONE_SHOT, beat(bar, st), 0.25, v[m]) for st in (2, 6, 10, 14)]
+    return out
+
+
+def p_hat_16():
+    out = []
+    for s in SECS:
+        bars = [b for b in range(s.first, s.last + 1) if mode(s.name, "HAT 16", b) and b not in SILENT_BARS]
+        rise = [b for b in bars if mode(s.name, "HAT 16", b) == "rise"]
+        for bar in bars:
+            k = 1.0
+            if bar in rise:                      # builds: from 60 % up to full over the rising bars
+                k = 0.6 + 0.4 * (rise.index(bar) + 1) / len(rise)
+            out += [(ONE_SHOT, beat(bar, st), 0.2, vel(HAT16_VEL[st] * k)) for st in range(16)]
+    return out
+
+
+def p_ride():
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            if mode(s.name, "RIDE", bar):
+                out += [(ONE_SHOT, beat(bar, st), 0.25, 100 if st % 4 == 2 else 70) for st in range(0, 16, 2)]
+    return out
+
+
+def p_crash():
+    return ([(ONE_SHOT, beat(b), 2.0, 110) for b in IMPACT_BARS]
+            + [(ONE_SHOT, beat(b), 2.0, 88) for b in CRASH_EXTRA])
+
+
+def p_impact():
+    return [(ONE_SHOT, beat(b), 4.0, 110) for b in IMPACT_BARS]
+
+
+def p_roll():
+    out = []
+    for bar in FILL_BARS:                        # short fill on beats 3 and 4 of a kick-out bar
+        out += [(ONE_SHOT, beat(bar, st), 0.2, v) for st, v in FILL]
+    for stages in ROLLS.values():                # 8ths, 16ths, then 32nds, velocity 34 -> 127
+        t0, t1 = beat(stages[0][0]), beat(stages[-1][1] + 1)
+        for a, b, per_beat in stages:
+            n = (b - a + 1) * 4 * per_beat
+            for i in range(n):
+                t = beat(a) + i / per_beat
+                v = 34 + 93 * ((t - t0) / (t1 - t0)) ** 1.3
+                if i % per_beat == 0:
+                    v += 10                      # the note on the beat a little harder
+                out.append((ONE_SHOT, t, min(0.2, 0.8 / per_beat), vel(v)))
+    return out
+
+
+def p_riser():
+    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in RISERS]
+
+
+def p_noise():
+    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in NOISE_SWEEPS.items()]
+
+
+def bass_notes(octave_up: bool):
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            if not has_bass(bar) or (octave_up and not mode(s.name, "BASS OCT", bar)):
+                continue
+            for q in range(4):
+                root = midi(CHORDS[chord_of(bar, q // 2)]["bass"]) + (12 if octave_up else 0)
+                out += [(root, beat(bar, 4 * q + 2), 0.23, 100), (root, beat(bar, 4 * q + 3), 0.23, 92)]
+    return out
+
+
+def p_bass_off():
+    return bass_notes(False)
+
+
+def p_bass_oct():
+    return bass_notes(True)
+
+
+def p_acid():
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "ACID", bar)
+            if not m or not has_bass(bar):
+                continue
+            pat = ACID_PATTERNS[m][(bar - s.first) % 2]
+            for st, octv, *flag in pat:
+                root = midi(CHORDS[chord_of(bar, st // 8)]["bass"])
+                f = flag[0] if flag else ""
+                out.append((root + (12 if octv == "H" else 0), beat(bar, st),
+                            0.375 if f == "s" else 0.15, 127 if f == "a" else 96))
+    return out
+
+
+def lead_theme(s: Sec, scale: float, double: bool):
+    out = []
+    for bar in range(s.first, s.last + 1):
+        for st, name, length, *flag in CHORUS_MELODY[(bar - s.first) % 8]:
+            p = midi(name) + LEAD_OCTAVE
+            v = (78 if flag else 104) * scale
+            d = length * 0.25 - 0.02
+            out.append((p, beat(bar, st), d, vel(v)))
+            if double:
+                out.append((p + 12, beat(bar, st), d, vel(v * 0.8)))
+    return out
+
+
+def lead_riff(s: Sec, letters: str, masks):
+    out = []
+    n = s.last - s.first + 1
+    lo, hi = LEAD_RISE.get(s.name, (1.0, 1.0))
+    hoover = HOOVER_BARS.get(s.name, "." * n)
+    for i, bar in enumerate(range(s.first, s.last + 1)):
+        tok = letters[i]
+        if tok == "." or hoover[i] == "H":
+            continue
+        k = lo + (hi - lo) * i / max(1, n - 2)
+        for st, name, length in RIFF[i % 4]:
+            if st >= 8 and (tok == "t" or hoover[i] == "h"):
+                continue
+            t = beat(bar, st)
+            if masked(t, masks):
+                continue
+            v = (116 if length == 3 else 104) * k * (0.8 if tok == "t" else 1.0)
+            out.append((midi(name) + (12 if tok == "U" else 0), t, length * 0.25 - 0.04, vel(v)))
+    return out
+
+
+def p_lead(pl=None):
+    masks = vox_masks(pl if pl is not None else placements())
+    out = []
+    for s in SECS:
+        if s.name in LEAD_THEME:
+            out += lead_theme(s, *LEAD_THEME[s.name])
+        if s.name in LEAD_RIFF:
+            out += lead_riff(s, LEAD_RIFF[s.name], masks)
+    return out
+
+
+def p_hoover(pl=None):
+    masks = vox_masks(pl if pl is not None else placements())
+    out = []
+    for name, letters in HOOVER_BARS.items():
+        s = SEC[name]
+        for i, bar in enumerate(range(s.first, s.last + 1)):
+            if letters[i] == ".":
+                continue
+            notes = CHORDS[chord_of(bar, 0)]["hoover"]
+            for st, idx in HOOVER_MOTIF:
+                if (letters[i] == "h" and st < 8) or masked(beat(bar, st), masks):
+                    continue
+                out.append((midi(notes[idx]), beat(bar, st), 0.45, 112 if idx == 2 else 100))
+    return out
+
+
+def stab_notes(track: str):
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "STAB", bar)
+            if not m or bar in SILENT_BARS:
+                continue
+            a, b, v = STAB_PATTERNS[m]
+            for st in (b if (bar - s.first) % 2 else a):
+                trk, root = CHORDS[chord_of(bar, st // 8)]["stab"]
+                if trk == track:
+                    out.append((midi(root), beat(bar, st), 0.22, v + (12 if st in (13, 15) else 0)))
+    return out
+
+
+def p_stab_minor():
+    return stab_notes("STAB m")
+
+
+def p_stab_major():
+    return stab_notes("STAB M")
+
+
+def arp_ladder(chord: str):
+    """The six lowest chord tones from ARP_FLOOR up."""
+    pcs = {pc(n) for n in CHORDS[chord]["tones"]}
+    return [p for p in range(midi(ARP_FLOOR), midi(ARP_FLOOR) + 36) if p % 12 in pcs][:6]
+
+
+def p_arp():
+    scale = {"on": 1.0, "soft": 0.72, "teaser": 0.76}
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "ARP", bar)
+            if not m or bar in SILENT_BARS:
+                continue
+            for half in (0, 1):
+                ladder = arp_ladder(chord_of(bar, half))
+                for i, idx in enumerate(ARP_DOWN if half else ARP_UP):
+                    out.append((ladder[idx], beat(bar, half * 8 + i), 0.2, vel(ARP_VEL[i % 4] * scale[m])))
+    return out
+
+
+def p_pad():
+    v = {"full": 84, "soft": 62}
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "PAD", bar)
+            if not m or bar in SILENT_BARS:
+                continue
+            halves = [(0, 4.0)] if chord_of(bar, 0) == chord_of(bar, 1) else [(0, 2.0), (1, 2.0)]
+            for half, length in halves:
+                out += [(midi(n), beat(bar, half * 8), length, v[m]) for n in CHORDS[chord_of(bar, half)]["pad"]]
+    return out
+
+
+GENERATORS = {
+    "KICK": p_kick, "CLAP": p_clap, "HAT OFF": p_hat_off, "HAT 16": p_hat_16, "RIDE": p_ride, "CRASH": p_crash,
+    "ROLL": p_roll, "BASS OFF": p_bass_off, "BASS OCT": p_bass_oct, "ACID": p_acid, "LEAD": p_lead,
+    "STAB m": p_stab_minor, "STAB M": p_stab_major, "HOOVER": p_hoover, "ARP": p_arp, "PAD": p_pad,
+    "RISER": p_riser, "IMPACT": p_impact, "NOISE": p_noise,
+}
+
+
+def generate(key_shift: int = KEY_SHIFT):
+    """{track: sorted notes}; every tonal track transposed by key_shift."""
+    parts = {}
+    for name in MIDI_TRACKS:
+        notes = GENERATORS[name]()
+        if name in TONAL_TRACKS and key_shift:
+            notes = [(p + key_shift, t, d, v) for p, t, d, v in notes]
+        parts[name] = sorted(notes, key=lambda n: (n[1], n[0]))
+    return parts
+
+
+# =============================================================================================== clips
+def clips_of(track: str, notes):
+    """One clip per section that has notes, as long as the section, named '<SECTION> <TRACK>'. A note that
+    would run past the end of its section is cut there."""
+    als, clips = tool("als"), []
+    for s in SECS:
+        a, b = beat(s.first), beat(s.last + 1)
+        inside = [(p, t - a, min(d, b - t), v) for p, t, d, v in notes if a - EPS <= t < b - EPS]
+        if inside:
+            clips.append(als.Clip(start=a, length=b - a, name=f"{s.name} {track}", notes=inside))
+    return clips
+
+
+def build_tracks(parts):
+    als = tool("als")
+    return [als.Track(name=name, color=colour, kind=kind, clips=clips_of(name, parts[name]) if kind == "midi" else [])
+            for group, name, kind, tonal, colour in TRACKS]
+
+
+def locators():
+    return [(beat(s.first), s.name) for s in SECS]
+
+
+LENGTH_BEATS = (TOTAL_BARS + TAIL_BARS) * 4.0
+
+
+def write_als(path, parts):
+    """The set, built by tools/als.py; gzip without a time stamp, so that the same score gives the same file."""
+    als = tool("als")
+    xml = als.build_set_xml(tempo=TEMPO, tracks=build_tracks(parts),
+                            returns=[als.ReturnTrack(n, c) for n, c in RETURNS], locators=locators(),
+                            length_beats=LENGTH_BEATS, creator="aplanos rave/song.py (tools/als.py)")
+    ET.fromstring(xml)
+    with open(path, "wb") as f, gzip.GzipFile(filename="", mode="wb", fileobj=f, mtime=0) as z:
+        z.write(xml.encode("utf-8"))
+
+
+# =============================================================================================== review
+def section_counts(parts, pl):
+    """{section: {track: notes, or placements for an audio track}} (only tracks that play)."""
+    table = {}
+    for s in SECS:
+        a, b = beat(s.first), beat(s.last + 1)
+        row = {}
+        for name in TRACK_NAMES:
+            if name in parts:
+                n = sum(1 for x in parts[name] if a - EPS <= x[1] < b - EPS)
+            else:
+                n = sum(1 for p in pl if p["track"] == name and p["section"] == s.name)
+            if n:
+                row[name] = n
+        table[s.name] = row
+    return table
+
+
+def mid_parts_at(parts, pl, a: float, b: float):
+    """Mid-range parts sounding between beats a and b (a note or a phrase overlaps the span)."""
+    on = set()
+    for part in MID_PARTS:
+        if part == "VOX":
+            hit = any(p["nominal_start_beat"] < b - EPS and p["nominal_end_beat"] > a + EPS for p in pl)
+        else:
+            names = ["STAB m", "STAB M"] if part == "STAB" else [part]
+            hit = any(t < b - EPS and t + d > a + EPS for n in names for _, t, d, _ in parts[n])
+        if hit:
+            on.add(part)
+    return on
+
+
+def review(parts, pl):
+    """Per section: tracks playing, hat notes per bar, and the mid-range parts that sound together, counted
+    in every 8th of the section (average and maximum)."""
+    rows = []
+    counts = section_counts(parts, pl)
+    for s in SECS:
+        n = s.last - s.first + 1
+        a, b = beat(s.first), beat(s.last + 1)
+        hats = sum(1 for name in ("HAT OFF", "HAT 16", "RIDE") for x in parts[name] if a - EPS <= x[1] < b - EPS)
+        per_8th = [mid_parts_at(parts, pl, a + 0.5 * i, a + 0.5 * i + 0.5) for i in range(8 * n)]
+        halves = [per_8th[: 4 * n], per_8th[4 * n:]]
+        seen = sorted(set().union(*per_8th), key=MID_PARTS.index)
+        rows.append(dict(section=s.name, bars=f"{s.first}-{s.last}", tracks=len(counts[s.name]),
+                         kick=sum(1 for bar in range(s.first, s.last + 1) if has_kick(bar)),
+                         bass=sum(1 for bar in range(s.first, s.last + 1) if has_bass(bar)),
+                         hats_per_bar=round(hats / n, 1),
+                         mid_avg=round(sum(len(x) for x in per_8th) / len(per_8th), 1),
+                         mid_avg_halves=[round(sum(len(x) for x in h) / len(h), 1) for h in halves],
+                         mid_max=max(len(x) for x in per_8th), mid_parts=seen,
+                         pad="PAD" in counts[s.name]))
+    return rows
+
+
+# =============================================================================================== checks
+SPEC_TRACK_ORDER = [
+    "KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "BASS OFF", "BASS OCT", "ACID", "LEAD",
+    "STAB m", "STAB M", "HOOVER", "ARP", "PAD", "RISER", "IMPACT", "NOISE", "VOX REFRAIN", "VOX HOOK A",
+    "VOX HOOK B", "VOX FX"]
+SPEC_RETURNS = ["HALL", "DELAY", "PLATE"]
+
+
+def melody_fit(bars, grid: str, label: str, transpose: int = 0):
+    """Every note of a melody table is a chord tone or a listed tension of the chord in force; any other
+    scale note may only last an 8th at most and must reach a chord tone a step away within the next two
+    notes (passing note, appoggiatura or enclosure such as Gb Eb F on Db)."""
+    bad = []
+    flat = [(i * 16 + st, midi(name) + transpose, length) for i, bar in enumerate(bars)
+            for st, name, length, *_ in bar]
+    for j, (st, p, length) in enumerate(flat):
+        cell = GRIDS[grid][(st // 16) % len(GRIDS[grid])]
+        chord = cell[(st % 16) // 8 if len(cell) > 1 else 0]
+        end_chord = cell[((st + length - 1) % 16) // 8 if len(cell) > 1 else 0]
+        c = CHORDS[chord]
+        where = f"{label} bar {st // 16 + 1} step {st % 16} {note_name(p)} on {chord}"
+        if (st % 16) + length > 16 or chord != end_chord:
+            bad.append(f"{where}: runs into the next chord")
+        if p % 12 not in {pc(n) for n in SCALE + SCALE_EXTRA.get(chord, ())}:
+            bad.append(f"{where}: outside the scale")
+        elif p % 12 not in {pc(n) for n in c["tones"] + c["tensions"]}:
+            ok = False
+            for nst, np_, _ in flat[j + 1: j + 3]:
+                ncell = GRIDS[grid][(nst // 16) % len(GRIDS[grid])]
+                nchord = ncell[(nst % 16) // 8 if len(ncell) > 1 else 0]
+                if length <= 2 and abs(np_ - p) <= 2 and np_ % 12 in {pc(n) for n in CHORDS[nchord]["tones"]}:
+                    ok = True
+            if not ok:
+                bad.append(f"{where}: does not fit the chord")
+    return bad
+
+
+def self_checks(parts, pl, key_shift: int):
+    """Checks on the score itself. Returns the list of problems (empty = pass)."""
+    bad = []
+
+    # 1. sections: contiguous, 217 bars; ARR and the pattern tables only name real sections and tracks
+    if SECS[0].first != 1 or SECS[-1].last != TOTAL_BARS or TOTAL_BARS != 217:
+        bad.append("sections do not run from bar 1 to bar 217")
+    for x, y in zip(SECS, SECS[1:]):
+        if y.first != x.last + 1:
+            bad.append(f"gap or overlap between {x.name} and {y.name}")
+    if TRACK_NAMES != SPEC_TRACK_ORDER or [r[0] for r in RETURNS] != SPEC_RETURNS:
+        bad.append("track list differs from SPEC section 4")
+    for table in (ARR, LEAD_THEME, LEAD_RIFF, HOOVER_BARS, VOCALS_SPEC, VOCALS_EXTRA, ROLLS):
+        bad += [f"unknown section {k!r} in a table" for k in table if k not in SEC]
+    for name, row in ARR.items():
+        bad += [f"ARR[{name}]: unknown part {k!r}" for k in row if k != "STAB" and k not in MIDI_TRACKS]
+    for table in (LEAD_RIFF, HOOVER_BARS):
+        for name, letters in table.items():
+            s = SEC[name]
+            if len(letters) != s.last - s.first + 1 or s.grid != "R":
+                bad.append(f"{name}: one letter per bar on a grid R section expected")
+    bad += [f"{name}: the theme needs grid C and a multiple of 8 bars" for name in LEAD_THEME
+            if SEC[name].grid != "C" or (SEC[name].last - SEC[name].first + 1) % 8]
+
+    # 2. clips: names, one per section and track, no note past the end of its section
+    for name in MIDI_TRACKS:
+        clips = clips_of(name, parts[name])
+        if sum(len(c.notes) for c in clips) != len(parts[name]):
+            bad.append(f"{name}: notes outside every section")
+        for c in clips:
+            s = next(x for x in SECS if abs(beat(x.first) - c.start) < EPS)
+            if c.name != f"{s.name} {name}" or abs(c.length - (beat(s.last + 1) - beat(s.first))) > EPS:
+                bad.append(f"clip {c.name!r}: wrong name or length")
+            bad += [f"{c.name}: note at {t} crosses the section end" for p, t, d, v in c.notes
+                    if t < -EPS or d <= 0 or t + d > c.length + EPS]
+        last = {}
+        for p, t, d, v in parts[name]:                   # sorted by time
+            if p in last and t < last[p] - EPS:
+                bad.append(f"{name}: two overlapping notes of pitch {p} at beat {t}")
+            last[p] = t + d
+            if not 1 <= v <= 127:
+                bad.append(f"{name}: velocity {v} at beat {t}")
+
+    # 3. kick: absent in the kick-out bars and the no-kick ranges, on every beat elsewhere
+    kick_t = {round(t, 4) for _, t, _, _ in parts["KICK"]}
+    for bar in range(1, TOTAL_BARS + 1):
+        beats = {round(beat(bar, 4 * q), 4) for q in range(4)}
+        want = bar not in KICK_OUT_BARS and not in_ranges(bar, NO_KICK)
+        if (want and not beats <= kick_t) or (not want and any(int(t // 4) + 1 == bar for t in kick_t)):
+            bad.append(f"KICK: bar {bar} {'misses beats' if want else 'must be empty'}")
+    if any(t % 1 for t in kick_t):
+        bad.append("KICK: a kick off the beat")
+
+    # 4. bass: 16ths 3 and 4 of every beat, chord root, silent in NO_BASS; never starts with the kick
+    for name, up in (("BASS OFF", 0), ("BASS OCT", 12)):
+        for p, t, d, v in parts[name]:
+            bar = int(t // 4) + 1
+            if in_ranges(bar, NO_BASS):
+                bad.append(f"{name}: note in bar {bar} (NO_BASS)")
+            if round(t % 1, 4) not in (0.5, 0.75):
+                bad.append(f"{name}: note at beat {t} is not on the 3rd or 4th 16th")
+            if p != midi(CHORDS[chord_at(t)]["bass"]) + up + key_shift:
+                bad.append(f"{name}: {note_name(p)} at beat {t} is not the root of {chord_at(t)}")
+    want = sum(8 for bar in range(1, TOTAL_BARS + 1) if has_bass(bar))
+    if len(parts["BASS OFF"]) != want:
+        bad.append(f"BASS OFF: {len(parts['BASS OFF'])} notes, {want} expected")
+    for name in ("BASS OFF", "BASS OCT", "ACID"):
+        clash = sorted(kick_t & {round(t, 4) for _, t, _, _ in parts[name]})
+        if clash:
+            bad.append(f"{name}: starts together with the kick at beats {clash[:4]}")
+    floor = midi("Db2") + key_shift
+    bad += [f"ACID: {note_name(p)} at beat {t} is below Db2" for p, t, d, v in parts["ACID"] if p < floor]
+
+    # 5. scale: Eb natural minor (+ key shift); D natural only inside a Bb7/D half-bar
+    scale = {(pc(n) + key_shift) % 12 for n in SCALE}
+    for name in TONAL_TRACKS:
+        for p, t, d, v in parts[name]:
+            if p % 12 in scale:
+                continue
+            extra = {(pc(n) + key_shift) % 12 for n in SCALE_EXTRA.get(chord_at(t), ())}
+            same = chord_at(t) == chord_at(t + d - 0.01) and int(t // 2 + EPS) == int((t + d - 0.01) // 2 + EPS)
+            if p % 12 not in extra or not same:
+                bad.append(f"{name}: {note_name(p)} at beat {t} (bar {int(t // 4) + 1}) is outside the scale "
+                           f"(chord {chord_at(t)})")
+    for name in MIDI_TRACKS:
+        if name not in TONAL_TRACKS:
+            bad += [f"{name}: note {p} (one-shot tracks use {ONE_SHOT})" for p, *_ in parts[name] if p != ONE_SHOT]
+    for name, trk in (("STAB m", "STAB m"), ("STAB M", "STAB M")):
+        for p, t, d, v in parts[name]:
+            if (trk, p - key_shift) != (CHORDS[chord_at(t)]["stab"][0], midi(CHORDS[chord_at(t)]["stab"][1])):
+                bad.append(f"{name}: {note_name(p)} at beat {t} is not the stab of {chord_at(t)}")
+    bad += melody_fit(CHORUS_MELODY, "C", "CHORUS_MELODY")
+    bad += melody_fit(RIFF, "R", "RIFF")
+    lo, hi = min(midi(n) for b in CHORUS_MELODY for _, n, *_ in b), max(midi(n) for b in CHORUS_MELODY for _, n, *_ in b)
+    if (lo, hi) != (midi("Eb3"), midi("Cb4")):
+        bad.append(f"CHORUS_MELODY spans {note_name(lo)} to {note_name(hi)}, Eb3 to Cb4 expected")
+    for hook in (2, 6):                          # lines 3 and 7: Gb repeated, Ab, then F on the next bar line
+        seq = [midi(n) for _, n, *_ in CHORUS_MELODY[hook]][2:] + [midi(CHORUS_MELODY[hook + 1][0][1])]
+        if seq[:-2] != [54] * (len(seq) - 2) or seq[-2:] != [56, 53] or CHORUS_MELODY[hook + 1][0][0] != 0:
+            bad.append(f"CHORUS_MELODY bar {hook + 1}: the hook must be Gb3 repeated, Ab3, then F3 on the bar line")
+
+    # 6. vocals: every SPEC placement present, placement rule, tracks and takes
+    have = {(p["track"], p["part"], p["bar"], p["shift_beats"]) for p in pl}
+    for name, rows in VOCALS_SPEC.items():
+        bad += [f"vocal placement missing: {r}" for r in rows if r not in have]
+    if len(have) != len(pl):
+        bad.append("the same vocal placement twice")
+    for p in pl:
+        tag = f"vocal {p['track']} {p['phrase_id']} at bar {p['bar']}"
+        s = sec_of_bar(p["bar"])
+        if s.name != p["section"] or p["track"] not in AUDIO_TRACKS or not re.fullmatch(r"c[1-6]", p["take"]):
+            bad.append(f"{tag}: wrong section, track or take")
+        if (p["track"] == RF) != (p["kind"] == "full"):
+            bad.append(f"{tag}: whole choruses go to VOX REFRAIN, and only they")
+        if p["track"] in (HA, HB) and p["part"][:2] != {HA: "L3", HB: "L7"}[p["track"]]:
+            bad.append(f"{tag}: wrong hook track")
+        if (p["shift_beats"] * 4) % 1:
+            bad.append(f"{tag}: shift_beats is not a multiple of a 16th")
+        if (p["track"], p["part"], p["bar"]) in BARE_EXCEPTIONS:
+            continue
+        if s.grid == "R":
+            ok = p["grid_bar"] == 3 if p["kind"] in ("b", "L") else p["kind"] == "a" and p["grid_bar"] in (1, 2)
+        else:
+            ok = (p["bar"] - s.first) % 2 == 0 and p["kind"] in ("L", "full")
+            ok = ok and (p["kind"] == "full" or (p["bar"] - s.first) % 8 == {"L3": 2, "L7": 6}[p["part"]])
+        if not ok:
+            bad.append(f"{tag}: breaks the placement rule (grid {s.grid}, grid bar {p['grid_bar']})")
+
+    # 7. lead, hoover and voice alternate on grid R; lead and hoover never together
+    riff_secs = [SEC[n] for n in LEAD_RIFF]
+    for name in ("LEAD", "HOOVER"):
+        for p, t, d, v in parts[name]:
+            s = sec_of_bar(int(t // 4) + 1)
+            if s.grid != "R":
+                continue
+            for q in pl:
+                if q["nominal_start_beat"] - EPS <= t < q["nominal_end_beat"] - EPS:
+                    bad.append(f"{name}: note at bar {int(t // 4) + 1} starts inside {q['phrase_id']} (bar {q['bar']})")
+    for p, t, d, v in parts["HOOVER"]:
+        if any(t2 < t + d - EPS and t2 + d2 > t + EPS for _, t2, d2, _ in parts["LEAD"]):
+            bad.append(f"HOOVER and LEAD overlap at bar {int(t // 4) + 1}")
+    for s in SECS:
+        got = any(beat(s.first) - EPS <= t < beat(s.last + 1) for _, t, _, _ in parts["LEAD"])
+        if got != (s.name in LEAD_THEME or s in riff_secs):
+            bad.append(f"LEAD in {s.name}: {'unexpected' if got else 'missing'}")
+
+    # 8. the silent bars hold nothing but the riser and, in bar 145, the noise
+    for bar in SILENT_BARS:
+        for name in MIDI_TRACKS:
+            if name == "RISER" or (name == "NOISE" and bar == 145):
+                continue
+            if any(t < beat(bar + 1) - EPS and t + d > beat(bar) + EPS for _, t, d, _ in parts[name]):
+                bad.append(f"{name}: sounds in the silent bar {bar}")
+
+    # 9. hats, ride, bass and stabs run on through a kick-out bar (the fill of the ROLL sits on top)
+    for bar in FILL_BARS:
+        for names in (["HAT OFF"], ["HAT 16"], ["RIDE"], ["BASS OCT"], ["ACID"], ["STAB m", "STAB M"]):
+            n0, n1 = (sum(1 for name in names for _, t, _, _ in parts[name] if beat(b) <= t < beat(b + 1))
+                      for b in (bar - 1, bar))
+            if bool(n0) != bool(n1) and bar not in BASS_REST_BARS:
+                bad.append(f"{names[0]}: {'stops' if n0 else 'starts'} in the kick-out bar {bar}")
+        if sum(1 for _, t, _, _ in parts["ROLL"] if beat(bar) <= t < beat(bar + 1)) != len(FILL):
+            bad.append(f"ROLL: no fill in the kick-out bar {bar}")
+    for (a, b, n) in [x for stages in ROLLS.values() for x in stages]:
+        got = sum(1 for _, t, _, _ in parts["ROLL"] if beat(a) <= t < beat(b + 1))
+        if got != (b - a + 1) * 4 * n:
+            bad.append(f"ROLL: bars {a}-{b} hold {got} notes, {(b - a + 1) * 4 * n} expected")
+
+    # 10. FX: risers 17 beats before the drops, crash and impact after every kick-out bar and at bar 9
+    riser = {(round(t, 4), d) for _, t, d, _ in parts["RISER"]}
+    for bar, n in RISERS:
+        if (round(beat(bar) - n, 4), float(n)) not in riser:
+            bad.append(f"RISER into bar {bar} missing")
+    for name in ("CRASH", "IMPACT"):
+        starts = {round(t, 4) for _, t, _, _ in parts[name]}
+        bad += [f"{name} missing at bar {b}" for b in [9] + [k + 1 for k in KICK_OUT_BARS] if beat(b) not in starts]
+    return bad
+
+
+def als_checks(path):
+    """The written set: gzip XML, the 23 tracks of SPEC in order with exact names, 3 returns, tempo 155, one
+    locator per section, clips named '<SECTION> <TRACK>' with every note inside. Returns problems."""
+    bad = []
+    try:
+        root = ET.fromstring(gzip.open(path).read())
+    except Exception as e:  # noqa: BLE001
+        return [f"{path}: not a gzip XML set ({e})"]
+    ls = root.find("LiveSet")
+    tracks = list(ls.find("Tracks"))
+    players = [t for t in tracks if t.tag in ("MidiTrack", "AudioTrack")]
+    names = [t.find("Name/EffectiveName").get("Value") for t in players]
+    if names != SPEC_TRACK_ORDER:
+        bad.append(f"set: tracks {names}")
+    kinds = ["midi" if t.tag == "MidiTrack" else "audio" for t in players]
+    if kinds != [t[2] for t in TRACKS]:
+        bad.append("set: track kinds differ from SPEC")
+    rets = [t.find("Name/EffectiveName").get("Value") for t in tracks if t.tag == "ReturnTrack"]
+    if rets != SPEC_RETURNS or len(tracks) != len(SPEC_TRACK_ORDER) + 3:
+        bad.append(f"set: returns {rets}, {len(tracks)} tracks in all")
+    tempo = float(ls.find("MainTrack/DeviceChain/Mixer/Tempo/Manual").get("Value"))
+    if tempo != 155.0:
+        bad.append(f"set: tempo {tempo}")
+    locs = [(float(x.find("Time").get("Value")), x.find("Name").get("Value")) for x in ls.findall("Locators/Locators/Locator")]
+    if locs != [(beat(s.first), s.name) for s in SECS]:
+        bad.append("set: locators differ from the sections")
+    for t in players:
+        name = t.find("Name/EffectiveName").get("Value")
+        clips = list(t.iter("MidiClip"))
+        if t.tag == "AudioTrack" and (clips or list(t.iter("AudioClip"))):
+            bad.append(f"set: audio track {name} is not empty")
+        for c in clips:
+            start, end = float(c.find("CurrentStart").get("Value")), float(c.find("CurrentEnd").get("Value"))
+            s = next((x for x in SECS if beat(x.first) == start and beat(x.last + 1) == end), None)
+            if s is None or c.find("Name").get("Value") != f"{s.name} {name}":
+                bad.append(f"set: clip {c.find('Name').get('Value')!r} on {name} at beat {start}")
+            for ev in c.iter("MidiNoteEvent"):
+                if float(ev.get("Time")) + float(ev.get("Duration")) > end - start + EPS:
+                    bad.append(f"set: a note of {c.find('Name').get('Value')} crosses the section end")
+    if not tool("check_set").check(str(path), expect_tracks=len(SPEC_TRACK_ORDER) + 3, expect_locators=len(SECS), verbose=False):
+        bad.append("set: tools/check_set.py gates fail")
+    return bad
+
+
+# =============================================================================================== outputs
+def song_json(parts, pl, key_shift: int):
+    counts = section_counts(parts, pl)
+    arrangement = {}
+    for s in SECS:
+        row = dict(ARR[s.name])
+        if s.name in LEAD_THEME:
+            row["LEAD"] = "theme+octave" if LEAD_THEME[s.name][1] else ("theme soft" if LEAD_THEME[s.name][0] < 1 else "theme")
+        if s.name in LEAD_RIFF:
+            row["LEAD"] = "riff " + LEAD_RIFF[s.name]
+        if s.name in HOOVER_BARS:
+            row["HOOVER"] = HOOVER_BARS[s.name]
+        if s.name in ROLLS:
+            row["ROLL"] = [[a, b, f"{n} per beat"] for a, b, n in ROLLS[s.name]]
+        arrangement[s.name] = row
+    return {
+        "title": TITLE, "tempo": TEMPO, "time_signature": "4/4", "key": KEY, "key_shift": key_shift,
+        "total_bars": TOTAL_BARS, "tail_bars": TAIL_BARS, "length_beats": LENGTH_BEATS,
+        "duration_s": round(TOTAL_BARS * 4 * 60 / TEMPO, 2),
+        "conventions": "bar n starts at beat (n-1)*4; a step is a 16th; note names scientific (C4 = 60, Eb2 = 39); "
+                       "one-shot tracks use note 60; clips are named '<SECTION> <TRACK>' and last the whole section",
+        "sections": [dict(name=s.name, first_bar=s.first, last_bar=s.last, bars=s.last - s.first + 1, grid=s.grid,
+                          start_beat=beat(s.first), end_beat=beat(s.last + 1)) for s in SECS],
+        "grids": {k: [[shift_symbol(c, key_shift) for c in bar] for bar in g] for k, g in GRIDS.items()},
+        "chords": [dict(bar=bar, half=h + 1, beat=beat(bar, 8 * h), chord=shift_symbol(chord_of(bar, h), key_shift),
+                        bass_midi=midi(CHORDS[chord_of(bar, h)]["bass"]) + key_shift, section=sec_of_bar(bar).name)
+                   for bar in range(1, TOTAL_BARS + 1) for h in (0, 1)],
+        "kick_out_bars": KICK_OUT_BARS, "no_kick": NO_KICK, "no_bass": NO_BASS,
+        "bass_rest_bars": BASS_REST_BARS, "silent_bars": SILENT_BARS,
+        "impact_bars": IMPACT_BARS, "crash_extra_bars": CRASH_EXTRA,
+        "risers": [dict(target_bar=b, start_beat=beat(b) - n, beats=n) for b, n in RISERS],
+        "tracks": [dict(index=i, name=name, group=group, kind=kind, tonal=tonal)
+                   for i, (group, name, kind, tonal, _) in enumerate(TRACKS)],
+        "returns": [r[0] for r in RETURNS],
+        "takes": {k: list(v) if isinstance(v, tuple) else v for k, v in TAKES.items()},
+        "vocal_position": "clip position in beats = (bar-1)*4 + shift_beats + offset_beats (offset_beats: vox_manifest.json)",
+        "vocals": [{k: p[k] for k in ("track", "phrase_id", "take", "part", "bar", "shift_beats", "section", "grid",
+                                      "grid_bar", "nominal_start_beat", "nominal_end_beat", "extra")} for p in pl],
+        "section_tracks": {name: dict(plays=list(row), notes=row) for name, row in counts.items()},
+        "arrangement": arrangement,
+        "review": review(parts, pl),
+        "chorus_melody": dict(grid="C", pitch="voice; LEAD plays it %d semitones higher" % LEAD_OCTAVE,
+                              bars=[[dict(step=st, note=note_name(midi(n) + key_shift), midi=midi(n) + key_shift,
+                                          steps=length, pickup=bool(f)) for st, n, length, *f in bar]
+                                    for bar in CHORUS_MELODY]),
+        "riff": dict(grid="R", pitch="LEAD",
+                     bars=[[dict(step=st, note=note_name(midi(n) + key_shift), midi=midi(n) + key_shift, steps=length)
+                            for st, n, length in bar] for bar in RIFF]),
+    }
+
+
+def print_summary(parts, pl):
+    counts = section_counts(parts, pl)
+    w = 6
+    print("Notes per track and section (audio tracks: vocal placements)")
+    print(" " * 12 + "".join(f"{a:>{w}}" for a in ABBREV) + f"{'total':>7}")
+    print(" " * 12 + "".join(f"{s.first:>{w}}" for s in SECS))
+    for name in TRACK_NAMES:
+        row = [counts[s.name].get(name, 0) for s in SECS]
+        print(f"{name:<12}" + "".join(f"{(n or '.'):>{w}}" for n in row) + f"{sum(row):>7}")
+    print(f"{'tracks':<12}" + "".join(f"{len(counts[s.name]):>{w}}" for s in SECS))
+    print()
+    print("Arrangement review (mid-range parts: LEAD, HOOVER, STAB, ARP, ACID, VOX; PAD apart)")
+    print(f"{'section':<16}{'bars':>8}{'tracks':>7}{'kick':>5}{'bass':>5}{'hats/bar':>9}{'mid avg':>8}{'halves':>10}{'max':>4}  parts")
+    for r in review(parts, pl):
+        print(f"{r['section']:<16}{r['bars']:>8}{r['tracks']:>7}{r['kick']:>5}{r['bass']:>5}{r['hats_per_bar']:>9}"
+              f"{r['mid_avg']:>8}{'{} {}'.format(*r['mid_avg_halves']):>10}{r['mid_max']:>4}  {' '.join(r['mid_parts'])}"
+              f"{' +PAD' if r['pad'] else ''}")
+    print("  kick / bass = bars with kick / with bass; hats = HAT OFF + HAT 16 + RIDE notes; mid = parts sounding in the")
+    print("  same 8th (average over the section, over its first and second half, maximum)")
+    print()
+
+
+def build(out_dir=None, key_shift: int = KEY_SHIFT, check_only: bool = False):
+    """Run every self-check, then write rave_base.als and rave_song.json into out_dir (default ../build).
+    With check_only the summary is printed and the set only goes to a temporary folder. Any problem stops
+    the build before a file is replaced (exit status 1)."""
+    pl = placements()
+    parts = generate(key_shift)
+    if check_only:
+        print_summary(parts, pl)
+    problems = self_checks(parts, pl, key_shift)
+
+    out = Path(tempfile.mkdtemp(prefix="rave_song_")) if check_only else Path(out_dir or REPO / "build")
+    out.mkdir(parents=True, exist_ok=True)
+    set_path, json_path = out / "rave_base.als", out / "rave_song.json"
+    tmp = out / "rave_base.als.tmp"
+    if not problems:
+        write_als(tmp, parts)
+        problems += als_checks(tmp)
+    if problems or check_only:
+        if tmp.exists():
+            tmp.unlink()
+        if check_only:
+            out.rmdir()
+    if problems:
+        print(f"FAIL: {len(problems)} problem(s)", file=sys.stderr)
+        for p in problems[:60]:
+            print("  - " + p, file=sys.stderr)
+        sys.exit(1)
+    n_notes = sum(len(v) for v in parts.values())
+    n_clips = sum(len(clips_of(n, parts[n])) for n in MIDI_TRACKS)
+    if check_only:
+        print(f"PASS: all self-checks ({TOTAL_BARS} bars, {len(TRACKS)} tracks + {len(RETURNS)} returns, {n_clips} clips, "
+              f"{n_notes} notes, {len(pl)} vocal placements, key shift {key_shift:+d})")
+        return None
+    os.replace(tmp, set_path)
+    json_path.write_text(json.dumps(song_json(parts, pl, key_shift), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {set_path}  ({n_clips} clips, {n_notes} notes, tempo {TEMPO:g}, {TOTAL_BARS} + {TAIL_BARS} bars)")
+    print(f"wrote {json_path}  ({len(pl)} vocal placements)")
+    return set_path, json_path
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true", help="print the summary and run the self-checks; write nothing")
+    ap.add_argument("--key-shift", type=int, default=KEY_SHIFT, help="semitones (default: KEY_SHIFT)")
+    ap.add_argument("--out", default=str(REPO / "build"), help="output folder")
+    a = ap.parse_args()
+    build(a.out, a.key_shift, a.check)
+
+
+if __name__ == "__main__":
+    main()

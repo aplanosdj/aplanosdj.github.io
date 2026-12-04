@@ -1,0 +1,6804 @@
+{
+ "title": "Les Rois du Monde (aplanos Rave Edit)",
+ "tempo": 155.0,
+ "time_signature": "4/4",
+ "key": "Eb minor",
+ "key_shift": 0,
+ "total_bars": 217,
+ "tail_bars": 2,
+ "length_beats": 876.0,
+ "duration_s": 336.0,
+ "conventions": "bar n starts at beat (n-1)*4; a step is a 16th; note names scientific (C4 = 60, Eb2 = 39); one-shot tracks use note 60; clips are named '<SECTION> <TRACK>' and last the whole section",
+ "sections": [
+  {
+   "name": "INTRO",
+   "first_bar": 1,
+   "last_bar": 8,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 0.0,
+   "end_beat": 32.0
+  },
+  {
+   "name": "KICK",
+   "first_bar": 9,
+   "last_bar": 16,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 32.0,
+   "end_beat": 64.0
+  },
+  {
+   "name": "HATS",
+   "first_bar": 17,
+   "last_bar": 24,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 64.0,
+   "end_beat": 96.0
+  },
+  {
+   "name": "GROOVE A",
+   "first_bar": 25,
+   "last_bar": 40,
+   "bars": 16,
+   "grid": "R",
+   "start_beat": 96.0,
+   "end_beat": 160.0
+  },
+  {
+   "name": "GROOVE B",
+   "first_bar": 41,
+   "last_bar": 56,
+   "bars": 16,
+   "grid": "R",
+   "start_beat": 160.0,
+   "end_beat": 224.0
+  },
+  {
+   "name": "BREAK 1",
+   "first_bar": 57,
+   "last_bar": 64,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 224.0,
+   "end_beat": 256.0
+  },
+  {
+   "name": "BUILD 1",
+   "first_bar": 65,
+   "last_bar": 72,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 256.0,
+   "end_beat": 288.0
+  },
+  {
+   "name": "DROP 1A",
+   "first_bar": 73,
+   "last_bar": 80,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 288.0,
+   "end_beat": 320.0
+  },
+  {
+   "name": "DROP 1B",
+   "first_bar": 81,
+   "last_bar": 88,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 320.0,
+   "end_beat": 352.0
+  },
+  {
+   "name": "DROP 1C",
+   "first_bar": 89,
+   "last_bar": 104,
+   "bars": 16,
+   "grid": "R",
+   "start_beat": 352.0,
+   "end_beat": 416.0
+  },
+  {
+   "name": "THEME",
+   "first_bar": 105,
+   "last_bar": 112,
+   "bars": 8,
+   "grid": "C",
+   "start_beat": 416.0,
+   "end_beat": 448.0
+  },
+  {
+   "name": "PEAK 1",
+   "first_bar": 113,
+   "last_bar": 120,
+   "bars": 8,
+   "grid": "C",
+   "start_beat": 448.0,
+   "end_beat": 480.0
+  },
+  {
+   "name": "BREAKDOWN",
+   "first_bar": 121,
+   "last_bar": 128,
+   "bars": 8,
+   "grid": "C",
+   "start_beat": 480.0,
+   "end_beat": 512.0
+  },
+  {
+   "name": "BREAKDOWN THEME",
+   "first_bar": 129,
+   "last_bar": 136,
+   "bars": 8,
+   "grid": "C",
+   "start_beat": 512.0,
+   "end_beat": 544.0
+  },
+  {
+   "name": "BUILD 2",
+   "first_bar": 137,
+   "last_bar": 145,
+   "bars": 9,
+   "grid": "R",
+   "start_beat": 544.0,
+   "end_beat": 580.0
+  },
+  {
+   "name": "DROP 2A",
+   "first_bar": 146,
+   "last_bar": 161,
+   "bars": 16,
+   "grid": "R",
+   "start_beat": 580.0,
+   "end_beat": 644.0
+  },
+  {
+   "name": "PEAK 2",
+   "first_bar": 162,
+   "last_bar": 177,
+   "bars": 16,
+   "grid": "C",
+   "start_beat": 644.0,
+   "end_beat": 708.0
+  },
+  {
+   "name": "PEAK 3A",
+   "first_bar": 178,
+   "last_bar": 185,
+   "bars": 8,
+   "grid": "C",
+   "start_beat": 708.0,
+   "end_beat": 740.0
+  },
+  {
+   "name": "PEAK 3B",
+   "first_bar": 186,
+   "last_bar": 193,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 740.0,
+   "end_beat": 772.0
+  },
+  {
+   "name": "OUTRO A",
+   "first_bar": 194,
+   "last_bar": 209,
+   "bars": 16,
+   "grid": "R",
+   "start_beat": 772.0,
+   "end_beat": 836.0
+  },
+  {
+   "name": "OUTRO B",
+   "first_bar": 210,
+   "last_bar": 217,
+   "bars": 8,
+   "grid": "R",
+   "start_beat": 836.0,
+   "end_beat": 868.0
+  }
+ ],
+ "grids": {
+  "R": [
+   [
+    "Ebm"
+   ],
+   [
+    "Gb"
+   ],
+   [
+    "Abm7"
+   ],
+   [
+    "Db"
+   ]
+  ],
+  "C": [
+   [
+    "Ebm",
+    "Abm7"
+   ],
+   [
+    "Db",
+    "Bb7/D"
+   ]
+  ]
+ },
+ "chords": [
+  {
+   "bar": 1,
+   "half": 1,
+   "beat": 0.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "INTRO"
+  },
+  {
+   "bar": 1,
+   "half": 2,
+   "beat": 2.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "INTRO"
+  },
+  {
+   "bar": 2,
+   "half": 1,
+   "beat": 4.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "INTRO"
+  },
+  {
+   "bar": 2,
+   "half": 2,
+   "beat": 6.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "INTRO"
+  },
+  {
+   "bar": 3,
+   "half": 1,
+   "beat": 8.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "INTRO"
+  },
+  {
+   "bar": 3,
+   "half": 2,
+   "beat": 10.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "INTRO"
+  },
+  {
+   "bar": 4,
+   "half": 1,
+   "beat": 12.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "INTRO"
+  },
+  {
+   "bar": 4,
+   "half": 2,
+   "beat": 14.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "INTRO"
+  },
+  {
+   "bar": 5,
+   "half": 1,
+   "beat": 16.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "INTRO"
+  },
+  {
+   "bar": 5,
+   "half": 2,
+   "beat": 18.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "INTRO"
+  },
+  {
+   "bar": 6,
+   "half": 1,
+   "beat": 20.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "INTRO"
+  },
+  {
+   "bar": 6,
+   "half": 2,
+   "beat": 22.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "INTRO"
+  },
+  {
+   "bar": 7,
+   "half": 1,
+   "beat": 24.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "INTRO"
+  },
+  {
+   "bar": 7,
+   "half": 2,
+   "beat": 26.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "INTRO"
+  },
+  {
+   "bar": 8,
+   "half": 1,
+   "beat": 28.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "INTRO"
+  },
+  {
+   "bar": 8,
+   "half": 2,
+   "beat": 30.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "INTRO"
+  },
+  {
+   "bar": 9,
+   "half": 1,
+   "beat": 32.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "KICK"
+  },
+  {
+   "bar": 9,
+   "half": 2,
+   "beat": 34.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "KICK"
+  },
+  {
+   "bar": 10,
+   "half": 1,
+   "beat": 36.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "KICK"
+  },
+  {
+   "bar": 10,
+   "half": 2,
+   "beat": 38.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "KICK"
+  },
+  {
+   "bar": 11,
+   "half": 1,
+   "beat": 40.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "KICK"
+  },
+  {
+   "bar": 11,
+   "half": 2,
+   "beat": 42.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "KICK"
+  },
+  {
+   "bar": 12,
+   "half": 1,
+   "beat": 44.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "KICK"
+  },
+  {
+   "bar": 12,
+   "half": 2,
+   "beat": 46.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "KICK"
+  },
+  {
+   "bar": 13,
+   "half": 1,
+   "beat": 48.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "KICK"
+  },
+  {
+   "bar": 13,
+   "half": 2,
+   "beat": 50.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "KICK"
+  },
+  {
+   "bar": 14,
+   "half": 1,
+   "beat": 52.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "KICK"
+  },
+  {
+   "bar": 14,
+   "half": 2,
+   "beat": 54.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "KICK"
+  },
+  {
+   "bar": 15,
+   "half": 1,
+   "beat": 56.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "KICK"
+  },
+  {
+   "bar": 15,
+   "half": 2,
+   "beat": 58.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "KICK"
+  },
+  {
+   "bar": 16,
+   "half": 1,
+   "beat": 60.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "KICK"
+  },
+  {
+   "bar": 16,
+   "half": 2,
+   "beat": 62.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "KICK"
+  },
+  {
+   "bar": 17,
+   "half": 1,
+   "beat": 64.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "HATS"
+  },
+  {
+   "bar": 17,
+   "half": 2,
+   "beat": 66.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "HATS"
+  },
+  {
+   "bar": 18,
+   "half": 1,
+   "beat": 68.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "HATS"
+  },
+  {
+   "bar": 18,
+   "half": 2,
+   "beat": 70.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "HATS"
+  },
+  {
+   "bar": 19,
+   "half": 1,
+   "beat": 72.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "HATS"
+  },
+  {
+   "bar": 19,
+   "half": 2,
+   "beat": 74.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "HATS"
+  },
+  {
+   "bar": 20,
+   "half": 1,
+   "beat": 76.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "HATS"
+  },
+  {
+   "bar": 20,
+   "half": 2,
+   "beat": 78.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "HATS"
+  },
+  {
+   "bar": 21,
+   "half": 1,
+   "beat": 80.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "HATS"
+  },
+  {
+   "bar": 21,
+   "half": 2,
+   "beat": 82.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "HATS"
+  },
+  {
+   "bar": 22,
+   "half": 1,
+   "beat": 84.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "HATS"
+  },
+  {
+   "bar": 22,
+   "half": 2,
+   "beat": 86.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "HATS"
+  },
+  {
+   "bar": 23,
+   "half": 1,
+   "beat": 88.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "HATS"
+  },
+  {
+   "bar": 23,
+   "half": 2,
+   "beat": 90.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "HATS"
+  },
+  {
+   "bar": 24,
+   "half": 1,
+   "beat": 92.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "HATS"
+  },
+  {
+   "bar": 24,
+   "half": 2,
+   "beat": 94.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "HATS"
+  },
+  {
+   "bar": 25,
+   "half": 1,
+   "beat": 96.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 25,
+   "half": 2,
+   "beat": 98.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 26,
+   "half": 1,
+   "beat": 100.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 26,
+   "half": 2,
+   "beat": 102.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 27,
+   "half": 1,
+   "beat": 104.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 27,
+   "half": 2,
+   "beat": 106.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 28,
+   "half": 1,
+   "beat": 108.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 28,
+   "half": 2,
+   "beat": 110.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 29,
+   "half": 1,
+   "beat": 112.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 29,
+   "half": 2,
+   "beat": 114.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 30,
+   "half": 1,
+   "beat": 116.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 30,
+   "half": 2,
+   "beat": 118.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 31,
+   "half": 1,
+   "beat": 120.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 31,
+   "half": 2,
+   "beat": 122.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 32,
+   "half": 1,
+   "beat": 124.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 32,
+   "half": 2,
+   "beat": 126.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 33,
+   "half": 1,
+   "beat": 128.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 33,
+   "half": 2,
+   "beat": 130.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 34,
+   "half": 1,
+   "beat": 132.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 34,
+   "half": 2,
+   "beat": 134.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 35,
+   "half": 1,
+   "beat": 136.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 35,
+   "half": 2,
+   "beat": 138.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 36,
+   "half": 1,
+   "beat": 140.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 36,
+   "half": 2,
+   "beat": 142.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 37,
+   "half": 1,
+   "beat": 144.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 37,
+   "half": 2,
+   "beat": 146.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 38,
+   "half": 1,
+   "beat": 148.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 38,
+   "half": 2,
+   "beat": 150.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 39,
+   "half": 1,
+   "beat": 152.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 39,
+   "half": 2,
+   "beat": 154.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 40,
+   "half": 1,
+   "beat": 156.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 40,
+   "half": 2,
+   "beat": 158.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE A"
+  },
+  {
+   "bar": 41,
+   "half": 1,
+   "beat": 160.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 41,
+   "half": 2,
+   "beat": 162.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 42,
+   "half": 1,
+   "beat": 164.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 42,
+   "half": 2,
+   "beat": 166.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 43,
+   "half": 1,
+   "beat": 168.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 43,
+   "half": 2,
+   "beat": 170.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 44,
+   "half": 1,
+   "beat": 172.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 44,
+   "half": 2,
+   "beat": 174.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 45,
+   "half": 1,
+   "beat": 176.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 45,
+   "half": 2,
+   "beat": 178.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 46,
+   "half": 1,
+   "beat": 180.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 46,
+   "half": 2,
+   "beat": 182.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 47,
+   "half": 1,
+   "beat": 184.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 47,
+   "half": 2,
+   "beat": 186.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 48,
+   "half": 1,
+   "beat": 188.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 48,
+   "half": 2,
+   "beat": 190.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 49,
+   "half": 1,
+   "beat": 192.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 49,
+   "half": 2,
+   "beat": 194.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 50,
+   "half": 1,
+   "beat": 196.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 50,
+   "half": 2,
+   "beat": 198.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 51,
+   "half": 1,
+   "beat": 200.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 51,
+   "half": 2,
+   "beat": 202.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 52,
+   "half": 1,
+   "beat": 204.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 52,
+   "half": 2,
+   "beat": 206.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 53,
+   "half": 1,
+   "beat": 208.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 53,
+   "half": 2,
+   "beat": 210.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 54,
+   "half": 1,
+   "beat": 212.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 54,
+   "half": 2,
+   "beat": 214.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 55,
+   "half": 1,
+   "beat": 216.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 55,
+   "half": 2,
+   "beat": 218.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 56,
+   "half": 1,
+   "beat": 220.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 56,
+   "half": 2,
+   "beat": 222.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "GROOVE B"
+  },
+  {
+   "bar": 57,
+   "half": 1,
+   "beat": 224.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 57,
+   "half": 2,
+   "beat": 226.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 58,
+   "half": 1,
+   "beat": 228.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 58,
+   "half": 2,
+   "beat": 230.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 59,
+   "half": 1,
+   "beat": 232.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 59,
+   "half": 2,
+   "beat": 234.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 60,
+   "half": 1,
+   "beat": 236.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 60,
+   "half": 2,
+   "beat": 238.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 61,
+   "half": 1,
+   "beat": 240.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 61,
+   "half": 2,
+   "beat": 242.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 62,
+   "half": 1,
+   "beat": 244.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 62,
+   "half": 2,
+   "beat": 246.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 63,
+   "half": 1,
+   "beat": 248.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 63,
+   "half": 2,
+   "beat": 250.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 64,
+   "half": 1,
+   "beat": 252.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 64,
+   "half": 2,
+   "beat": 254.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAK 1"
+  },
+  {
+   "bar": 65,
+   "half": 1,
+   "beat": 256.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 65,
+   "half": 2,
+   "beat": 258.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 66,
+   "half": 1,
+   "beat": 260.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 66,
+   "half": 2,
+   "beat": 262.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 67,
+   "half": 1,
+   "beat": 264.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 67,
+   "half": 2,
+   "beat": 266.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 68,
+   "half": 1,
+   "beat": 268.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 68,
+   "half": 2,
+   "beat": 270.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 69,
+   "half": 1,
+   "beat": 272.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 69,
+   "half": 2,
+   "beat": 274.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 70,
+   "half": 1,
+   "beat": 276.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 70,
+   "half": 2,
+   "beat": 278.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 71,
+   "half": 1,
+   "beat": 280.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 71,
+   "half": 2,
+   "beat": 282.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 72,
+   "half": 1,
+   "beat": 284.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 72,
+   "half": 2,
+   "beat": 286.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 1"
+  },
+  {
+   "bar": 73,
+   "half": 1,
+   "beat": 288.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 73,
+   "half": 2,
+   "beat": 290.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 74,
+   "half": 1,
+   "beat": 292.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 74,
+   "half": 2,
+   "beat": 294.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 75,
+   "half": 1,
+   "beat": 296.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 75,
+   "half": 2,
+   "beat": 298.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 76,
+   "half": 1,
+   "beat": 300.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 76,
+   "half": 2,
+   "beat": 302.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 77,
+   "half": 1,
+   "beat": 304.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 77,
+   "half": 2,
+   "beat": 306.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 78,
+   "half": 1,
+   "beat": 308.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 78,
+   "half": 2,
+   "beat": 310.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 79,
+   "half": 1,
+   "beat": 312.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 79,
+   "half": 2,
+   "beat": 314.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 80,
+   "half": 1,
+   "beat": 316.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 80,
+   "half": 2,
+   "beat": 318.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1A"
+  },
+  {
+   "bar": 81,
+   "half": 1,
+   "beat": 320.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 81,
+   "half": 2,
+   "beat": 322.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 82,
+   "half": 1,
+   "beat": 324.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 82,
+   "half": 2,
+   "beat": 326.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 83,
+   "half": 1,
+   "beat": 328.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 83,
+   "half": 2,
+   "beat": 330.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 84,
+   "half": 1,
+   "beat": 332.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 84,
+   "half": 2,
+   "beat": 334.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 85,
+   "half": 1,
+   "beat": 336.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 85,
+   "half": 2,
+   "beat": 338.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 86,
+   "half": 1,
+   "beat": 340.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 86,
+   "half": 2,
+   "beat": 342.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 87,
+   "half": 1,
+   "beat": 344.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 87,
+   "half": 2,
+   "beat": 346.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 88,
+   "half": 1,
+   "beat": 348.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 88,
+   "half": 2,
+   "beat": 350.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1B"
+  },
+  {
+   "bar": 89,
+   "half": 1,
+   "beat": 352.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 89,
+   "half": 2,
+   "beat": 354.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 90,
+   "half": 1,
+   "beat": 356.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 90,
+   "half": 2,
+   "beat": 358.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 91,
+   "half": 1,
+   "beat": 360.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 91,
+   "half": 2,
+   "beat": 362.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 92,
+   "half": 1,
+   "beat": 364.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 92,
+   "half": 2,
+   "beat": 366.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 93,
+   "half": 1,
+   "beat": 368.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 93,
+   "half": 2,
+   "beat": 370.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 94,
+   "half": 1,
+   "beat": 372.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 94,
+   "half": 2,
+   "beat": 374.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 95,
+   "half": 1,
+   "beat": 376.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 95,
+   "half": 2,
+   "beat": 378.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 96,
+   "half": 1,
+   "beat": 380.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 96,
+   "half": 2,
+   "beat": 382.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 97,
+   "half": 1,
+   "beat": 384.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 97,
+   "half": 2,
+   "beat": 386.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 98,
+   "half": 1,
+   "beat": 388.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 98,
+   "half": 2,
+   "beat": 390.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 99,
+   "half": 1,
+   "beat": 392.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 99,
+   "half": 2,
+   "beat": 394.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 100,
+   "half": 1,
+   "beat": 396.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 100,
+   "half": 2,
+   "beat": 398.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 101,
+   "half": 1,
+   "beat": 400.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 101,
+   "half": 2,
+   "beat": 402.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 102,
+   "half": 1,
+   "beat": 404.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 102,
+   "half": 2,
+   "beat": 406.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 103,
+   "half": 1,
+   "beat": 408.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 103,
+   "half": 2,
+   "beat": 410.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 104,
+   "half": 1,
+   "beat": 412.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 104,
+   "half": 2,
+   "beat": 414.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 1C"
+  },
+  {
+   "bar": 105,
+   "half": 1,
+   "beat": 416.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "THEME"
+  },
+  {
+   "bar": 105,
+   "half": 2,
+   "beat": 418.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "THEME"
+  },
+  {
+   "bar": 106,
+   "half": 1,
+   "beat": 420.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "THEME"
+  },
+  {
+   "bar": 106,
+   "half": 2,
+   "beat": 422.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "THEME"
+  },
+  {
+   "bar": 107,
+   "half": 1,
+   "beat": 424.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "THEME"
+  },
+  {
+   "bar": 107,
+   "half": 2,
+   "beat": 426.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "THEME"
+  },
+  {
+   "bar": 108,
+   "half": 1,
+   "beat": 428.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "THEME"
+  },
+  {
+   "bar": 108,
+   "half": 2,
+   "beat": 430.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "THEME"
+  },
+  {
+   "bar": 109,
+   "half": 1,
+   "beat": 432.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "THEME"
+  },
+  {
+   "bar": 109,
+   "half": 2,
+   "beat": 434.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "THEME"
+  },
+  {
+   "bar": 110,
+   "half": 1,
+   "beat": 436.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "THEME"
+  },
+  {
+   "bar": 110,
+   "half": 2,
+   "beat": 438.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "THEME"
+  },
+  {
+   "bar": 111,
+   "half": 1,
+   "beat": 440.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "THEME"
+  },
+  {
+   "bar": 111,
+   "half": 2,
+   "beat": 442.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "THEME"
+  },
+  {
+   "bar": 112,
+   "half": 1,
+   "beat": 444.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "THEME"
+  },
+  {
+   "bar": 112,
+   "half": 2,
+   "beat": 446.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "THEME"
+  },
+  {
+   "bar": 113,
+   "half": 1,
+   "beat": 448.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 113,
+   "half": 2,
+   "beat": 450.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 114,
+   "half": 1,
+   "beat": 452.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 114,
+   "half": 2,
+   "beat": 454.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 115,
+   "half": 1,
+   "beat": 456.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 115,
+   "half": 2,
+   "beat": 458.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 116,
+   "half": 1,
+   "beat": 460.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 116,
+   "half": 2,
+   "beat": 462.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 117,
+   "half": 1,
+   "beat": 464.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 117,
+   "half": 2,
+   "beat": 466.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 118,
+   "half": 1,
+   "beat": 468.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 118,
+   "half": 2,
+   "beat": 470.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 119,
+   "half": 1,
+   "beat": 472.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 119,
+   "half": 2,
+   "beat": 474.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 120,
+   "half": 1,
+   "beat": 476.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 120,
+   "half": 2,
+   "beat": 478.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 1"
+  },
+  {
+   "bar": 121,
+   "half": 1,
+   "beat": 480.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 121,
+   "half": 2,
+   "beat": 482.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 122,
+   "half": 1,
+   "beat": 484.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 122,
+   "half": 2,
+   "beat": 486.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 123,
+   "half": 1,
+   "beat": 488.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 123,
+   "half": 2,
+   "beat": 490.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 124,
+   "half": 1,
+   "beat": 492.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 124,
+   "half": 2,
+   "beat": 494.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 125,
+   "half": 1,
+   "beat": 496.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 125,
+   "half": 2,
+   "beat": 498.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 126,
+   "half": 1,
+   "beat": 500.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 126,
+   "half": 2,
+   "beat": 502.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 127,
+   "half": 1,
+   "beat": 504.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 127,
+   "half": 2,
+   "beat": 506.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 128,
+   "half": 1,
+   "beat": 508.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 128,
+   "half": 2,
+   "beat": 510.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN"
+  },
+  {
+   "bar": 129,
+   "half": 1,
+   "beat": 512.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 129,
+   "half": 2,
+   "beat": 514.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 130,
+   "half": 1,
+   "beat": 516.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 130,
+   "half": 2,
+   "beat": 518.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 131,
+   "half": 1,
+   "beat": 520.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 131,
+   "half": 2,
+   "beat": 522.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 132,
+   "half": 1,
+   "beat": 524.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 132,
+   "half": 2,
+   "beat": 526.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 133,
+   "half": 1,
+   "beat": 528.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 133,
+   "half": 2,
+   "beat": 530.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 134,
+   "half": 1,
+   "beat": 532.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 134,
+   "half": 2,
+   "beat": 534.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 135,
+   "half": 1,
+   "beat": 536.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 135,
+   "half": 2,
+   "beat": 538.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 136,
+   "half": 1,
+   "beat": 540.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 136,
+   "half": 2,
+   "beat": 542.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "BREAKDOWN THEME"
+  },
+  {
+   "bar": 137,
+   "half": 1,
+   "beat": 544.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 137,
+   "half": 2,
+   "beat": 546.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 138,
+   "half": 1,
+   "beat": 548.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 138,
+   "half": 2,
+   "beat": 550.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 139,
+   "half": 1,
+   "beat": 552.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 139,
+   "half": 2,
+   "beat": 554.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 140,
+   "half": 1,
+   "beat": 556.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 140,
+   "half": 2,
+   "beat": 558.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 141,
+   "half": 1,
+   "beat": 560.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 141,
+   "half": 2,
+   "beat": 562.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 142,
+   "half": 1,
+   "beat": 564.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 142,
+   "half": 2,
+   "beat": 566.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 143,
+   "half": 1,
+   "beat": 568.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 143,
+   "half": 2,
+   "beat": 570.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 144,
+   "half": 1,
+   "beat": 572.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 144,
+   "half": 2,
+   "beat": 574.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 145,
+   "half": 1,
+   "beat": 576.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 145,
+   "half": 2,
+   "beat": 578.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "BUILD 2"
+  },
+  {
+   "bar": 146,
+   "half": 1,
+   "beat": 580.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 146,
+   "half": 2,
+   "beat": 582.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 147,
+   "half": 1,
+   "beat": 584.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 147,
+   "half": 2,
+   "beat": 586.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 148,
+   "half": 1,
+   "beat": 588.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 148,
+   "half": 2,
+   "beat": 590.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 149,
+   "half": 1,
+   "beat": 592.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 149,
+   "half": 2,
+   "beat": 594.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 150,
+   "half": 1,
+   "beat": 596.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 150,
+   "half": 2,
+   "beat": 598.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 151,
+   "half": 1,
+   "beat": 600.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 151,
+   "half": 2,
+   "beat": 602.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 152,
+   "half": 1,
+   "beat": 604.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 152,
+   "half": 2,
+   "beat": 606.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 153,
+   "half": 1,
+   "beat": 608.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 153,
+   "half": 2,
+   "beat": 610.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 154,
+   "half": 1,
+   "beat": 612.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 154,
+   "half": 2,
+   "beat": 614.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 155,
+   "half": 1,
+   "beat": 616.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 155,
+   "half": 2,
+   "beat": 618.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 156,
+   "half": 1,
+   "beat": 620.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 156,
+   "half": 2,
+   "beat": 622.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 157,
+   "half": 1,
+   "beat": 624.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 157,
+   "half": 2,
+   "beat": 626.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 158,
+   "half": 1,
+   "beat": 628.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 158,
+   "half": 2,
+   "beat": 630.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 159,
+   "half": 1,
+   "beat": 632.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 159,
+   "half": 2,
+   "beat": 634.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 160,
+   "half": 1,
+   "beat": 636.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 160,
+   "half": 2,
+   "beat": 638.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 161,
+   "half": 1,
+   "beat": 640.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 161,
+   "half": 2,
+   "beat": 642.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "DROP 2A"
+  },
+  {
+   "bar": 162,
+   "half": 1,
+   "beat": 644.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 162,
+   "half": 2,
+   "beat": 646.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 163,
+   "half": 1,
+   "beat": 648.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 163,
+   "half": 2,
+   "beat": 650.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 164,
+   "half": 1,
+   "beat": 652.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 164,
+   "half": 2,
+   "beat": 654.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 165,
+   "half": 1,
+   "beat": 656.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 165,
+   "half": 2,
+   "beat": 658.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 166,
+   "half": 1,
+   "beat": 660.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 166,
+   "half": 2,
+   "beat": 662.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 167,
+   "half": 1,
+   "beat": 664.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 167,
+   "half": 2,
+   "beat": 666.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 168,
+   "half": 1,
+   "beat": 668.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 168,
+   "half": 2,
+   "beat": 670.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 169,
+   "half": 1,
+   "beat": 672.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 169,
+   "half": 2,
+   "beat": 674.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 170,
+   "half": 1,
+   "beat": 676.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 170,
+   "half": 2,
+   "beat": 678.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 171,
+   "half": 1,
+   "beat": 680.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 171,
+   "half": 2,
+   "beat": 682.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 172,
+   "half": 1,
+   "beat": 684.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 172,
+   "half": 2,
+   "beat": 686.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 173,
+   "half": 1,
+   "beat": 688.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 173,
+   "half": 2,
+   "beat": 690.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 174,
+   "half": 1,
+   "beat": 692.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 174,
+   "half": 2,
+   "beat": 694.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 175,
+   "half": 1,
+   "beat": 696.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 175,
+   "half": 2,
+   "beat": 698.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 176,
+   "half": 1,
+   "beat": 700.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 176,
+   "half": 2,
+   "beat": 702.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 177,
+   "half": 1,
+   "beat": 704.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 177,
+   "half": 2,
+   "beat": 706.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 2"
+  },
+  {
+   "bar": 178,
+   "half": 1,
+   "beat": 708.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 178,
+   "half": 2,
+   "beat": 710.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 179,
+   "half": 1,
+   "beat": 712.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 179,
+   "half": 2,
+   "beat": 714.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 180,
+   "half": 1,
+   "beat": 716.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 180,
+   "half": 2,
+   "beat": 718.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 181,
+   "half": 1,
+   "beat": 720.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 181,
+   "half": 2,
+   "beat": 722.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 182,
+   "half": 1,
+   "beat": 724.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 182,
+   "half": 2,
+   "beat": 726.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 183,
+   "half": 1,
+   "beat": 728.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 183,
+   "half": 2,
+   "beat": 730.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 184,
+   "half": 1,
+   "beat": 732.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 184,
+   "half": 2,
+   "beat": 734.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 185,
+   "half": 1,
+   "beat": 736.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 185,
+   "half": 2,
+   "beat": 738.0,
+   "chord": "Bb7/D",
+   "bass_midi": 38,
+   "section": "PEAK 3A"
+  },
+  {
+   "bar": 186,
+   "half": 1,
+   "beat": 740.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 186,
+   "half": 2,
+   "beat": 742.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 187,
+   "half": 1,
+   "beat": 744.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 187,
+   "half": 2,
+   "beat": 746.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 188,
+   "half": 1,
+   "beat": 748.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 188,
+   "half": 2,
+   "beat": 750.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 189,
+   "half": 1,
+   "beat": 752.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 189,
+   "half": 2,
+   "beat": 754.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 190,
+   "half": 1,
+   "beat": 756.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 190,
+   "half": 2,
+   "beat": 758.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 191,
+   "half": 1,
+   "beat": 760.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 191,
+   "half": 2,
+   "beat": 762.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 192,
+   "half": 1,
+   "beat": 764.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 192,
+   "half": 2,
+   "beat": 766.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 193,
+   "half": 1,
+   "beat": 768.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 193,
+   "half": 2,
+   "beat": 770.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "PEAK 3B"
+  },
+  {
+   "bar": 194,
+   "half": 1,
+   "beat": 772.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 194,
+   "half": 2,
+   "beat": 774.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 195,
+   "half": 1,
+   "beat": 776.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 195,
+   "half": 2,
+   "beat": 778.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 196,
+   "half": 1,
+   "beat": 780.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 196,
+   "half": 2,
+   "beat": 782.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 197,
+   "half": 1,
+   "beat": 784.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 197,
+   "half": 2,
+   "beat": 786.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 198,
+   "half": 1,
+   "beat": 788.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 198,
+   "half": 2,
+   "beat": 790.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 199,
+   "half": 1,
+   "beat": 792.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 199,
+   "half": 2,
+   "beat": 794.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 200,
+   "half": 1,
+   "beat": 796.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 200,
+   "half": 2,
+   "beat": 798.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 201,
+   "half": 1,
+   "beat": 800.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 201,
+   "half": 2,
+   "beat": 802.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 202,
+   "half": 1,
+   "beat": 804.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 202,
+   "half": 2,
+   "beat": 806.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 203,
+   "half": 1,
+   "beat": 808.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 203,
+   "half": 2,
+   "beat": 810.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 204,
+   "half": 1,
+   "beat": 812.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 204,
+   "half": 2,
+   "beat": 814.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 205,
+   "half": 1,
+   "beat": 816.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 205,
+   "half": 2,
+   "beat": 818.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 206,
+   "half": 1,
+   "beat": 820.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 206,
+   "half": 2,
+   "beat": 822.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 207,
+   "half": 1,
+   "beat": 824.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 207,
+   "half": 2,
+   "beat": 826.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 208,
+   "half": 1,
+   "beat": 828.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 208,
+   "half": 2,
+   "beat": 830.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 209,
+   "half": 1,
+   "beat": 832.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 209,
+   "half": 2,
+   "beat": 834.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO A"
+  },
+  {
+   "bar": 210,
+   "half": 1,
+   "beat": 836.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 210,
+   "half": 2,
+   "beat": 838.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 211,
+   "half": 1,
+   "beat": 840.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 211,
+   "half": 2,
+   "beat": 842.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 212,
+   "half": 1,
+   "beat": 844.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 212,
+   "half": 2,
+   "beat": 846.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 213,
+   "half": 1,
+   "beat": 848.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 213,
+   "half": 2,
+   "beat": 850.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 214,
+   "half": 1,
+   "beat": 852.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 214,
+   "half": 2,
+   "beat": 854.0,
+   "chord": "Ebm",
+   "bass_midi": 39,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 215,
+   "half": 1,
+   "beat": 856.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 215,
+   "half": 2,
+   "beat": 858.0,
+   "chord": "Gb",
+   "bass_midi": 42,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 216,
+   "half": 1,
+   "beat": 860.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 216,
+   "half": 2,
+   "beat": 862.0,
+   "chord": "Abm7",
+   "bass_midi": 44,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 217,
+   "half": 1,
+   "beat": 864.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO B"
+  },
+  {
+   "bar": 217,
+   "half": 2,
+   "beat": 866.0,
+   "chord": "Db",
+   "bass_midi": 37,
+   "section": "OUTRO B"
+  }
+ ],
+ "kick_out_bars": [
+  24,
+  40,
+  56,
+  72,
+  88,
+  104,
+  120,
+  145,
+  161,
+  177,
+  193,
+  209
+ ],
+ "no_kick": [
+  [
+   1,
+   8
+  ],
+  [
+   57,
+   72
+  ],
+  [
+   121,
+   145
+  ]
+ ],
+ "no_bass": [
+  [
+   1,
+   24
+  ],
+  [
+   57,
+   64
+  ],
+  [
+   121,
+   140
+  ],
+  [
+   145,
+   145
+  ]
+ ],
+ "bass_rest_bars": [
+  72,
+  161
+ ],
+ "silent_bars": [
+  72,
+  145
+ ],
+ "impact_bars": [
+  9,
+  25,
+  41,
+  57,
+  73,
+  89,
+  105,
+  121,
+  146,
+  162,
+  178,
+  194,
+  210
+ ],
+ "crash_extra_bars": [
+  33,
+  49,
+  81,
+  97,
+  113,
+  154,
+  170,
+  186
+ ],
+ "risers": [
+  {
+   "target_bar": 73,
+   "start_beat": 271.0,
+   "beats": 17
+  },
+  {
+   "target_bar": 146,
+   "start_beat": 563.0,
+   "beats": 17
+  },
+  {
+   "target_bar": 25,
+   "start_beat": 88.0,
+   "beats": 8
+  },
+  {
+   "target_bar": 41,
+   "start_beat": 152.0,
+   "beats": 8
+  },
+  {
+   "target_bar": 105,
+   "start_beat": 408.0,
+   "beats": 8
+  },
+  {
+   "target_bar": 162,
+   "start_beat": 636.0,
+   "beats": 8
+  }
+ ],
+ "tracks": [
+  {
+   "index": 0,
+   "name": "KICK",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 1,
+   "name": "CLAP",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 2,
+   "name": "HAT OFF",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 3,
+   "name": "HAT 16",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 4,
+   "name": "RIDE",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 5,
+   "name": "CRASH",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 6,
+   "name": "ROLL",
+   "group": "DRUMS",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 7,
+   "name": "BASS OFF",
+   "group": "BASS",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 8,
+   "name": "BASS OCT",
+   "group": "BASS",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 9,
+   "name": "ACID",
+   "group": "BASS",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 10,
+   "name": "LEAD",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 11,
+   "name": "STAB m",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 12,
+   "name": "STAB M",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 13,
+   "name": "HOOVER",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 14,
+   "name": "ARP",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 15,
+   "name": "PAD",
+   "group": "MUSIC",
+   "kind": "midi",
+   "tonal": true
+  },
+  {
+   "index": 16,
+   "name": "RISER",
+   "group": "FX",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 17,
+   "name": "IMPACT",
+   "group": "FX",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 18,
+   "name": "NOISE",
+   "group": "FX",
+   "kind": "midi",
+   "tonal": false
+  },
+  {
+   "index": 19,
+   "name": "VOX REFRAIN",
+   "group": "VOX",
+   "kind": "audio",
+   "tonal": false
+  },
+  {
+   "index": 20,
+   "name": "VOX HOOK A",
+   "group": "VOX",
+   "kind": "audio",
+   "tonal": false
+  },
+  {
+   "index": 21,
+   "name": "VOX HOOK B",
+   "group": "VOX",
+   "kind": "audio",
+   "tonal": false
+  },
+  {
+   "index": 22,
+   "name": "VOX FX",
+   "group": "VOX",
+   "kind": "audio",
+   "tonal": false
+  }
+ ],
+ "returns": [
+  "HALL",
+  "DELAY",
+  "PLATE"
+ ],
+ "takes": {
+  "*": "c1",
+  "BREAKDOWN": "c1",
+  "BREAKDOWN THEME": "c2",
+  "PEAK 2": [
+   "c3",
+   "c5"
+  ],
+  "PEAK 3A": "c6"
+ },
+ "vocal_position": "clip position in beats = (bar-1)*4 + shift_beats + offset_beats (offset_beats: vox_manifest.json)",
+ "vocals": [
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 5,
+   "shift_beats": 0,
+   "section": "INTRO",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 16.5,
+   "nominal_end_beat": 18.5,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 7,
+   "shift_beats": 0,
+   "section": "INTRO",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 26.5,
+   "nominal_end_beat": 28.75,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 23,
+   "shift_beats": 0,
+   "section": "HATS",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 90.5,
+   "nominal_end_beat": 92.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 29,
+   "shift_beats": 0,
+   "section": "GROOVE A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 112.5,
+   "nominal_end_beat": 114.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 31,
+   "shift_beats": 0,
+   "section": "GROOVE A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 122.5,
+   "nominal_end_beat": 124.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 37,
+   "shift_beats": 0,
+   "section": "GROOVE A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 144.5,
+   "nominal_end_beat": 146.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 39,
+   "shift_beats": 0,
+   "section": "GROOVE A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 154.5,
+   "nominal_end_beat": 156.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 45,
+   "shift_beats": 0,
+   "section": "GROOVE B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 176.5,
+   "nominal_end_beat": 178.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 47,
+   "shift_beats": 0,
+   "section": "GROOVE B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 186.5,
+   "nominal_end_beat": 188.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 53,
+   "shift_beats": 0,
+   "section": "GROOVE B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 208.5,
+   "nominal_end_beat": 210.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 55,
+   "shift_beats": 0,
+   "section": "GROOVE B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 218.5,
+   "nominal_end_beat": 220.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3",
+   "take": "c1",
+   "part": "L3",
+   "bar": 59,
+   "shift_beats": 0,
+   "section": "BREAK 1",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 232.5,
+   "nominal_end_beat": 236.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7",
+   "take": "c1",
+   "part": "L7",
+   "bar": 63,
+   "shift_beats": 0,
+   "section": "BREAK 1",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 248.5,
+   "nominal_end_beat": 252.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 65,
+   "shift_beats": 0,
+   "section": "BUILD 1",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 256.5,
+   "nominal_end_beat": 258.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 67,
+   "shift_beats": 0,
+   "section": "BUILD 1",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 266.5,
+   "nominal_end_beat": 268.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 69,
+   "shift_beats": 0,
+   "section": "BUILD 1",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 272.5,
+   "nominal_end_beat": 274.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 71,
+   "shift_beats": 0,
+   "section": "BUILD 1",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 282.5,
+   "nominal_end_beat": 284.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 72,
+   "shift_beats": 0,
+   "section": "BUILD 1",
+   "grid": "R",
+   "grid_bar": 4,
+   "nominal_start_beat": 284.5,
+   "nominal_end_beat": 286.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 81,
+   "shift_beats": 0,
+   "section": "DROP 1B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 320.5,
+   "nominal_end_beat": 322.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 83,
+   "shift_beats": 0,
+   "section": "DROP 1B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 330.5,
+   "nominal_end_beat": 332.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 85,
+   "shift_beats": 0,
+   "section": "DROP 1B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 336.5,
+   "nominal_end_beat": 338.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 87,
+   "shift_beats": 0,
+   "section": "DROP 1B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 346.5,
+   "nominal_end_beat": 348.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 93,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 368.5,
+   "nominal_end_beat": 370.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 95,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 378.5,
+   "nominal_end_beat": 380.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 97,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 384.5,
+   "nominal_end_beat": 386.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 99,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 394.5,
+   "nominal_end_beat": 396.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 101,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 400.5,
+   "nominal_end_beat": 402.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 103,
+   "shift_beats": 0,
+   "section": "DROP 1C",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 410.5,
+   "nominal_end_beat": 412.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3",
+   "take": "c1",
+   "part": "L3",
+   "bar": 107,
+   "shift_beats": 0,
+   "section": "THEME",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 424.5,
+   "nominal_end_beat": 428.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7",
+   "take": "c1",
+   "part": "L7",
+   "bar": 111,
+   "shift_beats": 0,
+   "section": "THEME",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 440.5,
+   "nominal_end_beat": 444.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3",
+   "take": "c1",
+   "part": "L3",
+   "bar": 115,
+   "shift_beats": 0,
+   "section": "PEAK 1",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 456.5,
+   "nominal_end_beat": 460.75,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3",
+   "take": "c1",
+   "part": "L3",
+   "bar": 115,
+   "shift_beats": 0,
+   "section": "PEAK 1",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 456.5,
+   "nominal_end_beat": 460.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7",
+   "take": "c1",
+   "part": "L7",
+   "bar": 119,
+   "shift_beats": 0,
+   "section": "PEAK 1",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 472.5,
+   "nominal_end_beat": 476.75,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L7",
+   "take": "c1",
+   "part": "L7",
+   "bar": 119,
+   "shift_beats": 0,
+   "section": "PEAK 1",
+   "grid": "C",
+   "grid_bar": 3,
+   "nominal_start_beat": 472.5,
+   "nominal_end_beat": 476.75,
+   "extra": false
+  },
+  {
+   "track": "VOX REFRAIN",
+   "phrase_id": "c1_full",
+   "take": "c1",
+   "part": "full",
+   "bar": 121,
+   "shift_beats": 0,
+   "section": "BREAKDOWN",
+   "grid": "C",
+   "grid_bar": 1,
+   "nominal_start_beat": 479.5,
+   "nominal_end_beat": 513.0,
+   "extra": false
+  },
+  {
+   "track": "VOX REFRAIN",
+   "phrase_id": "c2_full",
+   "take": "c2",
+   "part": "full",
+   "bar": 129,
+   "shift_beats": 0,
+   "section": "BREAKDOWN THEME",
+   "grid": "C",
+   "grid_bar": 1,
+   "nominal_start_beat": 511.5,
+   "nominal_end_beat": 545.0,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 137,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 544.5,
+   "nominal_end_beat": 546.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 139,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 554.5,
+   "nominal_end_beat": 556.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 141,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 560.5,
+   "nominal_end_beat": 562.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 142,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 2,
+   "nominal_start_beat": 564.5,
+   "nominal_end_beat": 566.5,
+   "extra": true
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 143,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 570.5,
+   "nominal_end_beat": 572.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 145,
+   "shift_beats": 0,
+   "section": "BUILD 2",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 576.5,
+   "nominal_end_beat": 578.5,
+   "extra": true
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 150,
+   "shift_beats": 0,
+   "section": "DROP 2A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 596.5,
+   "nominal_end_beat": 598.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 152,
+   "shift_beats": 0,
+   "section": "DROP 2A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 606.5,
+   "nominal_end_beat": 608.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 158,
+   "shift_beats": 0,
+   "section": "DROP 2A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 628.5,
+   "nominal_end_beat": 630.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 160,
+   "shift_beats": 0,
+   "section": "DROP 2A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 638.5,
+   "nominal_end_beat": 640.75,
+   "extra": false
+  },
+  {
+   "track": "VOX REFRAIN",
+   "phrase_id": "c3_full",
+   "take": "c3",
+   "part": "full",
+   "bar": 162,
+   "shift_beats": 0,
+   "section": "PEAK 2",
+   "grid": "C",
+   "grid_bar": 1,
+   "nominal_start_beat": 643.5,
+   "nominal_end_beat": 677.0,
+   "extra": false
+  },
+  {
+   "track": "VOX REFRAIN",
+   "phrase_id": "c5_full",
+   "take": "c5",
+   "part": "full",
+   "bar": 170,
+   "shift_beats": 0,
+   "section": "PEAK 2",
+   "grid": "C",
+   "grid_bar": 1,
+   "nominal_start_beat": 675.5,
+   "nominal_end_beat": 709.0,
+   "extra": false
+  },
+  {
+   "track": "VOX REFRAIN",
+   "phrase_id": "c6_full",
+   "take": "c6",
+   "part": "full",
+   "bar": 178,
+   "shift_beats": 0,
+   "section": "PEAK 3A",
+   "grid": "C",
+   "grid_bar": 1,
+   "nominal_start_beat": 707.5,
+   "nominal_end_beat": 741.0,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 186,
+   "shift_beats": 0,
+   "section": "PEAK 3B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 740.5,
+   "nominal_end_beat": 742.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 188,
+   "shift_beats": 0,
+   "section": "PEAK 3B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 750.5,
+   "nominal_end_beat": 752.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 190,
+   "shift_beats": 0,
+   "section": "PEAK 3B",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 756.5,
+   "nominal_end_beat": 758.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 192,
+   "shift_beats": 0,
+   "section": "PEAK 3B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 766.5,
+   "nominal_end_beat": 768.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3a",
+   "take": "c1",
+   "part": "L3a",
+   "bar": 198,
+   "shift_beats": 0,
+   "section": "OUTRO A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 788.5,
+   "nominal_end_beat": 790.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK A",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 200,
+   "shift_beats": 0,
+   "section": "OUTRO A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 798.5,
+   "nominal_end_beat": 800.75,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7a",
+   "take": "c1",
+   "part": "L7a",
+   "bar": 206,
+   "shift_beats": 0,
+   "section": "OUTRO A",
+   "grid": "R",
+   "grid_bar": 1,
+   "nominal_start_beat": 820.5,
+   "nominal_end_beat": 822.5,
+   "extra": false
+  },
+  {
+   "track": "VOX HOOK B",
+   "phrase_id": "c1_L7b",
+   "take": "c1",
+   "part": "L7b",
+   "bar": 208,
+   "shift_beats": 0,
+   "section": "OUTRO A",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 830.5,
+   "nominal_end_beat": 832.75,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3",
+   "take": "c1",
+   "part": "L3",
+   "bar": 212,
+   "shift_beats": 0,
+   "section": "OUTRO B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 844.5,
+   "nominal_end_beat": 848.75,
+   "extra": false
+  },
+  {
+   "track": "VOX FX",
+   "phrase_id": "c1_L3b",
+   "take": "c1",
+   "part": "L3b",
+   "bar": 216,
+   "shift_beats": 0,
+   "section": "OUTRO B",
+   "grid": "R",
+   "grid_bar": 3,
+   "nominal_start_beat": 862.5,
+   "nominal_end_beat": 864.75,
+   "extra": false
+  }
+ ],
+ "section_tracks": {
+  "INTRO": {
+   "plays": [
+    "PAD",
+    "NOISE",
+    "VOX FX"
+   ],
+   "notes": {
+    "PAD": 26,
+    "NOISE": 1,
+    "VOX FX": 2
+   }
+  },
+  "KICK": {
+   "plays": [
+    "KICK",
+    "CRASH",
+    "PAD",
+    "IMPACT",
+    "NOISE"
+   ],
+   "notes": {
+    "KICK": 32,
+    "CRASH": 1,
+    "PAD": 26,
+    "IMPACT": 1,
+    "NOISE": 1
+   }
+  },
+  "HATS": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "ROLL",
+    "ARP",
+    "RISER",
+    "NOISE",
+    "VOX FX"
+   ],
+   "notes": {
+    "KICK": 28,
+    "CLAP": 14,
+    "HAT OFF": 32,
+    "ROLL": 6,
+    "ARP": 128,
+    "RISER": 1,
+    "NOISE": 1,
+    "VOX FX": 1
+   }
+  },
+  "GROOVE A": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "STAB m",
+    "STAB M",
+    "RISER",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 30,
+    "HAT OFF": 64,
+    "HAT 16": 128,
+    "CRASH": 2,
+    "ROLL": 6,
+    "BASS OFF": 128,
+    "STAB m": 16,
+    "STAB M": 24,
+    "RISER": 1,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 4
+   }
+  },
+  "GROOVE B": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "HOOVER",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 30,
+    "HAT OFF": 64,
+    "HAT 16": 256,
+    "CRASH": 2,
+    "ROLL": 6,
+    "BASS OFF": 128,
+    "BASS OCT": 128,
+    "LEAD": 8,
+    "STAB m": 32,
+    "STAB M": 40,
+    "HOOVER": 56,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK B": 4
+   }
+  },
+  "BREAK 1": {
+   "plays": [
+    "HAT OFF",
+    "CRASH",
+    "ARP",
+    "PAD",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "HAT OFF": 32,
+    "CRASH": 1,
+    "ARP": 128,
+    "PAD": 26,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 1,
+    "VOX HOOK B": 1
+   }
+  },
+  "BUILD 1": {
+   "plays": [
+    "HAT OFF",
+    "HAT 16",
+    "ROLL",
+    "BASS OFF",
+    "LEAD",
+    "ARP",
+    "PAD",
+    "RISER",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "HAT OFF": 28,
+    "HAT 16": 48,
+    "ROLL": 96,
+    "BASS OFF": 56,
+    "LEAD": 32,
+    "ARP": 112,
+    "PAD": 23,
+    "RISER": 1,
+    "VOX HOOK A": 1,
+    "VOX HOOK B": 4
+   }
+  },
+  "DROP 1A": {
+   "plays": [
+    "KICK",
+    "CRASH",
+    "BASS OFF",
+    "BASS OCT",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "IMPACT",
+    "NOISE"
+   ],
+   "notes": {
+    "KICK": 32,
+    "CRASH": 1,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "LEAD": 66,
+    "STAB m": 16,
+    "STAB M": 20,
+    "IMPACT": 1,
+    "NOISE": 1
+   }
+  },
+  "DROP 1B": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "HOOVER",
+    "NOISE",
+    "VOX HOOK A"
+   ],
+   "notes": {
+    "KICK": 28,
+    "CLAP": 14,
+    "HAT OFF": 32,
+    "CRASH": 1,
+    "ROLL": 6,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "LEAD": 24,
+    "STAB m": 16,
+    "STAB M": 20,
+    "HOOVER": 16,
+    "NOISE": 1,
+    "VOX HOOK A": 4
+   }
+  },
+  "DROP 1C": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "ACID",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "HOOVER",
+    "ARP",
+    "RISER",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 30,
+    "HAT OFF": 64,
+    "HAT 16": 256,
+    "CRASH": 2,
+    "ROLL": 6,
+    "BASS OFF": 128,
+    "BASS OCT": 128,
+    "ACID": 192,
+    "LEAD": 69,
+    "STAB m": 32,
+    "STAB M": 40,
+    "HOOVER": 24,
+    "ARP": 64,
+    "RISER": 1,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 2,
+    "VOX HOOK B": 4
+   }
+  },
+  "THEME": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "CRASH",
+    "BASS OFF",
+    "BASS OCT",
+    "LEAD",
+    "ARP",
+    "PAD",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 32,
+    "CLAP": 16,
+    "CRASH": 1,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "LEAD": 64,
+    "ARP": 128,
+    "PAD": 56,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 1,
+    "VOX HOOK B": 1
+   }
+  },
+  "PEAK 1": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "RIDE",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "ARP",
+    "PAD",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B",
+    "VOX FX"
+   ],
+   "notes": {
+    "KICK": 28,
+    "CLAP": 14,
+    "HAT OFF": 32,
+    "HAT 16": 128,
+    "RIDE": 32,
+    "CRASH": 1,
+    "ROLL": 6,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "LEAD": 128,
+    "STAB m": 16,
+    "STAB M": 20,
+    "ARP": 64,
+    "PAD": 56,
+    "NOISE": 1,
+    "VOX HOOK A": 1,
+    "VOX HOOK B": 1,
+    "VOX FX": 2
+   }
+  },
+  "BREAKDOWN": {
+   "plays": [
+    "CRASH",
+    "PAD",
+    "IMPACT",
+    "NOISE",
+    "VOX REFRAIN"
+   ],
+   "notes": {
+    "CRASH": 1,
+    "PAD": 56,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX REFRAIN": 1
+   }
+  },
+  "BREAKDOWN THEME": {
+   "plays": [
+    "LEAD",
+    "ARP",
+    "PAD",
+    "NOISE",
+    "VOX REFRAIN"
+   ],
+   "notes": {
+    "LEAD": 64,
+    "ARP": 128,
+    "PAD": 56,
+    "NOISE": 1,
+    "VOX REFRAIN": 1
+   }
+  },
+  "BUILD 2": {
+   "plays": [
+    "HAT OFF",
+    "HAT 16",
+    "ROLL",
+    "BASS OFF",
+    "LEAD",
+    "ARP",
+    "PAD",
+    "RISER",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "HAT OFF": 32,
+    "HAT 16": 64,
+    "ROLL": 112,
+    "BASS OFF": 32,
+    "LEAD": 27,
+    "ARP": 128,
+    "PAD": 26,
+    "RISER": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 3,
+    "VOX HOOK B": 3
+   }
+  },
+  "DROP 2A": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "ACID",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "HOOVER",
+    "RISER",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 14,
+    "HAT OFF": 64,
+    "CRASH": 2,
+    "ROLL": 6,
+    "BASS OFF": 120,
+    "BASS OCT": 120,
+    "ACID": 105,
+    "LEAD": 82,
+    "STAB m": 32,
+    "STAB M": 40,
+    "HOOVER": 23,
+    "RISER": 1,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 2,
+    "VOX HOOK B": 2
+   }
+  },
+  "PEAK 2": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "RIDE",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "ACID",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "ARP",
+    "PAD",
+    "IMPACT",
+    "NOISE",
+    "VOX REFRAIN"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 30,
+    "HAT OFF": 64,
+    "HAT 16": 256,
+    "RIDE": 128,
+    "CRASH": 2,
+    "ROLL": 6,
+    "BASS OFF": 128,
+    "BASS OCT": 128,
+    "ACID": 96,
+    "LEAD": 256,
+    "STAB m": 32,
+    "STAB M": 40,
+    "ARP": 128,
+    "PAD": 112,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX REFRAIN": 2
+   }
+  },
+  "PEAK 3A": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "RIDE",
+    "CRASH",
+    "BASS OFF",
+    "BASS OCT",
+    "ACID",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "ARP",
+    "PAD",
+    "IMPACT",
+    "NOISE",
+    "VOX REFRAIN"
+   ],
+   "notes": {
+    "KICK": 32,
+    "CLAP": 16,
+    "HAT OFF": 32,
+    "HAT 16": 128,
+    "RIDE": 64,
+    "CRASH": 1,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "ACID": 96,
+    "LEAD": 128,
+    "STAB m": 16,
+    "STAB M": 20,
+    "ARP": 128,
+    "PAD": 56,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX REFRAIN": 1
+   }
+  },
+  "PEAK 3B": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "RIDE",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "ACID",
+    "LEAD",
+    "STAB m",
+    "STAB M",
+    "HOOVER",
+    "ARP",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 28,
+    "CLAP": 14,
+    "HAT OFF": 32,
+    "HAT 16": 128,
+    "RIDE": 64,
+    "CRASH": 1,
+    "ROLL": 6,
+    "BASS OFF": 64,
+    "BASS OCT": 64,
+    "ACID": 96,
+    "LEAD": 24,
+    "STAB m": 16,
+    "STAB M": 20,
+    "HOOVER": 16,
+    "ARP": 128,
+    "NOISE": 1,
+    "VOX HOOK A": 2,
+    "VOX HOOK B": 2
+   }
+  },
+  "OUTRO A": {
+   "plays": [
+    "KICK",
+    "CLAP",
+    "HAT OFF",
+    "HAT 16",
+    "CRASH",
+    "ROLL",
+    "BASS OFF",
+    "BASS OCT",
+    "STAB m",
+    "STAB M",
+    "IMPACT",
+    "NOISE",
+    "VOX HOOK A",
+    "VOX HOOK B"
+   ],
+   "notes": {
+    "KICK": 60,
+    "CLAP": 30,
+    "HAT OFF": 64,
+    "HAT 16": 128,
+    "CRASH": 1,
+    "ROLL": 6,
+    "BASS OFF": 128,
+    "BASS OCT": 64,
+    "STAB m": 24,
+    "STAB M": 32,
+    "IMPACT": 1,
+    "NOISE": 1,
+    "VOX HOOK A": 2,
+    "VOX HOOK B": 2
+   }
+  },
+  "OUTRO B": {
+   "plays": [
+    "KICK",
+    "CRASH",
+    "BASS OFF",
+    "PAD",
+    "IMPACT",
+    "VOX FX"
+   ],
+   "notes": {
+    "KICK": 32,
+    "CRASH": 1,
+    "BASS OFF": 64,
+    "PAD": 26,
+    "IMPACT": 1,
+    "VOX FX": 2
+   }
+  }
+ },
+ "arrangement": {
+  "INTRO": {
+   "PAD": "full"
+  },
+  "KICK": {
+   "PAD": "full"
+  },
+  "HATS": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "ARP": "teaser"
+  },
+  "GROOVE A": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": [
+    [
+     33,
+     40,
+     "on"
+    ]
+   ],
+   "STAB": "sparse"
+  },
+  "GROOVE B": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "BASS OCT": "on",
+   "STAB": "soft",
+   "LEAD": "riff .t.......t......",
+   "HOOVER": "..HH.H.h..HH.H.h"
+  },
+  "BREAK 1": {
+   "HAT OFF": "soft",
+   "ARP": "on",
+   "PAD": "full"
+  },
+  "BUILD 1": {
+   "HAT OFF": "on",
+   "HAT 16": [
+    [
+     69,
+     71,
+     "rise"
+    ]
+   ],
+   "ARP": "on",
+   "PAD": "full",
+   "LEAD": "riff RRR.UUU.",
+   "ROLL": [
+    [
+     65,
+     68,
+     "2 per beat"
+    ],
+    [
+     69,
+     70,
+     "4 per beat"
+    ],
+    [
+     71,
+     71,
+     "8 per beat"
+    ]
+   ]
+  },
+  "DROP 1A": {
+   "BASS OCT": "on",
+   "STAB": "full",
+   "LEAD": "riff RRRRRRRR"
+  },
+  "DROP 1B": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "LEAD": "riff RRR.R.R.",
+   "HOOVER": "...h.H.h"
+  },
+  "DROP 1C": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ACID": "full",
+   "ARP": [
+    [
+     101,
+     104,
+     "on"
+    ]
+   ],
+   "LEAD": "riff RRRRRRR.R.R.RRR.",
+   "HOOVER": "...h...h.H.h...h"
+  },
+  "THEME": {
+   "CLAP": "on",
+   "BASS OCT": "on",
+   "ARP": "soft",
+   "PAD": "full",
+   "LEAD": "theme"
+  },
+  "PEAK 1": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "RIDE": [
+    [
+     117,
+     120,
+     "on"
+    ]
+   ],
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ARP": [
+    [
+     117,
+     120,
+     "on"
+    ]
+   ],
+   "PAD": "soft",
+   "LEAD": "theme+octave"
+  },
+  "BREAKDOWN": {
+   "PAD": "full"
+  },
+  "BREAKDOWN THEME": {
+   "ARP": "on",
+   "PAD": "full",
+   "LEAD": "theme soft"
+  },
+  "BUILD 2": {
+   "HAT OFF": "on",
+   "HAT 16": [
+    [
+     141,
+     144,
+     "rise"
+    ]
+   ],
+   "ARP": "on",
+   "PAD": "full",
+   "LEAD": "riff RRR.UUU..",
+   "ROLL": [
+    [
+     137,
+     140,
+     "2 per beat"
+    ],
+    [
+     141,
+     143,
+     "4 per beat"
+    ],
+    [
+     144,
+     144,
+     "8 per beat"
+    ]
+   ]
+  },
+  "DROP 2A": {
+   "CLAP": [
+    [
+     154,
+     161,
+     "on"
+    ]
+   ],
+   "HAT OFF": "low",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ACID": "sparse",
+   "LEAD": "riff RRRRRRR.RRRRR.R.",
+   "HOOVER": "...h...h...h.H.h"
+  },
+  "PEAK 2": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "RIDE": "on",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ARP": [
+    [
+     162,
+     169,
+     "on"
+    ]
+   ],
+   "ACID": [
+    [
+     170,
+     177,
+     "full"
+    ]
+   ],
+   "PAD": "soft",
+   "LEAD": "theme+octave"
+  },
+  "PEAK 3A": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "RIDE": "on",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ARP": "on",
+   "ACID": "full",
+   "PAD": "soft",
+   "LEAD": "theme+octave"
+  },
+  "PEAK 3B": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": "on",
+   "RIDE": "on",
+   "BASS OCT": "on",
+   "STAB": "full",
+   "ARP": "on",
+   "ACID": "full",
+   "LEAD": "riff RRR.R.R.",
+   "HOOVER": "...h.H.h"
+  },
+  "OUTRO A": {
+   "CLAP": "on",
+   "HAT OFF": "on",
+   "HAT 16": [
+    [
+     194,
+     201,
+     "on"
+    ]
+   ],
+   "BASS OCT": [
+    [
+     194,
+     201,
+     "on"
+    ]
+   ],
+   "STAB": [
+    [
+     194,
+     201,
+     "full"
+    ],
+    [
+     202,
+     209,
+     "sparse"
+    ]
+   ]
+  },
+  "OUTRO B": {
+   "PAD": "full"
+  }
+ },
+ "review": [
+  {
+   "section": "INTRO",
+   "bars": "1-8",
+   "tracks": 3,
+   "kick": 0,
+   "bass": 0,
+   "hats_per_bar": 0.0,
+   "mid_avg": 0.1,
+   "mid_avg_halves": [
+    0.0,
+    0.3
+   ],
+   "mid_max": 1,
+   "mid_parts": [
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "KICK",
+   "bars": "9-16",
+   "tracks": 5,
+   "kick": 8,
+   "bass": 0,
+   "hats_per_bar": 0.0,
+   "mid_avg": 0.0,
+   "mid_avg_halves": [
+    0.0,
+    0.0
+   ],
+   "mid_max": 0,
+   "mid_parts": [],
+   "pad": true
+  },
+  {
+   "section": "HATS",
+   "bars": "17-24",
+   "tracks": 8,
+   "kick": 7,
+   "bass": 0,
+   "hats_per_bar": 4.0,
+   "mid_avg": 1.1,
+   "mid_avg_halves": [
+    1.0,
+    1.2
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "ARP",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "GROOVE A",
+   "bars": "25-40",
+   "tracks": 13,
+   "kick": 15,
+   "bass": 16,
+   "hats_per_bar": 12.0,
+   "mid_avg": 0.5,
+   "mid_avg_halves": [
+    0.5,
+    0.5
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "STAB",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "GROOVE B",
+   "bars": "41-56",
+   "tracks": 15,
+   "kick": 15,
+   "bass": 16,
+   "hats_per_bar": 20.0,
+   "mid_avg": 1.2,
+   "mid_avg_halves": [
+    1.2,
+    1.2
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "LEAD",
+    "HOOVER",
+    "STAB",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "BREAK 1",
+   "bars": "57-64",
+   "tracks": 8,
+   "kick": 0,
+   "bass": 0,
+   "hats_per_bar": 4.0,
+   "mid_avg": 1.3,
+   "mid_avg_halves": [
+    1.3,
+    1.3
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "BUILD 1",
+   "bars": "65-72",
+   "tracks": 10,
+   "kick": 0,
+   "bass": 7,
+   "hats_per_bar": 9.5,
+   "mid_avg": 1.7,
+   "mid_avg_halves": [
+    1.8,
+    1.6
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "LEAD",
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "DROP 1A",
+   "bars": "73-80",
+   "tracks": 9,
+   "kick": 8,
+   "bass": 8,
+   "hats_per_bar": 0.0,
+   "mid_avg": 1.6,
+   "mid_avg_halves": [
+    1.6,
+    1.6
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "LEAD",
+    "STAB"
+   ],
+   "pad": false
+  },
+  {
+   "section": "DROP 1B",
+   "bars": "81-88",
+   "tracks": 13,
+   "kick": 7,
+   "bass": 8,
+   "hats_per_bar": 4.0,
+   "mid_avg": 1.5,
+   "mid_avg_halves": [
+    1.5,
+    1.5
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "LEAD",
+    "HOOVER",
+    "STAB",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "DROP 1C",
+   "bars": "89-104",
+   "tracks": 19,
+   "kick": 15,
+   "bass": 16,
+   "hats_per_bar": 20.0,
+   "mid_avg": 2.7,
+   "mid_avg_halves": [
+    2.5,
+    3.0
+   ],
+   "mid_max": 4,
+   "mid_parts": [
+    "LEAD",
+    "HOOVER",
+    "STAB",
+    "ARP",
+    "ACID",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "THEME",
+   "bars": "105-112",
+   "tracks": 12,
+   "kick": 8,
+   "bass": 8,
+   "hats_per_bar": 0.0,
+   "mid_avg": 2.2,
+   "mid_avg_halves": [
+    2.2,
+    2.2
+   ],
+   "mid_max": 3,
+   "mid_parts": [
+    "LEAD",
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "PEAK 1",
+   "bars": "113-120",
+   "tracks": 18,
+   "kick": 7,
+   "bass": 8,
+   "hats_per_bar": 24.0,
+   "mid_avg": 2.3,
+   "mid_avg_halves": [
+    1.8,
+    2.8
+   ],
+   "mid_max": 4,
+   "mid_parts": [
+    "LEAD",
+    "STAB",
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "BREAKDOWN",
+   "bars": "121-128",
+   "tracks": 5,
+   "kick": 0,
+   "bass": 0,
+   "hats_per_bar": 0.0,
+   "mid_avg": 1.0,
+   "mid_avg_halves": [
+    1.0,
+    1.0
+   ],
+   "mid_max": 1,
+   "mid_parts": [
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "BREAKDOWN THEME",
+   "bars": "129-136",
+   "tracks": 5,
+   "kick": 0,
+   "bass": 0,
+   "hats_per_bar": 0.0,
+   "mid_avg": 3.0,
+   "mid_avg_halves": [
+    3.0,
+    2.9
+   ],
+   "mid_max": 3,
+   "mid_parts": [
+    "LEAD",
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "BUILD 2",
+   "bars": "137-145",
+   "tracks": 11,
+   "kick": 0,
+   "bass": 4,
+   "hats_per_bar": 10.7,
+   "mid_avg": 1.6,
+   "mid_avg_halves": [
+    1.8,
+    1.5
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "LEAD",
+    "ARP",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "DROP 2A",
+   "bars": "146-161",
+   "tracks": 17,
+   "kick": 15,
+   "bass": 15,
+   "hats_per_bar": 4.0,
+   "mid_avg": 2.3,
+   "mid_avg_halves": [
+    2.3,
+    2.2
+   ],
+   "mid_max": 3,
+   "mid_parts": [
+    "LEAD",
+    "HOOVER",
+    "STAB",
+    "ACID",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "PEAK 2",
+   "bars": "162-177",
+   "tracks": 18,
+   "kick": 15,
+   "bass": 16,
+   "hats_per_bar": 28.0,
+   "mid_avg": 3.5,
+   "mid_avg_halves": [
+    3.5,
+    3.5
+   ],
+   "mid_max": 4,
+   "mid_parts": [
+    "LEAD",
+    "STAB",
+    "ARP",
+    "ACID",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "PEAK 3A",
+   "bars": "178-185",
+   "tracks": 17,
+   "kick": 8,
+   "bass": 8,
+   "hats_per_bar": 28.0,
+   "mid_avg": 4.5,
+   "mid_avg_halves": [
+    4.5,
+    4.5
+   ],
+   "mid_max": 5,
+   "mid_parts": [
+    "LEAD",
+    "STAB",
+    "ARP",
+    "ACID",
+    "VOX"
+   ],
+   "pad": true
+  },
+  {
+   "section": "PEAK 3B",
+   "bars": "186-193",
+   "tracks": 18,
+   "kick": 7,
+   "bass": 8,
+   "hats_per_bar": 28.0,
+   "mid_avg": 3.5,
+   "mid_avg_halves": [
+    3.5,
+    3.5
+   ],
+   "mid_max": 4,
+   "mid_parts": [
+    "LEAD",
+    "HOOVER",
+    "STAB",
+    "ARP",
+    "ACID",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "OUTRO A",
+   "bars": "194-209",
+   "tracks": 14,
+   "kick": 15,
+   "bass": 16,
+   "hats_per_bar": 12.0,
+   "mid_avg": 0.6,
+   "mid_avg_halves": [
+    0.7,
+    0.5
+   ],
+   "mid_max": 2,
+   "mid_parts": [
+    "STAB",
+    "VOX"
+   ],
+   "pad": false
+  },
+  {
+   "section": "OUTRO B",
+   "bars": "210-217",
+   "tracks": 6,
+   "kick": 8,
+   "bass": 8,
+   "hats_per_bar": 0.0,
+   "mid_avg": 0.2,
+   "mid_avg_halves": [
+    0.3,
+    0.2
+   ],
+   "mid_max": 1,
+   "mid_parts": [
+    "VOX"
+   ],
+   "pad": true
+  }
+ ],
+ "chorus_melody": {
+  "grid": "C",
+  "pitch": "voice; LEAD plays it 12 semitones higher",
+  "bars": [
+   [
+    {
+     "step": 0,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 2,
+     "note": "Eb3",
+     "midi": 51,
+     "steps": 2,
+     "pickup": true
+    },
+    {
+     "step": 4,
+     "note": "Eb3",
+     "midi": 51,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 4,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 13,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 3,
+     "pickup": false
+    },
+    {
+     "step": 4,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 5,
+     "note": "Eb3",
+     "midi": 51,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Cb4",
+     "midi": 59,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 2,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": true
+    },
+    {
+     "step": 4,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 11,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "F3",
+     "midi": 53,
+     "steps": 3,
+     "pickup": false
+    },
+    {
+     "step": 4,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 2,
+     "note": "Eb3",
+     "midi": 51,
+     "steps": 2,
+     "pickup": true
+    },
+    {
+     "step": 4,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 7,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 4,
+     "note": "Eb3",
+     "midi": 51,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "F3",
+     "midi": 53,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 9,
+     "note": "F3",
+     "midi": 53,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Cb4",
+     "midi": 59,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 2,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": true
+    },
+    {
+     "step": 4,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 11,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 1,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Gb3",
+     "midi": 54,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 2,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": true
+    },
+    {
+     "step": 4,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 6,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 8,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 10,
+     "note": "Ab3",
+     "midi": 56,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 12,
+     "note": "Bb3",
+     "midi": 58,
+     "steps": 2,
+     "pickup": false
+    },
+    {
+     "step": 14,
+     "note": "F3",
+     "midi": 53,
+     "steps": 2,
+     "pickup": false
+    }
+   ]
+  ]
+ },
+ "riff": {
+  "grid": "R",
+  "pitch": "LEAD",
+  "bars": [
+   [
+    {
+     "step": 0,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 2,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 3,
+     "note": "Bb4",
+     "midi": 70,
+     "steps": 3
+    },
+    {
+     "step": 6,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 8,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 10,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 11,
+     "note": "Bb4",
+     "midi": 70,
+     "steps": 3
+    },
+    {
+     "step": 14,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 2,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 3,
+     "note": "Bb4",
+     "midi": 70,
+     "steps": 3
+    },
+    {
+     "step": 6,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 8,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 10,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 11,
+     "note": "Db5",
+     "midi": 73,
+     "steps": 3
+    },
+    {
+     "step": 14,
+     "note": "Bb4",
+     "midi": 70,
+     "steps": 2
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 2,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 3,
+     "note": "Ab4",
+     "midi": 68,
+     "steps": 3
+    },
+    {
+     "step": 6,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 8,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 10,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 11,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 1
+    },
+    {
+     "step": 12,
+     "note": "Gb4",
+     "midi": 66,
+     "steps": 2
+    },
+    {
+     "step": 14,
+     "note": "Ab4",
+     "midi": 68,
+     "steps": 2
+    }
+   ],
+   [
+    {
+     "step": 0,
+     "note": "F4",
+     "midi": 65,
+     "steps": 2
+    },
+    {
+     "step": 2,
+     "note": "F4",
+     "midi": 65,
+     "steps": 1
+    },
+    {
+     "step": 3,
+     "note": "Ab4",
+     "midi": 68,
+     "steps": 3
+    },
+    {
+     "step": 6,
+     "note": "F4",
+     "midi": 65,
+     "steps": 2
+    },
+    {
+     "step": 8,
+     "note": "F4",
+     "midi": 65,
+     "steps": 2
+    },
+    {
+     "step": 10,
+     "note": "F4",
+     "midi": 65,
+     "steps": 1
+    },
+    {
+     "step": 11,
+     "note": "Db5",
+     "midi": 73,
+     "steps": 3
+    },
+    {
+     "step": 14,
+     "note": "Ab4",
+     "midi": 68,
+     "steps": 2
+    }
+   ]
+  ]
+ }
+}
