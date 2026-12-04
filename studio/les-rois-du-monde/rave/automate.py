@@ -101,6 +101,27 @@ def automatable(dev):
     return out
 
 
+def match_param(dev, lane):
+    """Path of the one automatable parameter whose stored value and range equal what Live reported for the lane
+    (resolve_plan.py), when TAGS has no entry. Ambiguous or no match: error, never a guess."""
+    if "current" not in lane:
+        raise ValueError(f"no XML path known for ({dev.tag!r}, {lane['param']!r}) and no value from Live to match")
+    tol = 1e-4 * max(1.0, abs(lane["max"] - lane["min"]))
+    hits = []
+    for path, e in automatable(dev):
+        r = e.find("MidiControllerRange")
+        if r is None:
+            continue
+        lo, hi, v = (float(r.find("Min").get("Value")), float(r.find("Max").get("Value")),
+                     float(e.find("Manual").get("Value")))
+        if abs(lo - lane["min"]) <= tol and abs(hi - lane["max"]) <= tol and abs(v - lane["current"]) <= tol:
+            hits.append(path)
+    if len(hits) != 1:
+        raise ValueError(f"({dev.tag!r}, {lane['param']!r}): {len(hits)} parameters match value {lane['current']} "
+                         f"and range [{lane['min']}, {lane['max']}] {hits[:6]}: add it to TAGS")
+    return hits[0]
+
+
 def fmt(v):
     return f"{float(v):.10g}"
 
@@ -223,7 +244,8 @@ def main():
                 dev = find_device(tr, lane["device"])
                 tag = TAGS.get((dev.tag, lane["param"]))
                 if not tag:
-                    raise ValueError(f"no XML path known for ({dev.tag!r}, {lane['param']!r}): run --list and fill TAGS")
+                    tag = match_param(dev, lane)
+                    print(f"     {label}: matched by value and range -> {dev.tag}/{tag}")
                 e = dev.find(tag)
             if e is None or e.find("AutomationTarget") is None:
                 raise ValueError("parameter not found in the set")
