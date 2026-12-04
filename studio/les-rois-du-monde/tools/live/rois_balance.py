@@ -7,8 +7,8 @@
 settings.json maps a parameter path to the wanted displayed value, in the parameter's own unit:
     {"song.tracks{VOX}.mixer_device.volume": 1.5,
      "song.tracks{DRUMS}.devices{Glue Compressor}.parameters{Threshold}": -17.2}
-The raw value is found by bisection on the parameter's str_for_value, so non-linear scales (track
-volume, Compressor threshold) are handled like linear ones. Only the listed parameters change.
+The raw value is found from the parameter's str_for_value (batched search), so non-linear scales
+(track volume, Compressor threshold) are handled like linear ones. Only the listed parameters change.
 """
 import json
 import re
@@ -77,23 +77,25 @@ def show(lom, paths):
 
 
 def set_display(lom, path, want):
+    """Find the raw value whose display is `want`: 3 rounds of 101 str_for_value calls, each
+    round sent as one batch (one round trip to Live) and narrowed to the bracket around `want`."""
     lo, hi = lom([{"get": path + ".min"}, {"get": path + ".max"}])
-    f_lo, f_hi = number(shown(lom, path, lo)[1]), number(shown(lom, path, hi)[1])
-    if not min(f_lo, f_hi) - 1e-9 <= want <= max(f_lo, f_hi) + 1e-9:
-        raise ValueError(f"{path}: {want} outside [{f_lo}, {f_hi}]")
-    rising = f_hi >= f_lo
-    for _ in range(50):
-        mid = (lo + hi) / 2
-        f = number(shown(lom, path, mid)[1])
-        if (f < want) == rising:
-            lo = mid
-        else:
-            hi = mid
-    v = (lo + hi) / 2
+    best = None
+    for _ in range(3):
+        vs = [lo + (hi - lo) * i / 100.0 for i in range(101)]
+        fs = [number(x) for x in lom([{"call": path + ".str_for_value", "args": [v]} for v in vs])]
+        if _ == 0 and not min(fs) - 1e-9 <= want <= max(fs) + 1e-9:
+            raise ValueError(f"{path}: {want} outside [{min(fs)}, {max(fs)}]")
+        i = min(range(101), key=lambda k: (abs(fs[k] - want), k))
+        best = vs[i]
+        j = [k for k in range(100) if min(fs[k], fs[k + 1]) - 1e-9 <= want <= max(fs[k], fs[k + 1]) + 1e-9]
+        if not j:
+            break
+        lo, hi = vs[j[0]], vs[j[0] + 1]
     if lom([{"get": path + ".automation_state"}])[0] != 0:
         raise ValueError(f"{path} is automated: setting it would be overridden")
-    lom([{"set": path + ".value", "value": v}])
-    print(f"set {path}: {shown(lom, path)[1]} (wanted {want})")
+    lom([{"set": path + ".value", "value": best}])
+    print(f"set {path}: {shown(lom, path)[1]} (wanted {want})", flush=True)
 
 
 def main():
