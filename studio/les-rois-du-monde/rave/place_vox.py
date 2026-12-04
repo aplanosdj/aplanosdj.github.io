@@ -19,8 +19,11 @@ from live import Live, LiveError
 PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
 
 
+OVERFLOW = {"VOX REFRAIN": "VOX FX"}
+
+
 def plan(song, man, vox_dir):
-    rows, problems = [], []
+    rows, problems, notes = [], [], []
     for v in song["vocals"]:
         m = man.get(v["phrase_id"])
         if not m:
@@ -37,11 +40,28 @@ def plan(song, man, vox_dir):
         rows.append({"track": v["track"], "id": v["phrase_id"], "bar": v["bar"], "section": v.get("section", ""),
                      "pos": round(pos, 4), "end": round(pos + m["length_beats"], 4), "path": str(f),
                      "name": f"{v['phrase_id']} @{v['bar']}"})
+    # A whole chorus starts half a beat before its bar (pick-up) and rings past its last bar, so two
+    # choruses in a row overlap. A clip placed over another one cuts it, so the later clip of such a pair
+    # goes to the overflow track, where both can sound.
+    def clash(r, track):
+        return [o for o in rows if o is not r and o["track"] == track
+                and o["pos"] < r["end"] - 1e-6 and r["pos"] < o["end"] - 1e-6]
+
+    rows.sort(key=lambda r: (r["pos"], r["track"]))
+    for r in rows:
+        earlier = [o for o in clash(r, r["track"]) if o["pos"] <= r["pos"]]
+        if not earlier:
+            continue
+        alt = OVERFLOW.get(r["track"])
+        if alt and not clash(r, alt):
+            notes.append(f"{r['name']}: moved from {r['track']} to {alt} (overlaps {earlier[0]['name']} by "
+                         f"{round(earlier[0]['end'] - r['pos'], 2)} beats)")
+            r["track"] = alt
+        else:
+            problems.append(f"overlap on {r['track']}: {earlier[0]['name']} ends at beat {earlier[0]['end']}, "
+                            f"{r['name']} starts at {r['pos']}")
     rows.sort(key=lambda r: (r["track"], r["pos"]))
-    for a, b in zip(rows, rows[1:]):
-        if a["track"] == b["track"] and b["pos"] < a["end"] - 1e-6:
-            problems.append(f"overlap on {a['track']}: {a['name']} ends at beat {a['end']}, {b['name']} starts at {b['pos']}")
-    return rows, problems
+    return rows, problems, notes
 
 
 def existing(lv, tpath):
@@ -60,8 +80,10 @@ def main():
     song = json.loads((project / "build/rave_song.json").read_text(encoding="utf-8"))
     vox_dir = project / "Samples/Imported/vox"
     man = json.loads((vox_dir / "vox_manifest.json").read_text(encoding="utf-8"))
-    rows, problems = plan(song, man, vox_dir)
+    rows, problems, notes = plan(song, man, vox_dir)
     print(f"{len(rows)} clips planned on {len({r['track'] for r in rows})} tracks; {len(problems)} problems")
+    for n in notes:
+        print("  NOTE", n)
     for p in problems:
         print("  PROBLEM", p)
     if a.dry_run:
