@@ -8,7 +8,8 @@ Adds what the guide leaves to be done by hand, in a COPY of the set (the source 
   - GUIDE 5, option "Memory": on MUSIC an Audio Effect Rack whose single macro drives Redux, Erosion,
     an Auto Filter low-pass and a slow Chorus-Ensemble, automated high in Intro/Smoke, down to 0 at
     bar 177, back up through Embers and the Outro;
-  - GUIDE 4: a little Redux on HATS from Fire (bar 113);
+  - GUIDE 4: a little Redux on the closed hat of HATS from Fire (bar 113), in the closed hat pad of
+    the Drum Rack so the open hat is left alone;
   - GUIDE 7: REF ORIGINAL switched off (CHORD MAP already is).
 
     python3 rois_finalize.py SRC.als DST.als        # writes DST (refuses to overwrite)
@@ -42,6 +43,8 @@ GROUPS = [
 ]
 ORDER = ["KICK", "DRUMS", "ROLL BASS", "MUSIC", "RISER", "IMPACT", "VOX", "CHORD MAP", "REF ORIGINAL"]
 MEMORY_HIGH = 101.6   # macro value (0-127) of the worn sound: 80 %
+SET_VERSION = "12.0_12402"
+CLOSED_HAT_NOTE = 42  # F#1: the closed hat pad of the HATS Drum Rack (ReceivingNote = 128 - note)
 
 
 def db(x):
@@ -147,7 +150,11 @@ def preset_device(path, tag):
     dev = root[0]
     if dev.tag != tag:
         raise ValueError(f"{path}: {dev.tag}, expected {tag}")
-    return clean_copy(dev)
+    if root.get("MinorVersion") != SET_VERSION:
+        raise ValueError(f"{path}: file version {root.get('MinorVersion')}, expected {SET_VERSION}")
+    d = clean_copy(dev)
+    d.find("Annotation").set("Value", "")
+    return d
 
 
 # ---------------------------------------------------------------- devices
@@ -247,7 +254,6 @@ def memory_rack(T):
                  ("EnablePreFilter", True), ("EnablePostFilter", False), ("PostFilterValue", 0.0),
                  ("SampleRate", 40000.0), ("DryWet", 0.0)):
         setp(redux, k, v)
-    redux.find("UserName").set("Value", "")
     map_macro(redux, "DryWet", 0, 0.0, 0.5)
     map_macro(redux, "SampleRate", 0, 40000.0, 10000.0)
     map_macro(redux, "BitDepth", 0, 16.0, 9.0)
@@ -270,8 +276,10 @@ def memory_rack(T):
         setp(chorus, k, v)
     map_macro(chorus, "DryWet", 0, 0.0, 0.45)
 
-    for d in (redux, erosion, lp, chorus):
-        d.find("UserName").set("Value", "")
+    # The Redux preset remembers another preset ("Dusty 2020") that Live would show as the device
+    # title: name it explicitly. The others show their device name.
+    for d, n in ((redux, "Redux"), (erosion, ""), (lp, ""), (chorus, "")):
+        d.find("UserName").set("Value", n)
     put_devices(br.find("DeviceChain/AudioToAudioDeviceChain/Devices"), [redux, erosion, lp, chorus])
     return rack
 
@@ -282,8 +290,21 @@ def hats_redux():
                  ("QuantizerDcShift", False), ("EnablePreFilter", False), ("EnablePostFilter", False),
                  ("PostFilterValue", 0.0), ("DryWet", 0.0)):
         setp(r, k, v)
-    r.find("UserName").set("Value", "")
+    r.find("UserName").set("Value", "Redux")
     return r
+
+
+def closed_hat_chain(hats):
+    """Devices list of the closed hat pad in the HATS Drum Rack, and the pad's name."""
+    rack = hats.find("DeviceChain/DeviceChain/Devices/DrumGroupDevice")
+    hits = [b for b in rack.find("Branches")
+            if b.find("BranchInfo/ReceivingNote").get("Value") == str(128 - CLOSED_HAT_NOTE)]
+    if len(hits) != 1:
+        raise ValueError(f"HATS: {len(hits)} pads on note {CLOSED_HAT_NOTE}")
+    name = hits[0].find("Name/EffectiveName").get("Value")
+    if "closed" not in name.lower():
+        raise ValueError(f"HATS: pad {CLOSED_HAT_NOTE} is '{name}'")
+    return name, hits[0].find("DeviceChain/MidiToAudioDeviceChain/Devices")
 
 
 # ---------------------------------------------------------------- groups
@@ -437,15 +458,18 @@ def main():
     music_lane = Lane(MEMORY_HIGH).hold(B(65)).ramp(B(177), 0.0).hold(B(209)).ramp(B(241), MEMORY_HIGH)
     add_envelope(music, macro, music_lane, "MUSIC Memory macro", log)
 
-    # HATS: Redux after the EQ, dry until Fire, 30 % wet from bar 113 to the end.
+    # HATS: Redux on the closed hat only (GUIDE 4: "Fermée : ... un peu de Redux à partir de Fire";
+    # the open hat keeps its own sound), after the pad's instrument, inside the Drum Rack. Dry until
+    # Fire, 30 % wet from bar 113 to the end. The envelope sits on the HATS track and points at the
+    # nested parameter, as Live stores automation of a device inside a rack.
     hats = T["HATS"]
-    hdevs = hats.find("DeviceChain/DeviceChain/Devices")
+    pad, hdevs = closed_hat_chain(hats)
     r = hats_redux()
     ids.renumber(r)
     r.set("Id", str(1 + max(int(d.get("Id")) for d in hdevs)))
     hdevs.append(r)
     hats_lane = Lane(0.0).step(B(113) - 0.0625, 0.3).hold(B(257))
-    add_envelope(hats, par(r, "DryWet"), hats_lane, "HATS Redux Dry/Wet", log)
+    add_envelope(hats, par(r, "DryWet"), hats_lane, f"HATS {pad} Redux Dry/Wet", log)
 
     # Export state.
     setp(T["REF ORIGINAL"].find("DeviceChain/Mixer"), "Speaker", False)

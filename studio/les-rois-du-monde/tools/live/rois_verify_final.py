@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the final set in the running Live: every probe of rois_verify_automation.py (track indices
 looked up by name, since the groups moved the tracks), plus the Memory macro, the parameters it
-drives inside the rack, and the HATS Redux.
+drives inside the rack, and the HATS Redux (in the closed hat pad of the Drum Rack).
 
     python3 rois_verify_final.py
 
@@ -21,17 +21,19 @@ OLD = ["KICK", "CLAP", "HATS", "RIDE", "PERC", "BELL", "ROLL BASS", "ACID", "PAD
 
 # (bar, beat) -> [(label, track name, device index, parameter, expectation)]
 EXTRA = {
-    (5, 1): [("Memory macro", "MUSIC", 0, "Memory", (100, 103)), ("HATS Redux wet", "HATS", 2, "Dry/Wet", 0)],
+    (5, 1): [("Memory macro", "MUSIC", 0, "Memory", (100, 103))],
     (60, 1): [("Memory macro", "MUSIC", 0, "Memory", (100, 103))],
-    (100, 1): [("Memory macro", "MUSIC", 0, "Memory", (67, 73)), ("HATS Redux wet", "HATS", 2, "Dry/Wet", 0)],
-    (112, 4.5): [("HATS Redux wet", "HATS", 2, "Dry/Wet", 0)],
-    (113, 1.5): [("HATS Redux wet", "HATS", 2, "Dry/Wet", 30)],
-    (120, 1): [("Memory macro", "MUSIC", 0, "Memory", (49, 55)), ("HATS Redux wet", "HATS", 2, "Dry/Wet", 30)],
+    (100, 1): [("Memory macro", "MUSIC", 0, "Memory", (67, 73))],
+    (120, 1): [("Memory macro", "MUSIC", 0, "Memory", (49, 55))],
     (177, 1): [("Memory macro", "MUSIC", 0, "Memory", (0, 1))],
     (190, 1): [("Memory macro", "MUSIC", 0, "Memory", (0, 1))],
     (225, 1): [("Memory macro", "MUSIC", 0, "Memory", (48, 54))],
-    (245, 1): [("Memory macro", "MUSIC", 0, "Memory", (100, 103)), ("HATS Redux wet", "HATS", 2, "Dry/Wet", 30)],
+    (245, 1): [("Memory macro", "MUSIC", 0, "Memory", (100, 103))],
 }
+# The HATS Redux sits in the closed hat pad of the Drum Rack: read through the LOM.
+HATS_PAD = "song.tracks{HATS}.devices[0].chains{Closed Hi Hat}.devices"
+HATS_REDUX = HATS_PAD + "[1].parameters{Dry/Wet}"
+HATS_PROBES = [((5, 1), 0), ((100, 1), 0), ((112, 4.5), 0), ((113, 1.5), 30), ((120, 1), 30), ((245, 1), 30)]
 CHAIN = "song.tracks{MUSIC}.devices[0].chains[0].devices"
 # (bar) -> [(label, chain device index, parameter name, expectation)]
 CHAIN_PROBES = {
@@ -96,6 +98,24 @@ def main():
             good = ok(shown, want)
             fails += not good
             print(f"{'OK  ' if good else 'FAIL'} {bar:>3}.1    {label:18s} {shown:>12s}   attendu {want}")
+
+    names = lom([{"get": HATS_PAD + "[%d].name" % k} for k in range(2)]
+                + [{"get": "song.tracks{HATS}.devices"}, {"get": HATS_REDUX + ".automation_state"}])
+    pad = [r.get("value") for r in names]
+    total += 1
+    good = pad[1] == "Redux" and not any("Redux" in str(d) for d in pad[2]) and pad[3] == 1
+    fails += not good
+    print(f"{'OK  ' if good else 'FAIL'} HATS closed hat pad: {pad[0]} -> {pad[1]}; track devices {pad[2]}; "
+          f"automation={pad[3]}")
+    for (bar, beat), want in HATS_PROBES:
+        L.send(s, "set_current_song_time", {"time": B(bar, beat)})
+        time.sleep(0.4)
+        total += 1
+        v = lom([{"get": HATS_REDUX + ".value"}])[0]
+        shown = lom([{"call": HATS_REDUX + ".str_for_value", "args": [v.get("value")]}])[0].get("value") or str(v)
+        good = ok(shown, want)
+        fails += not good
+        print(f"{'OK  ' if good else 'FAIL'} {bar:>3}.{beat:<4g} {'HATS Redux wet':18s} {shown:>12s}   attendu {want}")
 
     L.send(s, "set_current_song_time", {"time": 0.0})
     print(f"{total - fails}/{total} sondes conformes")
