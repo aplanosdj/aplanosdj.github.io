@@ -2,21 +2,25 @@
 """Rave Edit: vocal phrase files (runs on the Mac; the audio never leaves it).
 
     uv run --with numpy --with soundfile --with scipy --with pedalboard python vox_prep.py [KEY_SHIFT] [OUT_DIR]
-    (same as --key-shift N --out DIR; --src DIR for the folder of the stems; --dry-run writes nothing)
+    (same as --key-shift N --out DIR; --src DIR: folder of the stems; --highpass HZ: zero-phase high-pass of
+    the files, default off; --dry-run: measure and report, write nothing)
 
 Source: `~/Downloads/VOX REF.flac` (+ `VOX COUP.flac` for the last beat of chorus 1), the separated vocal
-already stretched to 145 BPM and placed on the first edit's grid (tools/export_vocal_stems.py). The six chorus
-takes sit at edit bars 73 (c1), 105 (c2, also at 97 without its last beat), 177, 185, 193, 201 (c3..c6).
+already stretched 115 -> 145 BPM and placed on the first edit's grid (tools/export_vocal_stems.py). The six
+chorus takes sit at edit bars 73 (c1), 105 (c2, also at 97 without its last beat), 177, 185, 193, 201 (c3..c6).
 
 What it does
-  1. checks where the takes sit in the stem: 300 Hz-5 kHz onsets against REF_ONSETS (measured once on the
-     unstretched stem, in 16ths of the original's bar grid) and removes the constant offset it finds;
+  1. measures where the takes sit in the stem, two ways, against references taken once from the unstretched
+     vocal (numbers kept in this file): the lag of the 300 Hz-5 kHz envelope per line (REF_ENV, about 1 ms
+     precise) and the syllable onsets (REF_ONSETS, a cross-check); removes the constant offset it finds and
+     checks the tempo of the stem (slope of the lag along the one 32-bar region that holds c3..c6);
   2. stretches each take 145 -> 155 BPM (pedalboard.time_stretch, pitch unchanged, + KEY_SHIFT semitones),
      checks the length and the stretcher's delay;
   3. cuts cN_full, cN_L3, cN_L7, cN_L3a, cN_L3b, cN_L7a, cN_L7b at level minima, each file starting exactly on
      a 16th of the 155 BPM grid (silence up to the cut, 5 ms fade in, 30-80 ms fade out ending on the cut);
   4. writes 24-bit WAV files and `vox_manifest.json` (SPEC.md section 5) into OUT_DIR;
-  5. reads the files back and checks every syllable onset against REF_ONSETS on the 155 BPM grid.
+  5. reads the files back and checks them on the 155 BPM grid against the same references: envelope lag per
+     file and per line (must stay under 10 ms), onsets, clipping, silence. Exit status 2 when a check fails.
 
 Manifest: one top-level key per phrase id `{file, take, lines, offset_beats, length_beats, peak_dbfs, rms_dbfs,
 first_onset_beats, ...}`; keys starting with "_" hold everything else (`_meta`, `_takes`, `_recommend`).
@@ -47,7 +51,6 @@ S16_DST = 60.0 / DST_BPM / 4
 HOME = Path.home()
 DEF_SRC = HOME / "Downloads"
 DEF_OUT = HOME / "Music" / "Les Rois du Monde - Rave Edit Project" / "Samples" / "Imported" / "vox"
-REPO_COPY = Path(__file__).resolve().parent / "vox_manifest.json"
 
 LINES = {
     1: "Nous on fait l'amour, on vit la vie", 2: "Jour apres jour, nuit apres nuit",
@@ -59,33 +62,39 @@ HALVES = {"L3a": "A quoi ca sert", "L3b": "d'etre sur la terre", "L7a": "On se f
 
 # Positions are counted in 16ths from the downbeat of chorus bar 1 on the original's bar grid (16 per bar,
 # tempo independent). `cuts`: level minima of the unstretched stem (vocal/analysis.json): Bn = end of line n
-# (B0 = start of the pick-up of line 1), H3 / H7 = between the two halves of lines 3 and 7.
+# (B0 = start of the pick-up of line 1), H3 / H7 = between the two halves of lines 3 and 7. H3 ("sert | d'etre")
+# and H7 ("mal | de la") are the splits measured on chorus 1 (samples 2497326 and 2870496 of the original, see
+# vocal_phrases.md): the takes share one rhythm, so every take starts from the same two positions and the cut
+# then moves to the nearest level minimum (REFINE_MS). c1 B8 = end of the last word (the verse lead comes in
+# 7 ms later).
 # `edit_bar`: bar of the 145 BPM stem that carries chorus bar 1. `tail_limit`: last usable position after
 # line 8 (None = one beat after B8; "B8" = the next chorus starts right there).
+H3_NOM, H7_NOM = 41.862, 106.737
+REFINE_MS = 25.0                 # a cut may move this far (at 155 BPM) to reach the level minimum
 TAKES = {
     "c1": dict(orig_bar=25, bar1_s=51.1685, edit_bar=73, tail_limit=128.0,
-               cuts=dict(B0=-1.1, B1=19.117, B2=34.082, H3=41.849, B3=50.489, B4=66.052, B5=81.547, B6=98.245,
-                         H7=107.23, B7=114.368, B8=127.125),
+               cuts=dict(B0=-1.1, B1=19.117, B2=34.082, H3=H3_NOM, B3=50.489, B4=66.052, B5=81.547, B6=98.245,
+                         H7=H7_NOM, B7=114.368, B8=128.008),
                lead_lines=[], layers="take A: group of male voices, no solo lead"),
     "c2": dict(orig_bar=49, bar1_s=101.2554, edit_bar=105, tail_limit=None,
-               cuts=dict(B0=-0.241, B1=19.608, B2=34.06, H3=42.11, B3=50.306, B4=65.969, B5=81.747, B6=98.498,
-                         H7=106.303, B7=114.276, B8=127.892),
+               cuts=dict(B0=-0.241, B1=19.608, B2=34.06, H3=H3_NOM, B3=50.306, B4=65.969, B5=81.747, B6=98.498,
+                         H7=H7_NOM, B7=114.276, B8=127.892),
                lead_lines=[6, 7, 8], layers="take A again (same recording as c1) + solo lead ad-libs from line 6"),
     "c3": dict(orig_bar=65, bar1_s=134.6467, edit_bar=177, tail_limit="B8",
-               cuts=dict(B0=-1.224, B1=19.721, B2=34.172, H3=41.632, B3=50.341, B4=65.82, B5=81.744, B6=98.235,
-                         H7=107.259, B7=114.588, B8=127.438),
+               cuts=dict(B0=-1.224, B1=19.721, B2=34.172, H3=H3_NOM, B3=50.341, B4=65.82, B5=81.744, B6=98.235,
+                         H7=H7_NOM, B7=114.588, B8=127.438),
                lead_lines=[5, 6, 7], layers="take A + choir B + solo lead ad-libs on lines 5-7"),
     "c4": dict(orig_bar=73, bar1_s=151.3424, edit_bar=185, tail_limit="B8",
-               cuts=dict(B0=-0.509, B1=19.716, B2=33.799, H3=42.264, B3=50.045, B4=66.176, B5=81.44, B6=98.514,
-                         H7=106.717, B7=114.982, B8=127.939),
+               cuts=dict(B0=-0.509, B1=19.716, B2=33.799, H3=H3_NOM, B3=50.045, B4=66.176, B5=81.44, B6=98.514,
+                         H7=H7_NOM, B7=114.982, B8=127.939),
                lead_lines=[1, 2, 3, 4, 5, 6, 7, 8], layers="choir C + solo lead ad-libs over every line"),
     "c5": dict(orig_bar=81, bar1_s=168.0380, edit_bar=193, tail_limit="B8",
-               cuts=dict(B0=-0.445, B1=18.821, B2=33.994, H3=41.921, B3=50.416, B4=66.048, B5=81.619, B6=98.608,
-                         H7=107.118, B7=114.586, B8=127.42),
+               cuts=dict(B0=-0.445, B1=18.821, B2=33.994, H3=H3_NOM, B3=50.416, B4=66.048, B5=81.619, B6=98.608,
+                         H7=H7_NOM, B7=114.586, B8=127.42),
                lead_lines=[], layers="choir B alone on lines 1-4 (very wide), take A added from line 5"),
     "c6": dict(orig_bar=89, bar1_s=184.7337, edit_bar=201, tail_limit=None,
-               cuts=dict(B0=-0.58, B1=19.116, B2=34.119, H3=41.955, B3=50.533, B4=66.173, B5=81.959, B6=98.458,
-                         H7=106.991, B7=114.32, B8=128.158),
+               cuts=dict(B0=-0.58, B1=19.116, B2=34.119, H3=H3_NOM, B3=50.533, B4=66.173, B5=81.959, B6=98.458,
+                         H7=H7_NOM, B7=114.32, B8=128.158),
                lead_lines=[], layers="choir C + take A, no solo lead"),
 }
 # Other places where a take can be measured (not cut): chorus 2 without its last beat.
@@ -110,6 +119,13 @@ PHRASES = {
 }
 FADE_IN_MS = 5.0
 PEAK_CEILING = 10 ** (-0.3 / 20)
+MAX_TIMING_ERROR_MS = 10.0       # limit for the envelope lag of a file or a line against the original
+
+# Envelope reference: 300 Hz-5 kHz amplitude envelope of the unstretched vocal, smoothed over ENV_WIN_BEATS,
+# one value every ENV_STEP 16ths from P0, scaled so that the 95th percentile is 500.
+ENV_STEP = 0.25
+ENV_WIN_BEATS = 0.125
+ENV_POW = 0.5                    # envelopes are compared after this compression
 
 # REF_ONSETS_BEGIN (written by --make-ref from the unstretched stem; [position in 16ths, strength])
 REF_ONSETS = {
@@ -178,6 +194,155 @@ REF_ONSETS = {
     ],
 }
 # REF_ONSETS_END
+
+# REF_ENV_BEGIN (written by --make-ref; see ENV_STEP)
+REF_ENV = {
+    "c1": [
+        195, 234, 257, 218, 182, 193, 219, 289, 349, 340, 276, 269, 277, 265, 130, 51, 27, 19, 18, 23, 19, 25, 22, 24, 15, 11, 12, 11,
+        15, 20, 43, 55, 117, 180, 230, 290, 276, 260, 235, 191, 189, 163, 124, 94, 72, 59, 52, 44, 53, 211, 324, 367, 356, 342, 285, 323,
+        454, 468, 458, 459, 365, 289, 231, 176, 287, 371, 370, 259, 334, 304, 237, 171, 137, 93, 100, 91, 74, 72, 73, 68, 185, 321, 396, 415,
+        361, 340, 248, 403, 686, 689, 603, 533, 386, 330, 219, 153, 184, 278, 291, 262, 227, 172, 170, 154, 135, 85, 64, 60, 55, 58, 49, 84,
+        201, 397, 444, 262, 182, 138, 114, 161, 273, 402, 365, 302, 276, 211, 193, 181, 157, 211, 267, 239, 226, 276, 190, 128, 144, 250, 294, 287,
+        286, 254, 251, 267, 510, 657, 499, 370, 317, 269, 162, 160, 297, 415, 377, 365, 299, 223, 208, 190, 188, 267, 303, 315, 265, 210, 152, 109,
+        126, 168, 184, 142, 82, 66, 58, 111, 277, 435, 383, 180, 121, 88, 90, 244, 437, 532, 401, 214, 122, 102, 88, 148, 326, 466, 440, 427,
+        403, 281, 164, 129, 131, 173, 122, 76, 77, 71, 80, 116, 226, 271, 270, 267, 288, 273, 263, 445, 733, 689, 607, 399, 245, 182, 168, 311,
+        378, 348, 356, 321, 180, 108, 87, 77, 58, 53, 47, 50, 44, 46, 54, 50, 90, 169, 183, 130, 77, 35, 36, 154, 238, 260, 194, 150,
+        68, 35, 58, 266, 399, 438, 373, 351, 315, 248, 196, 197, 286, 233, 273, 276, 185, 145, 125, 212, 294, 309, 297, 322, 307, 313, 344, 459,
+        549, 492, 408, 315, 218, 131, 81, 81, 63, 49, 46, 44, 41, 39, 38, 33, 28, 94, 134, 108, 54, 33, 30, 30, 65, 149, 215, 181,
+        94, 46, 144, 283, 330, 330, 310, 165, 118, 90, 96, 336, 513, 480, 416, 333, 239, 156, 116, 108, 96, 122, 118, 73, 56, 51, 86, 353,
+        643, 571, 490, 281, 203, 219, 285, 329, 421, 439, 449, 360, 255, 159, 138, 333, 412, 430, 337, 324, 259, 221, 121, 111, 130, 132, 170, 94,
+        68, 65, 65, 135, 154, 176, 227, 221, 195, 98, 84, 182, 347, 502, 410, 393, 320, 310, 310, 394, 450, 478, 348, 221, 136, 115, 99, 230,
+        346, 455, 464, 365, 284, 186, 218, 474, 636, 547, 437, 341, 211, 160, 203, 455, 553, 449, 312, 204, 129, 106, 147, 438, 414, 313, 228, 203,
+        199, 208, 125, 90, 59, 49, 51, 54, 80, 90, 68, 60, 57, 102, 109, 89, 44, 19, 72, 449, 806, 787, 630, 423, 300, 220, 203, 460,
+        556, 521, 511, 446, 291, 234, 185, 148, 151, 152, 193, 171, 148, 116, 161, 485, 672, 660, 472, 395, 312, 245, 225, 336, 397, 460, 411, 392,
+        352, 238, 212, 379, 427, 467, 471, 418, 365, 268, 248, 170, 89, 35, 35, 40, 55, 61, 46, 47, 87, 194, 222, 162, 92, 57, 128, 278,
+        411, 436, 385, 299, 223, 158, 100, 167, 310, 332, 255, 210, 140, 68, 82, 208, 368, 363, 294, 127, 86, 82, 246, 616, 677, 482, 308, 199,
+        141, 145, 319, 569, 455, 368, 296, 205, 200, 126, 121, 117, 109, 357, 345, 217, 189, 208, 222, 158, 125, 366, 483, 382, 345, 293, 365, 256,
+        58, 100, 119, 216, 167, 123, 117, 146, 141, 206, 456, 510, 498, 334, 239, 281, 324, 326, 323, 304, 338, 304, 303, 252, 217, 225, 197, 107,
+        52, 64, 88, 93, 55,
+    ],
+    "c2": [
+        587, 542, 487, 435, 491, 588, 582, 524, 470, 488, 609, 540, 515, 471, 456, 473, 266, 107, 80, 76, 81, 66, 64, 60, 53, 37, 47, 60,
+        56, 45, 36, 29, 41, 132, 281, 372, 257, 270, 215, 179, 130, 95, 73, 61, 52, 47, 40, 40, 74, 184, 293, 296, 297, 293, 241, 264,
+        369, 497, 482, 405, 321, 264, 224, 162, 181, 332, 388, 271, 296, 341, 223, 151, 115, 90, 89, 67, 61, 63, 50, 53, 144, 260, 313, 345,
+        294, 244, 193, 290, 500, 534, 485, 416, 325, 289, 187, 131, 119, 229, 241, 249, 217, 139, 132, 117, 99, 67, 52, 60, 52, 43, 35, 65,
+        213, 344, 364, 209, 144, 105, 87, 68, 181, 320, 312, 286, 247, 169, 151, 136, 93, 108, 209, 216, 172, 179, 160, 114, 140, 220, 234, 246,
+        262, 221, 189, 199, 372, 482, 427, 360, 280, 227, 158, 115, 188, 282, 294, 308, 257, 171, 128, 152, 157, 222, 259, 275, 254, 180, 129, 83,
+        59, 101, 138, 116, 57, 53, 42, 128, 248, 371, 289, 201, 140, 83, 68, 198, 373, 459, 313, 171, 111, 94, 73, 108, 243, 371, 371, 343,
+        317, 230, 142, 106, 93, 84, 72, 59, 54, 47, 51, 96, 189, 210, 211, 218, 208, 217, 190, 353, 559, 538, 445, 314, 211, 149, 141, 236,
+        264, 305, 305, 262, 179, 113, 86, 68, 53, 39, 38, 41, 38, 36, 38, 32, 98, 171, 166, 124, 80, 45, 42, 154, 235, 240, 175, 112,
+        78, 49, 44, 123, 240, 370, 345, 275, 270, 214, 153, 175, 260, 312, 259, 241, 206, 143, 120, 204, 305, 284, 244, 285, 244, 216, 275, 376,
+        369, 375, 316, 267, 202, 170, 94, 114, 94, 84, 69, 58, 52, 36, 35, 34, 31, 68, 99, 95, 54, 29, 22, 29, 63, 143, 201, 147,
+        81, 65, 120, 215, 277, 290, 245, 140, 90, 72, 87, 243, 382, 368, 347, 272, 189, 125, 102, 89, 80, 103, 84, 60, 46, 39, 71, 270,
+        521, 451, 380, 208, 184, 172, 219, 267, 353, 362, 381, 346, 212, 139, 121, 261, 315, 360, 296, 235, 184, 170, 100, 70, 61, 38, 46, 42,
+        40, 32, 44, 123, 173, 194, 189, 182, 147, 73, 73, 129, 258, 371, 320, 298, 273, 251, 236, 336, 404, 321, 246, 168, 106, 84, 79, 196,
+        349, 377, 382, 314, 242, 135, 177, 388, 541, 451, 318, 276, 183, 156, 183, 357, 412, 293, 207, 157, 99, 77, 115, 309, 321, 243, 200, 153,
+        149, 156, 126, 211, 195, 155, 155, 211, 131, 72, 85, 229, 332, 430, 405, 371, 335, 197, 176, 513, 736, 746, 551, 420, 282, 220, 188, 387,
+        503, 575, 465, 452, 407, 457, 423, 374, 349, 426, 447, 432, 348, 379, 445, 549, 597, 596, 552, 457, 316, 251, 243, 317, 345, 389, 368, 329,
+        273, 181, 186, 314, 348, 398, 397, 322, 229, 179, 199, 123, 104, 283, 262, 136, 54, 58, 59, 103, 335, 484, 557, 514, 479, 432, 264, 332,
+        432, 448, 500, 556, 364, 302, 146, 170, 283, 411, 393, 321, 289, 314, 358, 389, 373, 377, 371, 310, 312, 325, 373, 641, 641, 495, 457, 398,
+        351, 372, 419, 500, 438, 418, 367, 343, 355, 359, 310, 237, 206, 210, 195, 163, 145, 128, 126, 128, 135, 137, 125, 111, 130, 154, 164, 146,
+        126, 136, 169, 187, 145, 129, 137, 179, 157, 149, 121, 130, 154, 182, 165, 118, 123, 136, 181, 165, 129, 141, 150, 168, 176, 157, 134, 167,
+        222, 182, 154, 143, 116,
+    ],
+    "c3": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        2, 4, 13, 25, 45, 108, 155, 206, 141, 167, 158, 166, 180, 118, 93, 61, 51, 39, 43, 42, 53, 115, 190, 223, 225, 246, 221, 208,
+        284, 303, 285, 243, 217, 182, 155, 143, 193, 217, 187, 206, 207, 217, 180, 140, 154, 139, 123, 116, 110, 122, 149, 149, 161, 148, 199, 218,
+        252, 267, 226, 265, 409, 391, 367, 313, 261, 218, 167, 158, 145, 202, 223, 200, 174, 161, 169, 151, 132, 107, 107, 104, 117, 88, 91, 109,
+        162, 214, 259, 159, 99, 98, 97, 117, 173, 286, 256, 227, 204, 161, 166, 163, 122, 124, 157, 170, 147, 163, 138, 140, 152, 165, 222, 235,
+        196, 192, 172, 205, 337, 384, 366, 262, 200, 190, 128, 138, 208, 264, 272, 224, 200, 178, 142, 139, 136, 182, 175, 188, 173, 152, 124, 116,
+        149, 144, 145, 117, 95, 79, 75, 110, 173, 240, 191, 130, 118, 71, 55, 176, 282, 292, 198, 112, 77, 66, 57, 133, 262, 319, 307, 276,
+        258, 168, 118, 112, 126, 153, 101, 65, 54, 59, 69, 85, 134, 115, 153, 143, 159, 161, 158, 250, 440, 432, 361, 248, 141, 103, 110, 204,
+        228, 251, 213, 177, 144, 100, 98, 91, 87, 77, 73, 69, 57, 50, 46, 73, 109, 120, 116, 95, 80, 66, 69, 145, 210, 213, 133, 96,
+        77, 57, 61, 174, 275, 332, 252, 238, 233, 194, 139, 143, 149, 151, 185, 175, 131, 106, 98, 145, 173, 183, 181, 145, 169, 146, 193, 319,
+        364, 321, 269, 200, 169, 133, 70, 115, 77, 60, 91, 75, 56, 49, 38, 67, 341, 502, 497, 410, 363, 198, 103, 89, 121, 321, 293, 237,
+        108, 104, 166, 237, 247, 301, 251, 133, 96, 82, 100, 234, 361, 485, 506, 403, 371, 497, 545, 417, 345, 358, 432, 438, 340, 367, 409, 465,
+        547, 417, 428, 372, 276, 251, 251, 228, 287, 283, 260, 217, 198, 169, 192, 256, 340, 294, 257, 208, 204, 202, 155, 197, 333, 336, 200, 144,
+        144, 124, 119, 137, 214, 321, 271, 253, 253, 273, 314, 308, 434, 447, 463, 419, 335, 263, 248, 260, 320, 453, 532, 436, 484, 536, 486, 475,
+        594, 539, 552, 547, 455, 462, 491, 526, 553, 519, 477, 500, 452, 424, 504, 574, 605, 561, 551, 546, 524, 521, 504, 554, 423, 363, 354, 397,
+        388, 393, 447, 460, 377, 351, 329, 362, 369, 373, 415, 399, 423, 426, 413, 411, 328, 340, 383, 389, 528, 486, 523, 451, 404, 425, 337, 467,
+        393, 446, 467, 432, 365, 326, 309, 283, 151, 141, 134, 116, 108, 111, 145, 282, 404, 414, 281, 220, 176, 147, 155, 195, 262, 266, 248, 259,
+        214, 122, 133, 229, 241, 305, 251, 204, 190, 164, 158, 124, 95, 67, 51, 43, 41, 41, 39, 49, 61, 124, 114, 62, 48, 75, 113, 171,
+        236, 266, 212, 184, 132, 81, 56, 107, 146, 174, 126, 118, 104, 86, 78, 122, 186, 190, 128, 86, 68, 59, 121, 398, 388, 311, 200, 117,
+        67, 85, 146, 299, 256, 171, 139, 107, 81, 56, 42, 92, 105, 125, 124, 146, 165, 177, 269, 450, 376, 367, 324, 125, 67, 56, 47, 72,
+        164, 263, 254, 268, 248, 139, 143, 294, 419, 553, 592, 569, 509, 500, 257, 228, 403, 306, 374, 403, 365, 360, 377, 367, 328, 351, 405, 425,
+        378, 328, 326, 355, 366,
+    ],
+    "c4": [
+        161, 191, 139, 130, 114, 95, 86, 135, 204, 209, 140, 94, 75, 65, 134, 438, 427, 342, 220, 129, 73, 93, 160, 330, 281, 188, 153, 118,
+        89, 61, 47, 101, 116, 138, 137, 161, 182, 194, 297, 496, 414, 404, 356, 138, 73, 62, 52, 79, 181, 289, 279, 295, 273, 153, 157, 324,
+        461, 609, 651, 627, 560, 550, 282, 251, 444, 337, 411, 443, 402, 396, 415, 404, 361, 387, 446, 468, 416, 361, 359, 391, 403, 391, 385, 383,
+        420, 446, 436, 437, 352, 384, 393, 352, 287, 252, 195, 181, 152, 139, 162, 173, 170, 175, 185, 218, 325, 260, 242, 244, 235, 235, 226, 260,
+        424, 377, 427, 408, 385, 364, 338, 192, 231, 283, 332, 332, 346, 370, 354, 229, 361, 473, 485, 430, 439, 436, 422, 396, 343, 337, 383, 377,
+        404, 363, 311, 377, 417, 441, 469, 409, 327, 371, 350, 361, 331, 350, 248, 308, 216, 183, 176, 170, 139, 108, 114, 123, 129, 133, 285, 441,
+        357, 286, 229, 178, 134, 104, 100, 118, 254, 407, 326, 242, 209, 191, 139, 179, 276, 382, 438, 385, 179, 99, 117, 157, 288, 283, 339, 316,
+        205, 144, 129, 133, 190, 276, 294, 332, 221, 67, 63, 159, 535, 605, 497, 464, 451, 233, 203, 277, 487, 622, 619, 588, 539, 504, 445, 437,
+        449, 455, 491, 461, 463, 388, 349, 420, 457, 482, 471, 395, 331, 332, 397, 466, 477, 222, 172, 127, 117, 128, 133, 133, 140, 139, 126, 103,
+        86, 75, 72, 159, 216, 227, 208, 200, 181, 136, 134, 131, 110, 167, 237, 187, 118, 102, 122, 143, 243, 545, 484, 355, 375, 353, 196, 142,
+        187, 366, 422, 377, 348, 360, 351, 363, 333, 331, 339, 383, 414, 378, 362, 488, 469, 350, 296, 276, 149, 84, 72, 89, 192, 256, 229, 195,
+        129, 87, 146, 269, 265, 332, 359, 278, 221, 145, 138, 172, 231, 382, 498, 482, 393, 306, 340, 379, 326, 325, 368, 384, 357, 310, 328, 406,
+        454, 416, 380, 384, 375, 401, 357, 339, 334, 223, 224, 185, 186, 183, 185, 204, 216, 174, 179, 173, 185, 182, 194, 202, 213, 193, 250, 240,
+        227, 211, 164, 198, 259, 279, 432, 435, 384, 365, 234, 232, 256, 287, 257, 279, 254, 207, 197, 275, 325, 303, 356, 531, 420, 332, 294, 266,
+        284, 342, 415, 380, 340, 310, 338, 443, 481, 415, 392, 353, 357, 371, 368, 324, 367, 319, 281, 201, 137, 125, 130, 205, 220, 179, 159, 132,
+        107, 104, 125, 238, 338, 413, 263, 184, 169, 107, 91, 71, 148, 244, 259, 235, 110, 44, 92, 290, 546, 656, 571, 536, 509, 363, 284, 276,
+        396, 471, 545, 426, 402, 359, 322, 244, 148, 120, 194, 234, 238, 311, 246, 360, 410, 540, 454, 578, 455, 276, 148, 265, 375, 379, 392, 270,
+        356, 353, 302, 259, 242, 397, 431, 561, 420, 425, 528, 599, 512, 382, 331, 299, 295, 291, 306, 429, 464, 504, 502, 491, 410, 405, 422, 479,
+        478, 488, 484, 468, 422, 421, 422, 456, 442, 369, 398, 455, 494, 451, 435, 473, 427, 378, 381, 392, 393, 389, 438, 554, 523, 399, 361, 356,
+        349, 348, 448, 427, 333, 272, 232, 203, 181, 228, 198, 237, 244, 268, 320, 286, 230, 240, 278, 331, 308, 297, 349, 363, 378, 390, 393, 334,
+        160, 265, 325, 298, 401, 415, 373, 289, 329, 380, 441, 441, 344, 385, 426, 322, 362, 325, 238, 288, 276, 320, 276, 240, 285, 252, 321, 331,
+        257, 241, 354, 406, 278,
+    ],
+    "c5": [
+        502, 420, 453, 518, 562, 513, 494, 538, 486, 430, 434, 446, 446, 443, 498, 630, 595, 454, 410, 405, 397, 396, 510, 486, 379, 309, 264, 231,
+        206, 259, 225, 270, 278, 305, 364, 325, 262, 273, 316, 376, 350, 337, 396, 413, 430, 444, 447, 380, 182, 301, 370, 339, 456, 471, 424, 329,
+        374, 432, 502, 501, 391, 437, 485, 366, 412, 369, 271, 327, 314, 364, 314, 273, 324, 287, 364, 376, 293, 274, 402, 462, 316, 368, 382, 443,
+        491, 545, 493, 472, 565, 615, 715, 588, 519, 502, 450, 364, 280, 335, 346, 379, 327, 384, 394, 388, 375, 338, 361, 306, 312, 297, 278, 345,
+        401, 404, 351, 277, 277, 319, 328, 268, 345, 370, 366, 336, 356, 314, 321, 322, 306, 309, 290, 283, 274, 267, 316, 272, 267, 298, 369, 321,
+        307, 307, 220, 331, 472, 499, 479, 379, 257, 264, 234, 234, 312, 379, 387, 355, 320, 277, 232, 248, 251, 302, 283, 277, 265, 234, 206, 184,
+        176, 193, 243, 211, 180, 135, 112, 146, 208, 331, 273, 171, 111, 113, 106, 188, 355, 420, 303, 193, 144, 116, 107, 173, 288, 358, 386, 333,
+        254, 190, 153, 155, 159, 171, 130, 87, 65, 64, 64, 95, 172, 180, 234, 226, 219, 195, 247, 380, 541, 457, 388, 262, 209, 171, 174, 263,
+        323, 287, 257, 215, 161, 159, 162, 139, 123, 121, 104, 108, 93, 72, 60, 79, 107, 105, 110, 95, 100, 108, 123, 234, 271, 257, 210, 170,
+        136, 102, 99, 240, 421, 392, 312, 303, 257, 206, 189, 199, 222, 223, 222, 201, 167, 149, 165, 223, 360, 402, 349, 376, 392, 296, 251, 329,
+        376, 343, 270, 197, 101, 86, 93, 105, 126, 125, 104, 106, 95, 55, 65, 58, 41, 47, 55, 45, 33, 28, 28, 32, 115, 230, 228, 169,
+        120, 122, 192, 297, 329, 395, 285, 220, 203, 162, 199, 323, 420, 356, 309, 315, 262, 226, 216, 203, 165, 149, 173, 287, 206, 195, 242, 375,
+        598, 467, 335, 330, 294, 314, 338, 353, 441, 436, 438, 390, 315, 265, 296, 369, 457, 411, 361, 293, 284, 288, 259, 262, 271, 264, 232, 258,
+        228, 193, 188, 226, 254, 224, 251, 240, 238, 210, 207, 262, 348, 446, 438, 391, 353, 320, 320, 388, 438, 347, 303, 251, 190, 173, 166, 262,
+        412, 387, 404, 379, 272, 199, 234, 434, 533, 549, 429, 337, 270, 244, 267, 452, 499, 407, 351, 295, 225, 200, 204, 331, 332, 318, 230, 214,
+        261, 248, 189, 192, 201, 206, 182, 167, 170, 163, 122, 98, 77, 92, 123, 99, 93, 64, 96, 377, 652, 594, 568, 335, 287, 233, 244, 417,
+        534, 515, 470, 340, 288, 239, 161, 138, 159, 192, 167, 161, 129, 115, 186, 425, 565, 570, 440, 340, 281, 239, 254, 375, 423, 453, 411, 432,
+        330, 214, 197, 315, 398, 474, 426, 371, 282, 230, 214, 187, 134, 108, 101, 88, 75, 72, 69, 81, 99, 251, 235, 144, 114, 119, 167, 306,
+        370, 403, 339, 275, 163, 113, 111, 174, 192, 228, 192, 152, 122, 132, 127, 213, 356, 255, 199, 139, 90, 88, 339, 680, 512, 444, 258, 159,
+        130, 182, 290, 437, 480, 329, 209, 131, 91, 80, 77, 121, 156, 137, 141, 229, 266, 278, 196, 142, 125, 80, 57, 66, 49, 35, 36, 88,
+        150, 177, 211, 242, 214, 202, 240, 376, 454, 420, 400, 356, 265, 250, 245, 255, 287, 187, 213, 207, 191, 184, 159, 158, 133, 123, 140, 165,
+        121, 128, 111, 137, 213,
+    ],
+    "c6": [
+        215, 254, 214, 170, 137, 147, 142, 239, 398, 285, 222, 155, 101, 98, 380, 760, 572, 495, 288, 177, 145, 204, 324, 488, 536, 367, 234, 146,
+        102, 89, 86, 136, 174, 153, 158, 256, 298, 311, 219, 158, 140, 89, 64, 73, 55, 39, 40, 98, 167, 198, 236, 270, 239, 225, 268, 420,
+        507, 469, 446, 398, 296, 279, 274, 285, 321, 209, 238, 231, 213, 205, 178, 177, 149, 138, 156, 184, 135, 143, 124, 153, 238, 218, 252, 271,
+        287, 281, 259, 392, 571, 585, 614, 491, 410, 364, 244, 242, 224, 239, 254, 272, 270, 264, 276, 278, 253, 193, 204, 187, 174, 178, 153, 230,
+        372, 480, 432, 260, 179, 173, 201, 206, 253, 288, 308, 282, 287, 270, 246, 235, 175, 166, 205, 191, 206, 221, 223, 188, 187, 282, 287, 281,
+        252, 234, 246, 325, 473, 596, 567, 389, 330, 301, 224, 238, 297, 338, 370, 359, 338, 272, 251, 231, 195, 211, 228, 242, 227, 194, 180, 190,
+        165, 227, 241, 204, 159, 147, 126, 146, 281, 397, 340, 254, 143, 114, 104, 231, 411, 447, 363, 219, 157, 127, 120, 164, 285, 396, 405, 372,
+        320, 212, 155, 134, 130, 143, 95, 60, 50, 55, 56, 72, 92, 150, 203, 201, 226, 271, 334, 370, 535, 483, 426, 307, 203, 160, 151, 241,
+        354, 311, 295, 254, 189, 153, 149, 137, 118, 107, 96, 94, 75, 62, 57, 58, 68, 114, 153, 148, 137, 116, 114, 185, 244, 260, 176, 126,
+        99, 85, 85, 240, 380, 430, 389, 347, 317, 246, 236, 216, 265, 272, 225, 228, 192, 172, 188, 188, 259, 278, 224, 215, 320, 294, 237, 414,
+        419, 373, 349, 290, 220, 169, 115, 208, 229, 131, 89, 128, 138, 106, 62, 52, 35, 35, 40, 40, 43, 36, 34, 30, 25, 107, 209, 187,
+        115, 118, 188, 257, 302, 301, 271, 194, 145, 171, 162, 395, 453, 373, 323, 275, 214, 219, 198, 213, 221, 173, 203, 203, 210, 221, 175, 353,
+        524, 484, 334, 248, 256, 303, 308, 368, 437, 411, 399, 347, 315, 304, 304, 318, 445, 406, 334, 307, 300, 285, 279, 294, 221, 244, 262, 259,
+        251, 261, 245, 264, 256, 288, 348, 307, 323, 278, 268, 283, 364, 431, 373, 406, 363, 327, 327, 407, 407, 356, 268, 226, 192, 160, 167, 234,
+        360, 397, 391, 327, 287, 185, 208, 516, 612, 535, 459, 338, 246, 197, 207, 461, 565, 422, 300, 237, 188, 174, 179, 304, 323, 312, 274, 221,
+        217, 230, 205, 141, 132, 144, 124, 121, 112, 112, 95, 60, 35, 23, 28, 48, 63, 48, 130, 407, 686, 644, 529, 364, 256, 196, 222, 449,
+        566, 525, 515, 390, 293, 242, 169, 136, 158, 148, 144, 100, 85, 104, 175, 444, 604, 581, 458, 345, 245, 221, 221, 359, 341, 399, 364, 337,
+        272, 173, 169, 298, 507, 610, 470, 394, 283, 233, 208, 173, 140, 99, 92, 87, 75, 73, 68, 97, 153, 213, 248, 175, 112, 118, 164, 303,
+        408, 427, 368, 267, 186, 135, 118, 194, 264, 204, 198, 202, 170, 126, 123, 238, 308, 280, 217, 122, 113, 115, 424, 819, 703, 539, 304, 258,
+        211, 269, 373, 570, 547, 374, 223, 154, 142, 121, 106, 92, 88, 81, 71, 71, 73, 76, 63, 60, 55, 50, 47, 50, 44, 42, 38, 35,
+        32, 31, 30, 28, 25, 24, 24, 22, 22, 20, 18, 15, 14, 14, 12, 11, 11, 10, 9, 7, 7, 7, 6, 6, 5, 6, 5, 5,
+        4, 4, 4, 4, 3,
+    ],
+}
+# REF_ENV_END
 
 
 # ------------------------------------------------------------------ signal helpers
@@ -254,14 +419,55 @@ def rms_db(x):
     return float(pdb((x ** 2).mean())) if x.size else -200.0
 
 
-def stats_ms(res_16ths, s16):
-    r = np.asarray(res_16ths, float) * s16 * 1000.0
+def stats(r_ms):
+    r = np.asarray(r_ms, float)
     if len(r) == 0:
         return dict(n=0)
     return dict(n=int(len(r)), median_ms=round(float(np.median(r)), 2),
                 mad_ms=round(float(np.median(np.abs(r - np.median(r)))), 2),
                 p90_abs_ms=round(float(np.percentile(np.abs(r), 90)), 2),
                 max_abs_ms=round(float(np.abs(r).max()), 2))
+
+
+def stats_ms(res_16ths, s16):
+    return stats(np.asarray(res_16ths, float) * s16 * 1000.0)
+
+
+def env_ref(tid):
+    """Spline through the compressed reference envelope of a take, as a function of the position in 16ths."""
+    v = np.asarray(REF_ENV[tid], np.float64) ** ENV_POW
+    return CubicSpline(P0 + ENV_STEP * np.arange(len(v)), v)
+
+
+def env_lag(cs, p, amp, lo, hi, s16, span=0.5, step=0.02):
+    """Lag in ms (+ = late) of the envelope `amp`, whose samples sit at the rising positions `p` (16ths),
+    against the reference spline `cs` between the positions lo and hi, and the correlation at that lag.
+    (None, corr) when the span is too short or the best lag lies at the edge of the search."""
+    i0, i1 = np.searchsorted(p, [lo, hi])
+    if i1 - i0 < 2000:
+        return None, 0.0
+    idx = np.arange(i0, i1, 24)
+    v = np.asarray(amp[idx], np.float64) ** ENV_POW
+    v = v - v.mean()
+    lags = np.arange(-span, span + step / 2, step)
+    c = np.empty(len(lags))
+    for k, lag in enumerate(lags):
+        r = cs(np.clip(p[idx] - lag, P0, P1))
+        r = r - r.mean()
+        c[k] = (v * r).sum() / np.sqrt((v * v).sum() * (r * r).sum() + 1e-30)
+    j = int(np.argmax(c))
+    if j == 0 or j == len(c) - 1:
+        return None, float(c[j])
+    den = c[j - 1] - 2 * c[j] + c[j + 1]
+    frac = 0.5 * (c[j - 1] - c[j + 1]) / den if den != 0 else 0.0
+    return float((lags[j] + frac * step) * s16 * 1000.0), float(c[j])
+
+
+def line_spans(tid, p_max=None):
+    """(line, first position, last position) of the eight lines of a take, from its cut points."""
+    cuts = TAKES[tid]["cuts"]
+    return [(n, cuts[f"B{n - 1}"], cuts[f"B{n}"] if p_max is None else min(cuts[f"B{n}"], p_max))
+            for n in range(1, 9)]
 
 
 def read_win(path, a, b):
@@ -284,26 +490,35 @@ def src_time(edit_bar, p, off_s=0.0):
 
 # ------------------------------------------------------------------ step 0: reference onsets (developer)
 def make_ref(stem_path):
-    """Measure the syllable onsets of the six takes on the UNSTRETCHED vocal stem and print REF_ONSETS."""
+    """Measure the six takes on the UNSTRETCHED vocal stem and print the REF_ONSETS and REF_ENV blocks."""
     s16 = 60.0 / ORIG_BPM / 4
-    out = {}
+    ons, env = {}, {}
     for tid, T in TAKES.items():
-        a = int(round((T["bar1_s"] + P0 * s16) * SR))
-        b = int(round((T["bar1_s"] + P1 * s16) * SR))
+        a = int(round((T["bar1_s"] + (P0 - 2) * s16) * SR))
+        b = int(round((T["bar1_s"] + (P1 + 2) * s16) * SR))
         x = read_win(stem_path, a, b)
+        p = ((np.arange(len(x)) + a) / SR - T["bar1_s"]) / s16
         amp = band_amp(x, ORIG_BPM)
-        pos = (np.arange(len(amp)) + a) / SR
-        p = (pos - T["bar1_s"]) / s16
         ref = float(np.percentile(amp[(p >= 0) & (p <= 128)], 95))
         idx, st = find_onsets(amp, ORIG_BPM, ref)
-        out[tid] = [[round(float(p[i]), 3), round(float(s), 2)] for i, s in zip(idx, st) if -3.0 <= p[i] <= 132.0]
-    lines = ["REF_ONSETS = {"]
-    for tid, v in out.items():
+        ons[tid] = [[round(float(p[i]), 3), round(float(s), 2)] for i, s in zip(idx, st) if -3.0 <= p[i] <= 132.0]
+        smooth = band_amp(x, ORIG_BPM, win_beats=ENV_WIN_BEATS)
+        v = np.interp(np.arange(P0, P1 + ENV_STEP / 2, ENV_STEP), p, smooth)
+        env[tid] = [int(round(q)) for q in v / np.percentile(v, 95) * 500.0]
+    lines = ["# REF_ONSETS_BEGIN (written by --make-ref from the unstretched stem; [position in 16ths, strength])",
+             "REF_ONSETS = {"]
+    for tid, v in ons.items():
         lines.append(f'    "{tid}": [')
         for k in range(0, len(v), 8):
             lines.append("        " + ", ".join(f"[{p}, {s}]" for p, s in v[k:k + 8]) + ",")
         lines.append("    ],")
-    lines.append("}")
+    lines += ["}", "# REF_ONSETS_END", "", "# REF_ENV_BEGIN (written by --make-ref; see ENV_STEP)", "REF_ENV = {"]
+    for tid, v in env.items():
+        lines.append(f'    "{tid}": [')
+        for k in range(0, len(v), 28):
+            lines.append("        " + ", ".join(str(q) for q in v[k:k + 28]) + ",")
+        lines.append("    ],")
+    lines += ["}", "# REF_ENV_END"]
     print("\n".join(lines))
 
 
@@ -320,31 +535,87 @@ def take_onsets_src(path, edit_bar, p_max=132.0):
     return p[idx], st
 
 
+def take_env_src(path, edit_bar):
+    """Smoothed envelope of the stem around a take and the position (16ths from chorus bar 1) of every sample."""
+    a = int(round(src_time(edit_bar, P0 - 2) * SR))
+    b = int(round(src_time(edit_bar, P1 + 2) * SR))
+    amp = band_amp(read_win(path, a, b), SRC_BPM, win_beats=ENV_WIN_BEATS)
+    p = ((np.arange(len(amp)) + a) / SR - src_time(edit_bar, 0.0)) / S16_SRC
+    return p, amp
+
+
+def slope_fit(xs, ys):
+    """Least-squares slope of ys against xs and its standard error."""
+    xs, ys = np.asarray(xs, float), np.asarray(ys, float)
+    if len(xs) < 3 or np.ptp(xs) == 0:
+        return 0.0, float("inf")
+    A = np.c_[np.ones_like(xs), xs - xs.mean()]
+    c = np.linalg.lstsq(A, ys, rcond=None)[0]
+    e = ys - A @ c
+    se = float(np.sqrt((e ** 2).sum() / max(len(xs) - 2, 1) / ((xs - xs.mean()) ** 2).sum()))
+    return float(c[1]), se
+
+
 def measure_mapping(src_dir):
-    """Residuals between the predicted and the measured onset positions in VOX REF, and the constant offset."""
+    """Where the takes really sit in VOX REF against the predicted place (edit bar lines at 145 BPM):
+    envelope lag per take and per line, syllable onsets, the constant offset and the tempo of the stem."""
     ref_file = src_dir / "VOX REF.flac"
-    rows, pooled = {}, []
-    places = [(tid, T["edit_bar"], 132.0) for tid, T in TAKES.items()] + EXTRA_COPIES
-    dets = {}
+    places = [(tid, T["edit_bar"], 123.5 if tid == "c1" else 132.0) for tid, T in TAKES.items()] + EXTRA_COPIES
+    env_rows, on_rows, pooled_env, pooled_on, dets = {}, {}, [], [], {}
+    region, within = [], []
     for tid, bar, p_max in places:
-        ref_p = np.array([p for p, s in REF_ONSETS[tid] if p <= p_max and (tid != "c1" or p <= 123.5)])
+        key, cuts, main = f"{tid}@{bar}", TAKES[tid]["cuts"], (tid, bar) not in [(t, b) for t, b, _ in EXTRA_COPIES]
+        # envelope
+        cs = env_ref(tid)
+        p, amp = take_env_src(ref_file, bar)
+        whole, corr = env_lag(cs, p, amp, cuts["B0"], min(cuts["B8"], p_max), S16_SRC, span=1.0)
+        lines = {}
+        for n, lo, hi in line_spans(tid, p_max):
+            lag, c = env_lag(cs, p, amp, lo, hi, S16_SRC, span=1.0)
+            if lag is not None and c >= 0.8:
+                lines[n] = (lag, (lo + hi) / 32.0)
+        env_rows[key] = dict(whole_ms=None if whole is None else round(whole, 2), corr=round(corr, 3),
+                             lines_ms={str(n): round(v[0], 2) for n, v in lines.items()})
+        if main:
+            pooled_env.extend(v[0] for v in lines.values())
+            if len(lines) >= 4:
+                within.append(slope_fit([v[1] for v in lines.values()], [v[0] for v in lines.values()])[0])
+            if tid in ("c3", "c4", "c5", "c6"):
+                region.extend((bar - 1 + v[1], v[0]) for v in lines.values())
+        # onsets
+        ref_p = np.array([q for q, s in REF_ONSETS[tid] if q <= p_max])
         det_p, _ = take_onsets_src(ref_file, bar, p_max)
-        dets[(tid, bar)] = (ref_p, det_p)
+        dets[key] = (ref_p, det_p)
         off = best_offset(ref_p, det_p)
         res, _ = match(ref_p, det_p, 0.0, tol=abs(off) + 0.30)
         res = res[np.abs(res - off) <= 0.30]
-        rows[f"{tid}@{bar}"] = dict(offset_ms=round(off * S16_SRC * 1000, 2), n_ref=int(len(ref_p)),
-                                    **stats_ms(res - off, S16_SRC))
-        if (tid, bar) != ("c2", 97):
-            pooled.extend(res.tolist())
-    off = float(np.median(pooled))
-    for (tid, bar), (ref_p, det_p) in dets.items():
-        res, _ = match(ref_p, det_p, off, tol=0.30)
-        rows[f"{tid}@{bar}"]["after_correction"] = stats_ms(res, S16_SRC)
-    res_all = np.array(pooled) - off
-    res_all = res_all[np.abs(res_all) <= 0.30]
-    return off * S16_SRC, dict(constant_offset_ms=round(off * S16_SRC * 1000, 2),
-                               all_takes_after_correction=stats_ms(res_all, S16_SRC), per_take=rows)
+        on_rows[key] = dict(offset_ms=round(off * S16_SRC * 1000, 2), n_ref=int(len(ref_p)),
+                            **stats_ms(res - off, S16_SRC))
+        if main:
+            pooled_on.extend(res.tolist())
+    if len(pooled_env) < 24 or len(pooled_on) < 100:
+        raise SystemExit("the takes were not found in VOX REF.flac (%d lines, %d onsets matched): nothing written"
+                         % (len(pooled_env), len(pooled_on)))
+    off_ms = float(np.median(pooled_env))
+    on_off = float(np.median(pooled_on))
+    for key, (ref_p, det_p) in dets.items():
+        res, _ = match(ref_p, det_p, off_ms / 1000 / S16_SRC, tol=0.30)
+        on_rows[key]["after_correction"] = stats_ms(res, S16_SRC)
+    res_on = np.array(pooled_on) - off_ms / 1000 / S16_SRC
+    slope, se = slope_fit([r[0] for r in region], [r[1] for r in region])
+    bar_s = 4 * SPB_SRC
+    return off_ms / 1000.0, dict(
+        constant_offset_ms=round(off_ms, 2),
+        meaning="measured place of the vocal in VOX REF.flac minus the place predicted from the edit bar lines at "
+                "145 BPM (negative = the vocal is early); removed before cutting",
+        envelope=dict(lines=int(len(pooled_env)), all_lines_after_correction=stats(np.array(pooled_env) - off_ms),
+                      per_take=env_rows),
+        onsets=dict(constant_offset_ms=round(on_off * S16_SRC * 1000, 2),
+                    all_takes_after_correction=stats_ms(res_on[np.abs(res_on) <= 0.30], S16_SRC), per_take=on_rows),
+        tempo=dict(method="slope of the line lags along c3..c6, which lie in one region of 32 bars",
+                   lines=int(len(region)), slope_ms_per_bar=round(slope, 3), slope_se_ms_per_bar=round(se, 3),
+                   stem_bpm=round(240.0 / (bar_s + slope / 1000.0), 3),
+                   mean_slope_inside_a_take_ms_per_bar=round(float(np.mean(within)), 3) if within else None))
 
 
 # ------------------------------------------------------------------ step 2: the takes at 145 BPM
@@ -432,13 +703,16 @@ def stretch_delay(x_in, y_out):
 class Take:
     """One take stretched to 155 BPM, with the mapping position (16ths) <-> sample."""
 
-    def __init__(self, tid, src_dir, off_s, key_shift):
+    def __init__(self, tid, src_dir, off_s, key_shift, highpass=0.0):
         self.tid, self.T = tid, TAKES[tid]
         x, a, self.repair = load_take(src_dir, tid, off_s)
         self.in_pos0 = src_time(self.T["edit_bar"], 0.0, off_s) * SR - a     # input sample of chorus bar 1
         y, self.pb_version = stretch(x, key_shift)
         self.len_error = len(y) - len(x) / RATIO
         self.delay = stretch_delay(x, y)
+        if highpass > 0:
+            sos = signal.butter(2, highpass, btype="highpass", fs=SR, output="sos")
+            y = signal.sosfiltfilt(sos, y, axis=0)       # zero phase, 24 dB per octave in all
         self.y = y
         # onset positions before and after the stretch
         amp_in, amp_out = band_amp(x, SRC_BPM), band_amp(y, DST_BPM)
@@ -459,7 +733,7 @@ class Take:
     def p_of(self, n):
         return ((np.asarray(n, float) - self.delay) * RATIO - self.in_pos0) / (S16_SRC * SR)
 
-    def refine(self, p, win_ms=25.0):
+    def refine(self, p, win_ms=REFINE_MS):
         """Level minimum near p, moved to the nearest zero crossing of L+R within 1 ms. Returns a sample."""
         if self.level is None:
             self.level = level_db(self.y, 10.0)
@@ -589,35 +863,49 @@ def take_quality(tk, cuts, gain):
 
 # ------------------------------------------------------------------ step 5: check the written files
 def check_file(path, meta, tk, gain):
-    """Onsets of a written file on the 155 BPM grid against REF_ONSETS; first onset; clipping; silence."""
+    """A written file on the 155 BPM grid against the references of its take: envelope lag (the timing error),
+    onsets, first onset, clipping, silence."""
     y, sr = sf.read(str(path), dtype="float64", always_2d=True)
     info = sf.info(str(path))
     bar_p = (meta["nominal_chorus_bar"] - 1) * 16.0
     p = bar_p + meta["offset_beats"] * 4.0 + np.arange(len(y)) / (SR * S16_DST)
+    lo, hi = bar_p + meta["audio_start_beats"] * 4.0, bar_p + meta["audio_end_beats"] * 4.0
+    # envelope lag, away from the two fades
+    cs = env_ref(tk.tid)
+    smooth = band_amp(y, DST_BPM, win_beats=ENV_WIN_BEATS)
+    lag, corr = env_lag(cs, p, smooth, lo + 0.5, hi - 0.5, S16_DST)
+    # onsets; the cut itself makes an onset when it falls in sounding audio: leave 0.5 16th at the head, 1 at the end
     amp = band_amp(y, DST_BPM)
     idx, st = find_onsets(amp, DST_BPM, tk.ref_level * gain)
     det = p[idx]
-    lo, hi = bar_p + meta["audio_start_beats"] * 4.0, bar_p + meta["audio_end_beats"] * 4.0
-    # the cut itself makes an onset when it falls in sounding audio: leave 0.5 16th at the head, 1 at the end
     ref = [(q, s) for q, s in REF_ONSETS[tk.tid] if lo + 0.5 <= q <= hi - 1.0]
     ref_p = np.array([q for q, s in ref])
     res, used = match(ref_p, det, 0.0, tol=0.30)
     out = dict(sample_rate=int(sr), subtype=info.subtype, frames=int(info.frames),
                clipped_samples=int((np.abs(y) >= 0.9999).sum()), silent=bool(rms_db(y) < -45.0),
+               envelope_lag_ms=None if lag is None else round(lag, 2), envelope_corr=round(corr, 3),
                onsets_ref=int(len(ref_p)), onsets=stats_ms(res, S16_DST))
+    worst = abs(lag) if lag is not None else float("inf")
     if len(idx):
         out["first_onset_beats"] = round(float(det[0] - bar_p) / 4.0, 4)
         out["first_onset_16ths_from_chorus_bar1"] = round(float(det[0]), 3)
         out["first_onset_strength"] = round(float(st[0]), 2)
-    if meta["file"].endswith("_full.wav") and len(res):
+    if meta["file"].endswith("_full.wav"):
         per_line = {}
-        for n in range(1, 9):
-            a, b = tk.T["cuts"][f"B{n - 1}"], tk.T["cuts"][f"B{n}"]
+        for n, a, b in line_spans(tk.tid):
+            a, b = max(a, lo + 0.5), min(b, hi - 0.5)
+            l_lag, l_corr = env_lag(cs, p, smooth, a, b, S16_DST)
+            row = dict(envelope_lag_ms=None if l_lag is None else round(l_lag, 2), envelope_corr=round(l_corr, 3))
             r = np.array([e for e, (i, j) in zip(res, used) if a <= ref_p[i] < b])
             if len(r):
-                per_line[str(n)] = dict(n=int(len(r)), median_ms=round(float(np.median(r)) * S16_DST * 1000, 2),
-                                        max_abs_ms=round(float(np.abs(r).max()) * S16_DST * 1000, 2))
-        out["onsets_per_line"] = per_line
+                row.update(onsets=int(len(r)), onset_median_ms=round(float(np.median(r)) * S16_DST * 1000, 2),
+                           onset_max_abs_ms=round(float(np.abs(r).max()) * S16_DST * 1000, 2))
+            per_line[str(n)] = row
+            worst = max(worst, abs(l_lag) if l_lag is not None else float("inf"))
+        out["lines"] = per_line
+    out["worst_envelope_lag_ms"] = None if not np.isfinite(worst) else round(worst, 2)
+    out["ok"] = bool(worst < MAX_TIMING_ERROR_MS and out["clipped_samples"] == 0 and not out["silent"]
+                     and out["subtype"] == "PCM_24" and out["sample_rate"] == SR)
     return out
 
 
@@ -658,12 +946,15 @@ def main():
     ap.add_argument("--key-shift", type=float, default=0.0, help="semitones, default 0")
     ap.add_argument("--out", default=None, help=f"output folder (default {DEF_OUT})")
     ap.add_argument("--src", default=str(DEF_SRC), help="folder of VOX REF.flac and VOX COUP.flac")
+    ap.add_argument("--highpass", type=float, default=0.0, metavar="HZ",
+                    help="zero-phase high-pass of the files (0 = off, the default: filter in Live instead)")
     ap.add_argument("--dry-run", action="store_true", help="measure and report, write nothing")
-    ap.add_argument("--make-ref", metavar="STEM.wav", help="developer: print REF_ONSETS from the unstretched stem")
+    ap.add_argument("--make-ref", metavar="STEM.wav", help="developer: print REF_ONSETS and REF_ENV from the "
+                                                           "unstretched stem")
     a = ap.parse_args()
     if a.make_ref:
         make_ref(Path(a.make_ref))
-        return
+        return 0
     key_shift = a.key_shift_pos if a.key_shift_pos is not None else a.key_shift
     out_dir = Path(a.out_pos or a.out or DEF_OUT).expanduser()
     src_dir = Path(a.src).expanduser()
@@ -672,22 +963,35 @@ def main():
 
     # 1. mapping
     off_s, mapping = measure_mapping(src_dir)
-    print("1. mapping: constant offset %.2f ms; after correction %s" % (off_s * 1000,
-                                                                        mapping["all_takes_after_correction"]))
-    for k, v in mapping["per_take"].items():
-        print("   %-7s offset %7.2f ms  n %2d/%2d  mad %.2f  p90 %.2f  max %.2f" % (
-            k, v["offset_ms"], v.get("n", 0), v["n_ref"], v.get("mad_ms", 0), v.get("p90_abs_ms", 0),
-            v.get("max_abs_ms", 0)))
-    if abs(off_s) > 0.08 or mapping["all_takes_after_correction"].get("n", 0) < 100:
+    env, ons, tempo = mapping["envelope"], mapping["onsets"], mapping["tempo"]
+    print("1. mapping: the vocal sits %+.2f ms from the predicted place (envelope lag, %d lines; onsets say %+.2f ms)"
+          % (off_s * 1000, env["lines"], ons["constant_offset_ms"]))
+    print("   after correction: lines %s" % env["all_lines_after_correction"])
+    print("                     onsets %s" % ons["all_takes_after_correction"])
+    for k, v in env["per_take"].items():
+        o = ons["per_take"][k]
+        print("   %-7s envelope %+7.2f ms (corr %.3f), lines %s | onsets %+7.2f ms n %2d/%2d mad %.2f" % (
+            k, v["whole_ms"] if v["whole_ms"] is not None else float("nan"), v["corr"],
+            " ".join("%+.1f" % x for x in v["lines_ms"].values()), o["offset_ms"], o.get("n", 0), o["n_ref"],
+            o.get("mad_ms", 0)))
+    print("   tempo of the stem: %.3f BPM (slope %+.3f +- %.3f ms per bar over c3..c6; inside a take %+.3f)" % (
+        tempo["stem_bpm"], tempo["slope_ms_per_bar"], tempo["slope_se_ms_per_bar"],
+        tempo["mean_slope_inside_a_take_ms_per_bar"] or 0.0))
+    if abs(off_s) > 0.08:
         raise SystemExit("the takes are not where expected in VOX REF.flac: nothing written")
+    if abs(off_s * 1000 - ons["constant_offset_ms"]) > 5.0:
+        raise SystemExit("envelope and onsets disagree on the offset of the stem: nothing written")
+    if abs(tempo["slope_ms_per_bar"]) > 0.3:
+        raise SystemExit("the stem is not at %.1f BPM: nothing written" % SRC_BPM)
 
     # 2-3. takes at 155 BPM
     takes = {}
     for tid in TAKES:
-        takes[tid] = tk = Take(tid, src_dir, off_s, key_shift)
+        takes[tid] = tk = Take(tid, src_dir, off_s, key_shift, a.highpass)
         tk.level = level_db(tk.y, 10.0)
-        print("3. %s stretched: length error %+.1f samples, delay %+.2f samples, onsets after compensation %s%s" % (
-            tid, tk.len_error, tk.delay, tk.onset_shift, ("  repair %s" % tk.repair) if tk.repair else ""))
+        print("3. %s stretched: length error %+.1f samples, delay %+.2f samples (%.2f ms, compensated), onsets "
+              "after compensation %s%s" % (tid, tk.len_error, tk.delay, tk.delay / SR * 1000, tk.onset_shift,
+                                           ("  repair %s" % tk.repair) if tk.repair else ""))
     peak = max(float(np.abs(tk.y).max()) for tk in takes.values())
     gain = 1.0 if peak <= PEAK_CEILING else PEAK_CEILING / peak
     print("   peak of the stretched takes %.2f dBFS, common gain %.2f dB" % (db(peak), db(gain)))
@@ -704,46 +1008,59 @@ def main():
             audio[pid] = y
     if a.dry_run:
         print(json.dumps(dict(mapping=mapping, takes=takes_q, phrases=man), indent=1))
-        return
+        return 0
     out_dir.mkdir(parents=True, exist_ok=True)
     for pid, y in audio.items():
         sf.write(str(out_dir / man[pid]["file"]), y, SR, subtype="PCM_24")
 
     # 5. check what was written
-    worst = 0.0
-    print("5. files (onset error against the original's 16ths, ms)")
+    worst, failed = 0.0, []
+    print("5. files (lag = envelope against the original on the 155 BPM grid, ms; onsets = syllable onsets, ms)")
     for pid, meta in man.items():
         chk = check_file(out_dir / meta["file"], meta, takes[meta["take"]], gain)
         meta["first_onset_beats"] = chk.pop("first_onset_beats", None)
         meta["check"] = chk
         o = chk["onsets"]
-        worst = max(worst, abs(o.get("median_ms", 0.0)))
-        print("   %-8s off %+5.2f len %5.2f  peak %6.2f rms %6.2f  first onset %+.3f  onsets %2d/%2d med %+5.2f "
-              "p90 %5.2f max %5.2f  clip %d" % (
+        w = chk["worst_envelope_lag_ms"]
+        worst = max(worst, w if w is not None else float("inf"))
+        if not chk["ok"]:
+            failed.append(pid)
+        print("   %-8s off %+5.2f len %5.2f  peak %6.2f rms %6.2f  first onset %+.3f  lag %+5.2f (corr %.2f) worst "
+              "%5.2f  onsets %2d/%2d med %+5.2f  clip %d  %s" % (
                   pid, meta["offset_beats"], meta["length_beats"], meta["peak_dbfs"], meta["rms_dbfs"],
                   meta["first_onset_beats"] if meta["first_onset_beats"] is not None else float("nan"),
-                  o.get("n", 0), chk["onsets_ref"], o.get("median_ms", float("nan")),
-                  o.get("p90_abs_ms", float("nan")), o.get("max_abs_ms", float("nan")), chk["clipped_samples"]))
+                  chk["envelope_lag_ms"] if chk["envelope_lag_ms"] is not None else float("nan"),
+                  chk["envelope_corr"], w if w is not None else float("nan"), o.get("n", 0), chk["onsets_ref"],
+                  o.get("median_ms", float("nan")), chk["clipped_samples"], "ok" if chk["ok"] else "FAILED"))
     rec = recommend(takes_q, man)
     doc = dict(man)
     doc["_meta"] = dict(
         script="vox_prep.py", written=datetime.datetime.now().isoformat(timespec="seconds"),
         key_shift=key_shift, bpm=DST_BPM, source_bpm=SRC_BPM, stretch_factor=round(RATIO, 6), sample_rate=SR,
-        subtype="PCM_24", common_gain_db=round(float(db(gain)), 3), pedalboard=next(iter(takes.values())).pb_version,
+        subtype="PCM_24", common_gain_db=round(float(db(gain)), 3), highpass_hz=a.highpass,
+        pedalboard=next(iter(takes.values())).pb_version,
         source=["VOX REF.flac", "VOX COUP.flac (last beat of c1)"],
         position="clip position in beats = (bar - 1) * 4 + shift_beats + offset_beats; files are at 155 BPM, unwarped",
         fields="offset_beats: file start from the bar line of the phrase's nominal bar (full: chorus bar 1; "
                "others: the line's own bar). audio_start_beats / audio_end_beats: first and last sounding sample, "
-               "same origin. first_onset_beats: first measured onset, same origin. rms over the sounding part.",
+               "same origin. first_onset_beats: first measured onset, same origin. rms over the sounding part. "
+               "check.envelope_lag_ms: timing error of the file against the original (+ = late).",
+        processing="dry: no EQ, no normalisation (one common gain for all files, 0 dB unless a take would clip); "
+                   "levels between takes are those of the stem. The stem carries separation artefacts and bleed "
+                   "in the low range: high-pass at 180-250 Hz in Live, or run with --highpass.",
         mapping=mapping, c1_last_beat=takes["c1"].repair,
-        worst_file_median_onset_error_ms=round(worst, 2))
+        checks=dict(limit_ms=MAX_TIMING_ERROR_MS, files=len(man), failed=failed, passed=not failed,
+                    worst_envelope_lag_ms=None if not np.isfinite(worst) else round(worst, 2)))
     doc["_takes"] = takes_q
     doc["_recommend"] = rec
     text = json.dumps(doc, indent=1, ensure_ascii=True) + "\n"
     (out_dir / "vox_manifest.json").write_text(text)
-    print("6. recommend:", json.dumps({k: v for k, v in rec.items() if k != "how"}))
+    print("6. recommend:", json.dumps({k: v for k, v in rec.items() if k not in ("how", "notes")}))
     print("written: %d files + vox_manifest.json in %s" % (len(audio), out_dir))
+    print("checks: worst timing error %.2f ms (limit %.0f); %s" % (
+        worst, MAX_TIMING_ERROR_MS, "all files pass" if not failed else "FAILED: " + ", ".join(failed)))
+    return 0 if not failed else 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
