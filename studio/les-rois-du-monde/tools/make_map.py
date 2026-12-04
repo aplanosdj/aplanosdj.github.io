@@ -22,7 +22,7 @@ RECIPES = [
     ("CLAP", "Drum Rack, pad D#1", "clap 909 ; roulements en 96, 173–176 (Transpose du Simpler 0 → +7) et 192"),
     ("HATS", "Drum Rack, F#1 / A#1", "909 fermée / ouverte, même Choke Group ; EQ HP 300 Hz"),
     ("RIDE", "Drum Rack, pad D#2", "ride 909 ; EQ HP 500 Hz"),
-    ("PERC", "Drum Rack, C#1 + A1 B1 D2", "rim en cycle de 5, toms accordés vers Eb"),
+    ("PERC", "Drum Rack, C#1 + A1 B1 G#1", "rim en cycle de 5, toms accordés vers Eb"),
     ("BELL", "Operator (Suite) / Simpler", "une seule note Bb3, cycle de 3 ; Operator Coarse 2 / 7, Transpose −12 ; passe-bande 2 kHz → Delay 3/16"),
     ("ROLL BASS", "Drift, Mono", "Triangle + Saw −1 oct, LP ≈ 380 Hz ; Saturator Analog Clip ; sidechain KICK ; Bass Mono 120 Hz"),
     ("ACID", "Drift, Mono, Legato + Glide", "Saw, LP Type II, Res ≈ 70 %, Freq Mod Env 2 + Velocity ; Saturator → Auto Filter automatisé → Delay"),

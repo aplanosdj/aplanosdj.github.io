@@ -278,7 +278,8 @@ def p_perc():
     for bar in range(1, TOTAL_BARS + 1):
         if not in_ranges(bar, [(49, 64), (97, 144), (177, 216)]):
             continue
-        for s, p, v in ((4, 45, 90), (7, 47, 80), (12, 45, 70), (15, 50, 85)):
+        # 909 Core Kit pads: A1 (45) Mid Tom, B1 (47) Hi Tom, G#1 (44) Low Tom (D2 is a ride in that kit)
+        for s, p, v in ((4, 45, 90), (7, 47, 80), (12, 45, 70), (15, 44, 85)):
             out.append((p, B(bar, s), 0.25, v))
         if bar % 4 == 0:
             out.append((47, B(bar, 16), 0.25, 60))

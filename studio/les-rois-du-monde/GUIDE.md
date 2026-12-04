@@ -125,7 +125,7 @@ Charge sur chaque piste un kit 909 de la Core Library, ou un Drum Rack vide avec
 | `CLAP` | D#1 | clap 909 + une couche courte | Auto Filter (HP, pour le roulement du pont). Pont 173–176 : Transpose du Simpler du pad D#1, de 0 à +7 demi-tons |
 | `HATS` | F#1 fermée, A#1 ouverte | 909 fermée / ouverte, **même Choke Group** | Fermée : EQ HP 300 Hz, un peu de Redux à partir de Fire. Ouverte : Saturator léger |
 | `RIDE` | D#2 | ride 909 | EQ HP 500 Hz, Auto Pan-Tremolo lent et léger |
-| `PERC` | C#1 rim, A1 / B1 / D2 toms | rim + toms 808/909, toms accordés vers Eb | Toms : Saturator 3 dB → Delay 3/16 ping-pong 12 %. Rim : EQ HP 400 Hz |
+| `PERC` | C#1 rim, A1 / B1 / G#1 toms (Mid, Hi, Low Tom du 909 Core Kit) | rim + toms 808/909, toms accordés vers Eb | Toms : Saturator 3 dB → Delay 3/16 ping-pong 12 %. Rim : EQ HP 400 Hz |
 | `CRASH` | C#2 | crash 909 | — |
 
 Le **rim** tourne en cycle de 5 doubles-croches (mesures 17–255) et la **cloche** en cycle de 3 (25–144 et 161–240), sans jamais perdre la phase. Ces polyrythmes font la texture hypnotique : ne quantifie pas ces pistes.
