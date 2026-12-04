@@ -3,7 +3,7 @@
 peaks, dropouts, and the settings that give the gain reduction asked by the guide.
 
     uv run --with numpy --with soundfile --with pyloudnorm --with scipy \
-        python rois_analyze.py takes.json report.json [--ducker-threshold-db -26] [--glue ...]
+        python rois_analyze.py takes.json report.json [--ducker-threshold-db -26] [--master-glue-threshold-db -8]
 
 Takes used when present: MASTER, DRUMS PRE, DRUMS, MUSIC PRE, MUSIC, VOX, KICK, BASS, RISER, IMPACT,
 A REVERB, B DELAY, C RUMBLE. Times follow the arrangement: 145 BPM, 4/4, bar 1 at 0 s.
@@ -243,6 +243,26 @@ def main():
         old = float(opts.get("--ducker-threshold-db", -26))
         cal["MUSIC ducker at current threshold"] = {
             "threshold_db": old, "median_gr": round(float(np.median(gain_reduction(env[act], old, 3.0, 6.0))), 2)}
+
+    # Master bus input = sum of everything that feeds the master (tracks and groups post mixer,
+    # returns). Glue on the master: 2:1, 30 ms, auto release, 1 to 2 dB (GUIDE 7).
+    feeds = ["KICK", "DRUMS", "BASS", "MUSIC", "RISER", "IMPACT", "VOX", "A REVERB", "B DELAY", "C RUMBLE"]
+    if all(f in audio for f in feeds):
+        sr = audio["KICK"][1]
+        n = min(len(audio[f][0]) for f in feeds)
+        mix = np.zeros((n, 2))
+        for f in feeds:
+            mix += audio[f][0][:n]
+        env = detector_db(mix, sr, 10, 30, 300)
+        act = active_ms(env, [(33, 145), (161, 241)])
+        cal["MASTER glue (2:1, 30 ms, auto)"] = dict(zip(("threshold_db", "median_gr", "p95_gr"),
+                                                         map(lambda v: round(v, 2), calibrate(env, act, 2.0, 3.0, 1.5))))
+        old = float(opts.get("--master-glue-threshold-db", -8))
+        cal["MASTER glue at current threshold"] = {
+            "threshold_db": old, "median_gr": round(float(np.median(gain_reduction(env[act], old, 2.0, 3.0))), 2)}
+        mf = lufs_frames(mix, sr)
+        rep["takes"]["MASTER IN (sum)"] = {"integrated_lufs": round(gated(mf), 2),
+                                           "sample_peak_db": round(20 * np.log10(np.abs(mix).max() + 1e-12), 2)}
 
     json.dump(rep, open(out_path, "w", encoding="utf-8"), indent=1, default=float)
     print(json.dumps({k: rep[k] for k in ("takes", "calibration") if k in rep}, indent=1, default=float))
