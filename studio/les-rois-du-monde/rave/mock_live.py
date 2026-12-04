@@ -117,7 +117,7 @@ class Param:
 
 # Each helper returns a factory, so every device gets its own Param objects.
 def lin(name, lo, hi, default, unit="", dec=1, **kw):
-    fmt = "%%.%df%s" % (dec, (" " + unit) if unit else "")
+    fmt = "%%.%df%s" % (dec, (" " + unit.replace("%", "%%")) if unit else "")
     return lambda: Param(name, lo, hi, default, lambda v: fmt % v, **kw)
 
 
