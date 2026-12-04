@@ -68,6 +68,12 @@ Mets **Tuner** sur la voix séparée. Une mesure directe donne A = 440 Hz ; une 
 ### 3.4 Placer les voix : la méthode des copies décalées
 Le tempo du set (145) et la grille de 115,2 du clip conservent les mesures : une copie du clip entier, décalée du bon nombre de mesures, fait tomber chaque mesure de l'original sur la bonne mesure de l'edit. On n'en garde ensuite que la région utile.
 
+**Raccourci** : `tools/export_vocal_stems.py` produit directement `VOX REF.flac`, `VOX COUP.flac` et `VOX FX.flac`, déjà étirés à 145 BPM et posés aux mesures du tableau ci-dessous, ainsi que les deux chops (`CHOP C1.flac`, `CHOP C#1 (inverse).flac`). Glisse chaque fichier VOX sur sa piste à **1.1.1**, puis **désactive Warp** dans la vue Clip : le fichier est déjà au bon tempo, et l'auto-warp de Live pourrait le décaler. Glisse les deux chops sur les pads C1 et C#1 du Drum Rack de `CHANT CHOP`. Tu peux alors sauter la procédure manuelle ci-dessous.
+
+```
+python3 tools/export_vocal_stems.py --vocal voix.wav --bar1 1.11 --orig-bpm 115 --out ../voix-pour-live
+```
+
 **Procédure pour chaque ligne du tableau :**
 1. Crée une piste audio de travail, `TEMP`.
 2. Copie le clip de voix calé (Ctrl/Cmd+C), clique dans `TEMP` à la mesure indiquée dans la colonne « Copie posée à », colle (Ctrl/Cmd+V).
