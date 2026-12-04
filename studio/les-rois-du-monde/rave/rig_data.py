@@ -60,12 +60,13 @@ MIN, MAX = Raw("min"), Raw("max")
 
 class Kit:
     """A number from kit.json for the role of the device: roles[role][field], or processing[role].sim[...]
-    when the field starts with "sim.". value = number * scale, limited to lo..hi; `default` is used when
-    kit.json has no such number (None = the track cannot be built without it)."""
+    when the field starts with "sim.". value = (number limited to lo..hi) * scale; `default` is used when
+    kit.json has no such number (None = the track cannot be built without it). `raw`: set as internal value."""
 
-    def __init__(self, field, unit="", default=None, scale=1.0, lo=None, hi=None, digits=1, raw=False):
+    def __init__(self, field, unit="", default=None, scale=1.0, lo=None, hi=None, digits=1, raw=False, role=None):
         self.field, self.unit, self.default, self.scale = field, unit, default, scale
         self.lo, self.hi, self.digits, self.raw = lo, hi, digits, raw
+        self.role = role                     # None: the role of the device that holds the value
 
     def __repr__(self):
         return "Kit(%r%s)" % (self.field, ", %r" % self.unit if self.unit else "")
@@ -220,7 +221,8 @@ def PUMP(amount, note=""):
     }, note=note)
 
 
-KICK_PEAK_DBFS = -8.0      # where the kick track peaks before the master chain (r 2.1: leave 3 to 6 dB of headroom)
+KICK_PEAK_DBFS = -6.0      # where the kick track peaks before the master chain (r 2.1: 3 to 6 dB of headroom).
+                           # With the Glue threshold at -10 dB and ratio 2 that is about 2 dB of reduction.
 SYNTH_PEAK_DBFS = -12.0    # assumed peak of a synth chain at fader 0 dB (not measured)
 VOX_PEAK_DBFS = -6.0       # assumed peak of a vocal chain at fader 0 dB (compressor with makeup; not measured)
 
@@ -233,7 +235,12 @@ def mix(rel=None, src=None, vol=None, pan=0.0, HALL=None, DELAY=None, PLATE=None
 
 
 def SAT(name, kind, drive, out=None, wet=None, note=""):
-    p = {"Type": kind, "Drive": db(drive), "Output": db(-drive if out is None else out)}
+    """Saturator. `drive` and `out` in dB (numbers) or Kit values; `out` defaults to minus the drive."""
+    p = {"Type": kind, "Drive": drive if isinstance(drive, Kit) else db(drive)}
+    if out is None and not isinstance(drive, Kit):
+        out = -drive
+    if out is not None:
+        p["Output"] = out if isinstance(out, Kit) else db(out)
     if wet is not None:
         p["Dry/Wet"] = "%g %%" % wet
     return D("Saturator", name, p, note=note)
@@ -269,6 +276,12 @@ def VOX(eq, comp_threshold=-20, sat_drive=5, doubler_wet=25, doubler_width=130, 
     ]
 
 
+def vox_eq():
+    return EQ("VOX EQ", hp=190, bells=[(400, -3, 1.2), (4000, +2.5, 0.9)], lp=11000, lp_slope=12,
+              note="high-pass 190 Hz frees the chest range for the chords, dip at 400 Hz, presence at 4 kHz; the "
+                   "12 dB cut above 11 kHz takes the watery top of the stretched stem (r 3.1 device 1)")
+
+
 # ---------------------------------------------------------------------------- the table
 RISER_FIT_BARS = None      # None: the riser plays untransposed (its 17 beats = the 17-beat risers of song.py).
                            # 2, 4 or 8: use kit.json transpose_to_fit so the file lasts that many bars.
@@ -298,8 +311,8 @@ RIG = {
                 fade_out=Kit("sim.fade_len_ms", "ms", default=40),
                 note="tail tuned to Bb1 by kit.json; cut where kit_prep's simulation matched the reference: body "
                      "one 8th long, -20 dB at 220 ms. One-shot: the score's kick notes are a 16th long"),
-            SAT("KICK DRIVE", "Analog Clip", Kit("sim.drive_db", "dB", default=5, lo=0, hi=12),
-                out=Kit("sim.drive_db", "dB", default=5, lo=0, hi=12, scale=-0.7),
+            SAT("KICK DRIVE", "Analog Clip", Kit("sim.drive_db", "dB", default=5, lo=0, hi=12, role="kick"),
+                out=Kit("sim.drive_db", "dB", default=5, lo=0, hi=12, scale=-0.7, role="kick"),
                 note="drive that matched the reference kick in kit_prep (0 to 12 dB); r 1.15 step 2"),
             EQ("KICK EQ", hp=30, bells=[(150, +2, 1.0), (320, -3, 1.4), (3500, +2, 1.0)],
                note="r 1.15: punch at 150 Hz, less box at 320 Hz, click at 3.5 kHz"),
@@ -511,20 +524,12 @@ RIG = {
         "mix": mix(-12, SYNTH_PEAK_DBFS, HALL=-10),
     },
     # ============================================================== VOX
-    "VOX REFRAIN": {
-        "chain": VOX(EQ("VOX EQ", hp=190, bells=[(400, -3, 1.2), (4000, +2.5, 0.9)], lp=11000, lp_slope=12,
-                        note="high-pass 190 Hz frees the chest range for the chords, dip at 400 Hz, presence at "
-                             "4 kHz, 12 dB cut above 11 kHz takes the watery top of the stretched stem")),
-        "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10),   # r 3.4: 8 to 10 dB under the kick peak
-    },
-    "VOX HOOK A": {
-        "chain": VOX(EQ("VOX EQ", hp=190, bells=[(400, -3, 1.2), (4000, +2.5, 0.9)], lp=11000, lp_slope=12)),
-        "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10),   # delay throws are automated later
-    },
-    "VOX HOOK B": {
-        "chain": VOX(EQ("VOX EQ", hp=190, bells=[(400, -3, 1.2), (4000, +2.5, 0.9)], lp=11000, lp_slope=12)),
-        "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10),
-    },
+    "VOX REFRAIN": {"chain": VOX(vox_eq()),
+                    "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10)},   # r 3.4: 8 to 10 dB under the kick peak
+    "VOX HOOK A": {"chain": VOX(vox_eq()),
+                   "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10)},    # delay throws are automated later
+    "VOX HOOK B": {"chain": VOX(vox_eq()),
+                   "mix": mix(-9, VOX_PEAK_DBFS, HALL=-12, DELAY=-24, PLATE=-10)},
     "VOX FX": {
         "chain": VOX(EQ("VOX EQ", hp=400, bells=[(1500, +2, 1.0)], lp=3500,
                         note="far, filtered double: 'radio' band 400 Hz - 3.5 kHz (r 3.1 options)"),
@@ -567,7 +572,7 @@ RIG = {
             EQ("MASTER EQ", hp=25, hp_slope=12, note="only a 12 dB low cut at 25 Hz; tonal moves wait for a measurement"),
             D("Glue Compressor", "MASTER GLUE", {
                 "Ratio": "2", "Attack": "30", "Release": ".2",
-                "Threshold": "-10 dB",               # start value: 1 to 2 dB of reduction on the kick
+                "Threshold": "-10 dB",               # start value: about 2 dB of reduction on the kick peaks
             }, note="r 2.5 step 3"),
             SAT("MASTER CLIP", "Soft Sine", 3, out=0, note="soft clip that shaves the kick peaks before the limiter"),
             D("Limiter", "MASTER LIMIT", {
