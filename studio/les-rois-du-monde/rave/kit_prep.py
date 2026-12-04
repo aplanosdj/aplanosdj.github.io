@@ -659,16 +659,33 @@ def analyse_chord(path):
     end = on + int((out["len20_ms"] / 1000.0) * sr)
     seg = m[on:max(end, on + int(0.15 * sr))]
     peaks = spectrum_peaks(seg, sr)
-    funds = []
-    for fq, lv in sorted(peaks):
-        harmonic = False
-        for f0, _ in funds:
-            k = fq / f0
-            if round(k) >= 2 and abs(1200 * math.log2(k / round(k))) < 30:
-                harmonic = True
-                break
-        if not harmonic and lv > -30:
-            funds.append((fq, lv))
+
+    def fundamentals(floor_db):
+        fs = []
+        for fq, lv in sorted(peaks):
+            harmonic = False
+            for f0, _ in fs:
+                k = fq / f0
+                if round(k) >= 2 and abs(1200 * math.log2(k / round(k))) < 30:
+                    harmonic = True
+                    break
+            if not harmonic and lv > floor_db:
+                fs.append((fq, lv))
+        return fs
+
+    def is_chord(fs):
+        pcs_ = sorted({int(round(hz_to_midi(fq))) % 12 for fq, _ in fs})
+        return any(tuple(sorted({(q - r) % 12 for q in pcs_})) in CHORDS for r in pcs_)
+
+    # weak partials (reverb, noise, inharmonic dirt) hide the chord: take the strongest partials first and
+    # lower the floor only while no chord is found
+    funds = fundamentals(-30.0)
+    for floor_db in (-14.0, -10.0, -18.0, -24.0):
+        cand = fundamentals(floor_db)
+        if len({int(round(hz_to_midi(fq))) % 12 for fq, _ in cand}) >= 3 and is_chord(cand):
+            funds = cand
+            out["chord_floor_db"] = floor_db
+            break
     out["spectrum_peaks"] = [[rnd(fq, 1), note_name(hz_to_midi(fq)), rnd(100 * (hz_to_midi(fq) - round(hz_to_midi(fq))), 0),
                               rnd(lv, 0)] for fq, lv in sorted(peaks)[:16]]
     out["fundamentals"] = [[rnd(fq, 1), note_name(hz_to_midi(fq)), rnd(100 * (hz_to_midi(fq) - round(hz_to_midi(fq))), 0),
