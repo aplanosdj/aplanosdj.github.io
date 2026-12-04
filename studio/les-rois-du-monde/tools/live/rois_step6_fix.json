@@ -1,0 +1,68 @@
+[
+ {
+  "type": "aplanos_set_clip_warping",
+  "params": {
+   "track_index": 16,
+   "warping": false
+  }
+ },
+ {
+  "type": "aplanos_set_clip_warping",
+  "params": {
+   "track_index": 17,
+   "warping": false
+  }
+ },
+ {
+  "type": "aplanos_set_clip_warping",
+  "params": {
+   "track_index": 18,
+   "warping": false
+  }
+ },
+ {
+  "type": "aplanos_set_sidechain",
+  "params": {
+   "track_index": 6,
+   "device_index": 3,
+   "source": "KICK",
+   "channel": "Post"
+  }
+ },
+ {
+  "type": "aplanos_set_sidechain",
+  "params": {
+   "track_index": 7,
+   "device_index": 4,
+   "source": "KICK",
+   "channel": "Post"
+  }
+ },
+ {
+  "type": "aplanos_set_sidechain",
+  "params": {
+   "track_index": 8,
+   "device_index": 3,
+   "source": "KICK",
+   "channel": "Post"
+  }
+ },
+ {
+  "type": "aplanos_set_sidechain",
+  "params": {
+   "track_index": 10,
+   "device_index": 2,
+   "source": "KICK",
+   "channel": "Post"
+  }
+ },
+ {
+  "type": "aplanos_set_sidechain",
+  "params": {
+   "track_index": 22,
+   "device_index": 3,
+   "source": "KICK",
+   "channel": "Post"
+  }
+ }
+]

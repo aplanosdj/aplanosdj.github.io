@@ -1,0 +1,225 @@
+[
+ {
+  "type": "create_audio_track",
+  "params": {
+   "index": -1
+  }
+ },
+ {
+  "type": "set_track_name",
+  "params": {
+   "track_index": 20,
+   "name": "CHOPS"
+  }
+ },
+ {
+  "type": "load_browser_item",
+  "params": {
+   "track_index": 20,
+   "item_uri": "query:AudioFx#EQ%20Eight"
+  }
+ },
+ {
+  "type": "load_browser_item",
+  "params": {
+   "track_index": 20,
+   "item_uri": "query:AudioFx#Delay"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 192.0,
+   "warping": false,
+   "name": "chop 49"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 208.0,
+   "warping": false,
+   "name": "chop 53"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 224.0,
+   "warping": false,
+   "name": "chop 57"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 232.0,
+   "warping": false,
+   "name": "chop 59"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 240.0,
+   "warping": false,
+   "name": "chop 61"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 248.0,
+   "warping": false,
+   "name": "chop 63"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 320.0,
+   "warping": false,
+   "name": "chop 81"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 336.0,
+   "warping": false,
+   "name": "chop 85"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 352.0,
+   "warping": false,
+   "name": "chop 89"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 368.0,
+   "warping": false,
+   "name": "chop 93"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 464.0,
+   "warping": false,
+   "name": "chop 117"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 480.0,
+   "warping": false,
+   "name": "chop 121"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 512.0,
+   "warping": false,
+   "name": "chop 129"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 544.0,
+   "warping": false,
+   "name": "chop 137"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 912.0,
+   "warping": false,
+   "name": "chop 229"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 928.0,
+   "warping": false,
+   "name": "chop 233"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C1.flac",
+   "position": 944.0,
+   "warping": false,
+   "name": "chop 237"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C#1 (inverse).flac",
+   "position": 126.0,
+   "warping": false,
+   "name": "chop inverse 32"
+  }
+ },
+ {
+  "type": "aplanos_create_arrangement_audio_clip",
+  "params": {
+   "track_index": 20,
+   "path": "/Users/antoine.gllrd/Music/aplanos-studio/Les Rois du Monde (aplanos Rituel Edit) Project/Samples/Imported/CHOP C#1 (inverse).flac",
+   "position": 510.0,
+   "warping": false,
+   "name": "chop inverse 128"
+  }
+ },
+ {
+  "type": "get_arrangement_clips",
+  "params": {
+   "track_index": 20
+  }
+ }
+]

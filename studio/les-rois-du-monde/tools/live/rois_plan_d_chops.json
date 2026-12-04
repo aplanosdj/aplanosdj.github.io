@@ -1,0 +1,44 @@
+[
+ {
+  "t": 20,
+  "d": 0,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 20,
+  "d": 0,
+  "p": "1 Frequency A",
+  "display": 200
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "L 16th",
+  "item": "3"
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "R 16th",
+  "item": "3"
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "Ping Pong",
+  "item": "On"
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "Feedback",
+  "display": 55
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "Dry/Wet",
+  "display": 30
+ }
+]
