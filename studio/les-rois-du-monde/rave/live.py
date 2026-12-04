@@ -127,7 +127,9 @@ class Live:
         if name == "MASTER":
             return "song.master_track"
         for seq in ("song.tracks", "song.return_tracks"):
-            hits = [i for i, n in enumerate(self.names(seq)) if n == name]
+            # Live shows return tracks with a letter prefix ("A-HALL"): accept the bare name too
+            pat = re.compile(r"(?:[A-L]-)?" + re.escape(name)) if seq.endswith("return_tracks") else None
+            hits = [i for i, n in enumerate(self.names(seq)) if n == name or (pat and pat.fullmatch(n))]
             if len(hits) == 1:
                 return f"{seq}[{hits[0]}]"
             if len(hits) > 1:
@@ -344,6 +346,8 @@ def main():
     elif a[0] == "catalogue":
         out, names = a[1], a[2:]
         tp = lv.track("SCRATCH")
+        if lv.devices(tp):
+            raise LiveError("the SCRATCH track must be empty")
         cat = {}
         for n in names:
             try:
