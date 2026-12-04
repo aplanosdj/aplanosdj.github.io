@@ -1,0 +1,932 @@
+[
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 1 Pos",
+  "raw": 1.0
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 2 On",
+  "item": "On"
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 2 Pos",
+  "raw": 1.0
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 2 Transp",
+  "raw": 12
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 2 Gain",
+  "display": -6
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Osc 2 Detune",
+  "display": 7
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Unison Amount",
+  "display": 35
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Flt 1 Slope",
+  "item": "24"
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Flt 1 Freq",
+  "display": 5000
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Amp Attack",
+  "display": 20
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Amp Release",
+  "display": 600
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Amp Sustain",
+  "raw": 1.0
+ },
+ {
+  "t": 10,
+  "d": 0,
+  "p": "Volume",
+  "display": -12
+ },
+ {
+  "t": 10,
+  "d": 1,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 10,
+  "d": 1,
+  "p": "1 Frequency A",
+  "display": 200
+ },
+ {
+  "t": 10,
+  "d": 1,
+  "p": "4 Filter Type A",
+  "item": "Bell"
+ },
+ {
+  "t": 10,
+  "d": 1,
+  "p": "4 Frequency A",
+  "display": 3000
+ },
+ {
+  "t": 10,
+  "d": 1,
+  "p": "4 Gain A",
+  "raw": -2
+ },
+ {
+  "t": 10,
+  "d": 2,
+  "p": "Ratio",
+  "display": 3
+ },
+ {
+  "t": 10,
+  "d": 2,
+  "p": "Threshold",
+  "display": -12
+ },
+ {
+  "t": 10,
+  "d": 3,
+  "p": "L 16th",
+  "item": "6"
+ },
+ {
+  "t": 10,
+  "d": 3,
+  "p": "R 16th",
+  "item": "6"
+ },
+ {
+  "t": 10,
+  "d": 3,
+  "p": "Ping Pong",
+  "item": "On"
+ },
+ {
+  "t": 10,
+  "d": 3,
+  "p": "Feedback",
+  "display": 30
+ },
+ {
+  "t": 10,
+  "d": 3,
+  "p": "Dry/Wet",
+  "display": 20
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Osc 1 On",
+  "item": "Off"
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Osc 2 On",
+  "item": "Off"
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Noise On",
+  "item": "On"
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Noise Gain",
+  "display": 0
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "LP Type",
+  "item": "II"
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "LP Freq",
+  "display": 2000
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "LP Res",
+  "display": 0.3
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "LP Mod Amt 1",
+  "display": 0
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Env 1 Attack",
+  "display": 100
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Env 1 Sustain",
+  "raw": 1.0
+ },
+ {
+  "t": 13,
+  "d": 0,
+  "p": "Env 1 Release",
+  "display": 2000
+ },
+ {
+  "t": 13,
+  "d": 1,
+  "p": "Filter Type",
+  "item": "High-pass"
+ },
+ {
+  "t": 13,
+  "d": 1,
+  "p": "Frequency",
+  "display": 200
+ },
+ {
+  "t": 13,
+  "d": 2,
+  "p": "Stereo Width",
+  "display": 150
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Osc 1 Wave",
+  "item": "Sine"
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Osc 2 On",
+  "item": "Off"
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "LP Freq",
+  "raw": 1.0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "LP Mod Amt 1",
+  "display": 0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Pitch Mod Amt 1",
+  "display": 60
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 2 Attack",
+  "raw": 0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 2 Decay",
+  "display": 600
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 2 Sustain",
+  "raw": 0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 1 Attack",
+  "raw": 0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 1 Decay",
+  "display": 2000
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 1 Sustain",
+  "raw": 0
+ },
+ {
+  "t": 14,
+  "d": 0,
+  "p": "Env 1 Release",
+  "display": 1000
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "1 Frequency A",
+  "display": 150
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "2 Filter Type A",
+  "item": "Bell"
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "2 Frequency A",
+  "display": 350
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "2 Gain A",
+  "raw": -3
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "8 Filter Type A",
+  "item": "High Shelf"
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "8 Frequency A",
+  "display": 8000
+ },
+ {
+  "t": 16,
+  "d": 0,
+  "p": "8 Gain A",
+  "raw": 2
+ },
+ {
+  "t": 16,
+  "d": 1,
+  "p": "Ratio",
+  "display": 4
+ },
+ {
+  "t": 16,
+  "d": 1,
+  "p": "Threshold",
+  "display": -20
+ },
+ {
+  "t": 16,
+  "d": 1,
+  "p": "Attack",
+  "display": 5
+ },
+ {
+  "t": 16,
+  "d": 1,
+  "p": "Release",
+  "display": 60
+ },
+ {
+  "t": 16,
+  "d": 1,
+  "p": "Makeup",
+  "item": "On"
+ },
+ {
+  "t": 16,
+  "d": 2,
+  "p": "Type",
+  "item": "Soft Sine"
+ },
+ {
+  "t": 16,
+  "d": 2,
+  "p": "Drive",
+  "display": 2
+ },
+ {
+  "t": 16,
+  "d": 2,
+  "p": "Dry/Wet",
+  "display": 30
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "1 Frequency A",
+  "display": 150
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "2 Filter Type A",
+  "item": "Bell"
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "2 Frequency A",
+  "display": 350
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "2 Gain A",
+  "raw": -3
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "8 Filter Type A",
+  "item": "High Shelf"
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "8 Frequency A",
+  "display": 8000
+ },
+ {
+  "t": 17,
+  "d": 0,
+  "p": "8 Gain A",
+  "raw": 2
+ },
+ {
+  "t": 17,
+  "d": 1,
+  "p": "Ratio",
+  "display": 4
+ },
+ {
+  "t": 17,
+  "d": 1,
+  "p": "Threshold",
+  "display": -20
+ },
+ {
+  "t": 17,
+  "d": 1,
+  "p": "Attack",
+  "display": 5
+ },
+ {
+  "t": 17,
+  "d": 1,
+  "p": "Release",
+  "display": 60
+ },
+ {
+  "t": 17,
+  "d": 1,
+  "p": "Makeup",
+  "item": "On"
+ },
+ {
+  "t": 17,
+  "d": 2,
+  "p": "Type",
+  "item": "Soft Sine"
+ },
+ {
+  "t": 17,
+  "d": 2,
+  "p": "Drive",
+  "display": 2
+ },
+ {
+  "t": 17,
+  "d": 2,
+  "p": "Dry/Wet",
+  "display": 30
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "1 Frequency A",
+  "display": 150
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "2 Filter Type A",
+  "item": "Bell"
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "2 Frequency A",
+  "display": 350
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "2 Gain A",
+  "raw": -3
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "8 Filter Type A",
+  "item": "High Shelf"
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "8 Frequency A",
+  "display": 8000
+ },
+ {
+  "t": 18,
+  "d": 1,
+  "p": "8 Gain A",
+  "raw": 2
+ },
+ {
+  "t": 18,
+  "d": 2,
+  "p": "Ratio",
+  "display": 4
+ },
+ {
+  "t": 18,
+  "d": 2,
+  "p": "Threshold",
+  "display": -20
+ },
+ {
+  "t": 18,
+  "d": 2,
+  "p": "Attack",
+  "display": 5
+ },
+ {
+  "t": 18,
+  "d": 2,
+  "p": "Release",
+  "display": 60
+ },
+ {
+  "t": 18,
+  "d": 2,
+  "p": "Makeup",
+  "item": "On"
+ },
+ {
+  "t": 18,
+  "d": 3,
+  "p": "Type",
+  "item": "Soft Sine"
+ },
+ {
+  "t": 18,
+  "d": 3,
+  "p": "Drive",
+  "display": 2
+ },
+ {
+  "t": 18,
+  "d": 3,
+  "p": "Dry/Wet",
+  "display": 30
+ },
+ {
+  "t": 16,
+  "d": 3,
+  "p": "L 16th",
+  "item": "3"
+ },
+ {
+  "t": 16,
+  "d": 3,
+  "p": "R 16th",
+  "item": "3"
+ },
+ {
+  "t": 16,
+  "d": 3,
+  "p": "Ping Pong",
+  "item": "On"
+ },
+ {
+  "t": 16,
+  "d": 3,
+  "p": "Feedback",
+  "display": 60
+ },
+ {
+  "t": 16,
+  "d": 3,
+  "p": "Dry/Wet",
+  "raw": 0
+ },
+ {
+  "t": 18,
+  "d": 0,
+  "p": "Filter Type",
+  "item": "Band-pass"
+ },
+ {
+  "t": 18,
+  "d": 0,
+  "p": "Frequency",
+  "display": 1200
+ },
+ {
+  "t": 18,
+  "d": 0,
+  "p": "Resonance",
+  "display": 20
+ },
+ {
+  "t": 20,
+  "d": 0,
+  "p": "Decay Time",
+  "display": 2500
+ },
+ {
+  "t": 20,
+  "d": 0,
+  "p": "Predelay",
+  "display": 20
+ },
+ {
+  "t": 20,
+  "d": 0,
+  "p": "Dry/Wet",
+  "display": 100
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 20,
+  "d": 1,
+  "p": "1 Frequency A",
+  "display": 250
+ },
+ {
+  "t": 21,
+  "d": 0,
+  "p": "L 16th",
+  "item": "3"
+ },
+ {
+  "t": 21,
+  "d": 0,
+  "p": "R 16th",
+  "item": "3"
+ },
+ {
+  "t": 21,
+  "d": 0,
+  "p": "Ping Pong",
+  "item": "On"
+ },
+ {
+  "t": 21,
+  "d": 0,
+  "p": "Feedback",
+  "display": 40
+ },
+ {
+  "t": 21,
+  "d": 0,
+  "p": "Dry/Wet",
+  "display": 100
+ },
+ {
+  "t": 21,
+  "d": 1,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 21,
+  "d": 1,
+  "p": "1 Frequency A",
+  "display": 300
+ },
+ {
+  "t": 21,
+  "d": 1,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 21,
+  "d": 1,
+  "p": "8 Filter Type A",
+  "item": "Low Pass 48dB"
+ },
+ {
+  "t": 21,
+  "d": 1,
+  "p": "8 Frequency A",
+  "display": 5000
+ },
+ {
+  "t": 22,
+  "d": 0,
+  "p": "Decay Time",
+  "display": 3500
+ },
+ {
+  "t": 22,
+  "d": 0,
+  "p": "Predelay",
+  "raw": 0
+ },
+ {
+  "t": 22,
+  "d": 0,
+  "p": "Dry/Wet",
+  "display": 100
+ },
+ {
+  "t": 22,
+  "d": 1,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 22,
+  "d": 1,
+  "p": "1 Frequency A",
+  "display": 30
+ },
+ {
+  "t": 22,
+  "d": 1,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 22,
+  "d": 1,
+  "p": "8 Filter Type A",
+  "item": "Low Pass 48dB"
+ },
+ {
+  "t": 22,
+  "d": 1,
+  "p": "8 Frequency A",
+  "display": 160
+ },
+ {
+  "t": 22,
+  "d": 2,
+  "p": "Type",
+  "item": "Analog Clip"
+ },
+ {
+  "t": 22,
+  "d": 2,
+  "p": "Drive",
+  "display": 8
+ },
+ {
+  "t": 22,
+  "d": 3,
+  "p": "Ratio",
+  "display": 10
+ },
+ {
+  "t": 22,
+  "d": 3,
+  "p": "Attack",
+  "display": 0.1
+ },
+ {
+  "t": 22,
+  "d": 3,
+  "p": "Release",
+  "display": 120
+ },
+ {
+  "t": 22,
+  "d": 3,
+  "p": "Threshold",
+  "display": -25
+ },
+ {
+  "t": 22,
+  "d": 4,
+  "p": "Mono",
+  "item": "On"
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "1 Filter Type A",
+  "item": "High Pass 48dB"
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "1 Frequency A",
+  "display": 25
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "8 Filter On A",
+  "item": "On"
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "8 Filter Type A",
+  "item": "High Shelf"
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "8 Frequency A",
+  "display": 10000
+ },
+ {
+  "t": 23,
+  "d": 0,
+  "p": "8 Gain A",
+  "raw": 1
+ },
+ {
+  "t": 23,
+  "d": 1,
+  "p": "Threshold",
+  "raw": -8
+ },
+ {
+  "t": 23,
+  "d": 1,
+  "p": "Ratio",
+  "raw": 0
+ },
+ {
+  "t": 23,
+  "d": 1,
+  "p": "Attack",
+  "raw": 6
+ },
+ {
+  "t": 23,
+  "d": 1,
+  "p": "Release",
+  "raw": 6
+ },
+ {
+  "t": 23,
+  "d": 2,
+  "p": "Type",
+  "item": "Soft Sine"
+ },
+ {
+  "t": 23,
+  "d": 2,
+  "p": "Drive",
+  "display": 1.5
+ },
+ {
+  "t": 23,
+  "d": 2,
+  "p": "Dry/Wet",
+  "display": 50
+ },
+ {
+  "t": 23,
+  "d": 3,
+  "p": "Mode",
+  "item": "True Peak"
+ },
+ {
+  "t": 23,
+  "d": 3,
+  "p": "Ceiling",
+  "display": -0.5
+ }
+]
