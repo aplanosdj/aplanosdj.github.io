@@ -20,13 +20,19 @@ import rois_live as L  # noqa: E402
 
 SHOW = [
     "song.tracks{DRUMS}.devices{Glue Compressor}.parameters{Threshold}",
-    "song.tracks{DRUMS}.devices{Glue Compressor}.parameters{Makeup}",
+    "song.tracks{DRUMS}.devices{Glue Compressor}.parameters{Output}",
     "song.tracks{MUSIC}.devices{Glue Compressor}.parameters{Threshold}",
-    "song.tracks{MUSIC}.devices{Glue Compressor}.parameters{Makeup}",
+    "song.tracks{MUSIC}.devices{Glue Compressor}.parameters{Output}",
     "song.tracks{MUSIC}.devices{Compressor}.parameters{Threshold}",
     "song.tracks{DRUMS}.mixer_device.volume",
     "song.tracks{MUSIC}.mixer_device.volume",
     "song.tracks{VOX}.mixer_device.volume",
+    "song.master_track.devices{EQ Eight}.parameters{4 Frequency A}",
+    "song.master_track.devices{EQ Eight}.parameters{4 Gain A}",
+    "song.master_track.devices{Glue Compressor}.parameters{Threshold}",
+    "song.master_track.devices{Limiter}.parameters{Device On}",
+    "song.master_track.devices{Limiter}.parameters{Input Gain}",
+    "song.master_track.devices{Limiter}.parameters{Ceiling}",
     "song.master_track.mixer_device.volume",
 ]
 NUM = re.compile(r"[-+]?\d*\.?\d+")
@@ -34,6 +40,8 @@ NUM = re.compile(r"[-+]?\d*\.?\d+")
 
 def number(s):
     s = (s or "").strip()
+    if s in ("On", "Off"):
+        return 1.0 if s == "On" else 0.0
     if "inf" in s:
         return -1000.0
     m = NUM.search(s)

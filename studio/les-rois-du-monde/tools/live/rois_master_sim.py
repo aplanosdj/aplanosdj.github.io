@@ -2,12 +2,13 @@
 """Predict the loudness of the master for more drive into its Limiter, from a recorded master take.
 
     uv run --with numpy --with soundfile --with pyloudnorm --with scipy \
-        python rois_master_sim.py MASTER.wav [target_lufs]
+        python rois_master_sim.py MASTER.wav [target_lufs] [ceiling_dbfs] [max_gain_db]
 
-The take already went through Live's Limiter, so its sample peak is the ceiling. For each extra gain
-from 0 to +6 dB the take is amplified and limited again by a simple look-ahead peak limiter at that
-ceiling (1.5 ms look-ahead, 80 ms release), then measured (integrated loudness, true peak). The gain
-that reaches target_lufs (default -8) is what to add to the Limiter's input gain.
+MASTER.wav is the master recorded with the Limiter switched off (or not yet limiting). For each
+gain from 0 to max_gain_db (default 12) the take is amplified and limited by a simple look-ahead
+peak limiter at ceiling_dbfs (default -0.5; 1.5 ms look-ahead, 100 ms release, as the set's
+Limiter), then measured (integrated loudness, true peak, largest gain reduction). The first gain
+that reaches target_lufs (default -8) is the Limiter input gain to use.
 """
 import math
 import sys
@@ -28,7 +29,7 @@ def true_peak_db(x):
     return 20 * math.log10(peak + 1e-12)
 
 
-def limit(x, sr, ceiling, lookahead_ms=1.5, release_ms=80.0, block=24):
+def limit(x, sr, ceiling, lookahead_ms=1.5, release_ms=100.0, block=24):
     n = len(x) // block * block
     peaks = np.abs(x[:n]).max(axis=1).reshape(-1, block).max(axis=1)
     need = np.minimum(1.0, ceiling / np.maximum(peaks, 1e-12))
@@ -48,18 +49,20 @@ def limit(x, sr, ceiling, lookahead_ms=1.5, release_ms=80.0, block=24):
 def main():
     x, sr = sf.read(sys.argv[1], dtype="float32", always_2d=True)
     target = float(sys.argv[2]) if len(sys.argv) > 2 else -8.0
+    ceiling = 10 ** ((float(sys.argv[3]) if len(sys.argv) > 3 else -0.5) / 20)
+    top = float(sys.argv[4]) if len(sys.argv) > 4 else 12.0
     meter = pyln.Meter(sr)
-    ceiling = float(np.abs(x).max())
-    print(f"take: {len(x) / sr:.1f} s, sample peak {20 * math.log10(ceiling):.2f} dBFS, "
+    print(f"take: {len(x) / sr:.1f} s, sample peak {20 * math.log10(float(np.abs(x).max())):.2f} dBFS, "
           f"{meter.integrated_loudness(x):.2f} LUFS")
     best = None
-    for g_db in np.arange(0.0, 6.01, 0.5):
-        y, _ = limit(x * 10 ** (g_db / 20), sr, ceiling)
+    for g_db in np.arange(0.0, top + 0.01, 0.5):
+        y, gr = limit(x * 10 ** (g_db / 20), sr, ceiling)
         lufs = meter.integrated_loudness(y)
-        print(f"  +{g_db:.1f} dB -> {lufs:6.2f} LUFS, true peak {true_peak_db(y):6.2f} dBTP")
+        print(f"  +{g_db:4.1f} dB -> {lufs:6.2f} LUFS, true peak {true_peak_db(y):6.2f} dBTP, "
+              f"max reduction {-20 * math.log10(1 - gr + 1e-12):5.2f} dB")
         if best is None and lufs >= target:
             best = g_db
-    print(f"gain to reach {target} LUFS: {'more than +6 dB' if best is None else f'+{best:.1f} dB'}")
+    print(f"gain to reach {target} LUFS: {f'more than +{top} dB' if best is None else f'+{best:.1f} dB'}")
 
 
 if __name__ == "__main__":
