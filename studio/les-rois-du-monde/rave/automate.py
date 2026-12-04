@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Rave Edit: write the arrangement automation into a COPY of the saved set (the source is never modified).
 
-    python3 automate.py SRC.als --list "TRACK" ["DEVICE NAME"]   # automatable parameters of a device (XML tags,
-                                                                 # stored value, range): to find tags and scales
-    python3 automate.py SRC.als --dry-run                        # resolve every target, print the plan
-    python3 automate.py SRC.als DST.als                          # write DST (refuses to overwrite)
+    python3 automate.py SRC.als --list "TRACK" ["DEVICE NAME"]     # automatable parameters of a device: XML path,
+                                                                   # stored value, range (to fill TAGS)
+    python3 automate.py SRC.als --plan RESOLVED.json --dry-run     # resolve every target, print the plan
+    python3 automate.py SRC.als DST.als --plan RESOLVED.json       # write DST (refuses to overwrite)
 
-The plan (PLAN below) is given per section of rave_song.json: a number holds the value over the section, a pair
-(a, b) ramps from a to b over the section, None leaves the parameter where the previous section left it.
-Envelope format as Live writes it: first event at Time -63072000, FloatEvent in the parameter's stored units,
-a sudden change as two events at the same time. Standard library only.
+RESOLVED.json comes from resolve_plan.py: lanes {track, device, param, device_class, current, min, max,
+segments [{from_bar, to_bar, a, b, interp}]} with values already in Live's internal units. A lane is found in the
+set by track name, device display name and TAGS[(device XML tag, parameter name)]; the stored value and range in
+the file must agree with what Live reported, otherwise the lane is refused (wrong tag or another scale).
+Tracks with a device named PUMP and no pump lane in the plan get the default depth per section (PUMP_DB).
+Envelope format as Live writes it: first event at Time -63072000, FloatEvent in stored units, a sudden change
+as two events at the same time. Standard library only.
 """
 import gzip
 import json
-import math
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -21,9 +23,6 @@ from pathlib import Path
 
 PRE = -63072000
 PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
-SECTIONS = ["INTRO", "KICK", "HATS", "GROOVE A", "GROOVE B", "BREAK 1", "BUILD 1", "DROP 1A", "DROP 1B", "DROP 1C",
-            "THEME", "PEAK 1", "BREAKDOWN", "BREAKDOWN THEME", "BUILD 2", "DROP 2A", "PEAK 2", "PEAK 3A", "PEAK 3B",
-            "OUTRO A", "OUTRO B"]
 
 
 def amt(db):
@@ -31,37 +30,43 @@ def amt(db):
     return round(1.0 - 10.0 ** (-db / 20.0), 4)
 
 
-# ------------------------------------------------------------------------------------------------ the plan
-# Pump depth per section in dB (track B: 8-12 dB in sparse sections, about 6 dB in the first drop, 3-5 dB with
-# the theme, none in the main breakdown; it keeps pulsing when the kick is out).
+# Default pump depth per section in dB (track B: 8-12 dB in sparse sections, about 6 dB in the first drop,
+# 3-5 dB with the theme, none in the main breakdown; it keeps pulsing when the kick is out).
 PUMP_DB = {"INTRO": 9, "KICK": 10, "HATS": 10, "GROOVE A": 10, "GROOVE B": 9, "BREAK 1": 4, "BUILD 1": (4, 8),
            "DROP 1A": 6, "DROP 1B": 6, "DROP 1C": 6, "THEME": 4, "PEAK 1": 4, "BREAKDOWN": 0,
            "BREAKDOWN THEME": 0, "BUILD 2": (0, 8), "DROP 2A": 6, "PEAK 2": 4, "PEAK 3A": 4, "PEAK 3B": 5,
            "OUTRO A": 9, "OUTRO B": 9}
-PUMP_TRACKS = {  # track: share of the depth above (the voice pumps with the music, a little less deep)
-    "ACID": 1.0, "LEAD": 1.0, "STAB m": 1.0, "STAB M": 1.0, "HOOVER": 1.0, "ARP": 1.0, "PAD": 1.0,
-    "RISER": 0.5, "IMPACT": 0.0, "NOISE": 0.7,
-    "VOX REFRAIN": 0.75, "VOX HOOK A": 0.75, "VOX HOOK B": 0.75, "VOX FX": 0.75,
-    "HALL": 1.0, "DELAY": 1.0, "PLATE": 1.0,
-}
-# Other lanes: (track, device display name, parameter key of TAGS, {section: value}); values in stored units.
-LANES = []
+PUMP_SHARE = {"RISER": 0.5, "IMPACT": 0.0, "NOISE": 0.7,
+              "VOX REFRAIN": 0.75, "VOX HOOK A": 0.75, "VOX HOOK B": 0.75, "VOX FX": 0.75}   # others 1.0
 
-# XML tag of each automated parameter, per device tag (filled from --list on the saved set).
-TAGS = {"PUMP": None}
+# (device XML tag, parameter name in Live) -> path of the parameter element inside the device.
+# Filled from `--list` on the saved set; a pair that is missing is reported, never guessed.
+TAGS = {}
+MIXER_TAGS = {"volume": "Volume"}
 
 
 # ------------------------------------------------------------------------------------------------ set access
 def tracks(ls):
     out = {}
-    for tr in list(ls.find("Tracks")) + [ls.find("MainTrack") if ls.find("MainTrack") is not None else ls.find("MasterTrack")]:
-        if tr is None:
-            continue
+    main = ls.find("MainTrack") if ls.find("MainTrack") is not None else ls.find("MasterTrack")
+    for tr in list(ls.find("Tracks")) + ([main] if main is not None else []):
         name = tr.find("Name/EffectiveName").get("Value")
         out[name] = tr
         if len(name) > 2 and name[1] == "-" and name[0] in "ABCDEFGHIJKL":
             out.setdefault(name[2:], tr)          # return tracks: "A-HALL" also as "HALL"
+    if main is not None:
+        out["MASTER"] = main
     return out
+
+
+def return_ids(ls):
+    """Return track name (without letter prefix) -> index of its send."""
+    names = []
+    for tr in ls.find("Tracks"):
+        if tr.tag == "ReturnTrack":
+            n = tr.find("Name/EffectiveName").get("Value")
+            names.append(n[2:] if len(n) > 2 and n[1] == "-" else n)
+    return {n: i for i, n in enumerate(names)}
 
 
 def devices(tr):
@@ -97,15 +102,13 @@ def automatable(dev):
 
 
 def fmt(v):
-    if isinstance(v, bool):
-        return "true" if v else "false"
     return f"{float(v):.10g}"
 
 
-def envelope_xml(env_id, pointee, pre, pts, etype="FloatEvent"):
-    ev = [f'<{etype} Id="0" Time="{PRE}" Value="{fmt(pre)}" />']
+def envelope_xml(env_id, pointee, pre, pts):
+    ev = [f'<FloatEvent Id="0" Time="{PRE}" Value="{fmt(pre)}" />']
     for i, (t, v) in enumerate(pts, start=1):
-        ev.append(f'<{etype} Id="{i}" Time="{fmt(t)}" Value="{fmt(v)}" />')
+        ev.append(f'<FloatEvent Id="{i}" Time="{fmt(t)}" Value="{fmt(v)}" />')
     return ET.fromstring(
         f'<AutomationEnvelope Id="{env_id}"><EnvelopeTarget><PointeeId Value="{pointee}" /></EnvelopeTarget>'
         f'<Automation><Events>{"".join(ev)}</Events><AutomationTransformViewState>'
@@ -113,52 +116,66 @@ def envelope_xml(env_id, pointee, pre, pts, etype="FloatEvent"):
         f'</Automation></AutomationEnvelope>')
 
 
-def lane_points(spec, sections, default, log=False):
-    """spec {section: value | (a, b) | None} -> (value before the song, [(time, value)])."""
-    pts, cur = [], None
-    for s in sections:
-        v = spec.get(s["name"])
-        t0, t1 = s["start_beat"], s["end_beat"]
-        if v is None:
-            continue
-        a, b = (v if isinstance(v, tuple) else (v, v))
-        if cur is None:
-            pre = a
-            pts.append((t0, a))
-        elif a != cur:
-            if pts[-1][0] != t0:
-                pts.append((t0, cur))
-            pts.append((t0, a))
+def points(segments):
+    """Segments [{from_bar, to_bar, a, b, interp, via}] (bars from 1, to_bar exclusive) -> (pre, [(beat, value)])."""
+    pts = []
+    for s in segments:
+        t0, t1 = (s["from_bar"] - 1) * 4.0, (s["to_bar"] - 1) * 4.0
+        a, b = float(s["a"]), float(s["b"])
+        if t1 <= t0:
+            raise ValueError(f"segment {s['from_bar']}-{s['to_bar']} has no length")
+        if not pts:
+            if t0 != 0:
+                raise ValueError("the first segment must start at bar 1")
+            pts.append((0.0, a))
+        else:
+            lt, lv = pts[-1]
+            if t0 < lt - 1e-9:
+                raise ValueError(f"segment at bar {s['from_bar']} starts before the previous one ends")
+            if lt < t0:
+                pts.append((t0, lv))               # hold
+            if lv != a:
+                pts.append((t0, a))                # jump
         if b != a:
-            if pts[-1][0] != t0:
-                pts.append((t0, a))               # hold up to the start of the ramp
-            if log and a > 0 and b > 0:
-                n = max(1, int(t1 - t0))
-                for i in range(1, n + 1):
-                    pts.append((t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)))
+            kind = s.get("interp", "lin")
+            if kind == "geo" and a > 0 and b > 0:
+                n = max(1, int(round(t1 - t0)))
+                pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n + 1)]
+            elif kind == "via" and s.get("via"):
+                mids = list(s["via"])
+                n = len(mids) + 1
+                pts += [(t0 + (t1 - t0) * i / n, float(mids[i - 1])) for i in range(1, n)] + [(t1, b)]
             else:
                 pts.append((t1, b))
-        cur = b
-    if not pts:
-        return default, [(0.0, default)]
-    if pts[0][0] > 0:
-        pts.insert(0, (0.0, pre))
     times = [t for t, _ in pts]
-    assert all(b >= a for a, b in zip(times, times[1:])), "times go backwards"
-    assert not any(a == b == c for a, b, c in zip(times, times[1:], times[2:])), "three events at one time"
-    return pre, pts
+    if any(x == y == z for x, y, z in zip(times, times[1:], times[2:])):
+        raise ValueError("three events at one time")
+    return pts[0][1], pts
 
 
-def build_plan():
-    plan = []
-    for track, share in PUMP_TRACKS.items():
-        spec = {}
-        for sec, d in PUMP_DB.items():
-            spec[sec] = tuple(amt(x * share) for x in d) if isinstance(d, tuple) else amt(d * share)
-        plan.append((track, "PUMP", "PUMP", spec, False, f"pump depth x{share}"))
-    for track, dev, key, spec, log in LANES:
-        plan.append((track, dev, key, spec, log, key))
-    return plan
+def default_pump(sections, share):
+    segs = []
+    for s in sections:
+        d = PUMP_DB[s["name"]]
+        a, b = (d if isinstance(d, tuple) else (d, d))
+        segs.append({"from_bar": s["first_bar"], "to_bar": s["last_bar"] + 1, "a": amt(a * share), "b": amt(b * share)})
+    segs[-1]["to_bar"] = 220
+    return segs
+
+
+def list_params(T, track, want):
+    tr = T[track]
+    for d in devices(tr):
+        if want and dev_name(d) != want:
+            continue
+        print(f'## {d.tag} "{dev_name(d)}"')
+        for path, e in automatable(d):
+            r = e.find("MidiControllerRange")
+            rng = f"{r.find('Min').get('Value')}..{r.find('Max').get('Value')}" if r is not None else "switch"
+            print(f"  {path:58s} {e.find('Manual').get('Value'):>14s}  [{rng}]")
+    mx = tr.find("DeviceChain/Mixer")
+    print("## Mixer: volume", mx.find("Volume/Manual").get("Value"), "sends",
+          [(h.get("Id"), h.find("Send/Manual").get("Value")) for h in mx.findall("Sends/TrackSendHolder")])
 
 
 def main():
@@ -172,45 +189,55 @@ def main():
     T = tracks(ls)
     if "--list" in a:
         i = a.index("--list")
-        tr = T[a[i + 1]]
-        want = a[i + 2] if len(a) > i + 2 else None
-        for d in devices(tr):
-            if want and dev_name(d) != want:
-                continue
-            print(f"## {d.tag} \"{dev_name(d)}\"")
-            for path, e in automatable(d):
-                r = e.find("MidiControllerRange")
-                rng = f"{r.find('Min').get('Value')}..{r.find('Max').get('Value')}" if r is not None else "switch"
-                print(f"  {path:60s} {e.find('Manual').get('Value'):>14s}  [{rng}]")
-        mx = tr.find("DeviceChain/Mixer")
-        print("## Mixer sends:", [h.get("Id") for h in mx.findall("Sends/TrackSendHolder")],
-              "volume", mx.find("Volume/Manual").get("Value"))
+        list_params(T, a[i + 1], a[i + 2] if len(a) > i + 2 else None)
         return 0
     dry = "--dry-run" in a
-    dst = None if dry else a[1]
+    plan_path = a[a.index("--plan") + 1] if "--plan" in a else None
+    rest = [x for i, x in enumerate(a[1:], 1) if not x.startswith("--") and a[i - 1] != "--plan"]
+    dst = None if dry else rest[0]
     if dst and (os.path.abspath(dst) == os.path.abspath(src) or os.path.exists(dst)):
         sys.exit(f"refuse to write {dst}: same as the source or already exists")
     song = json.loads((PROJECT / "build/rave_song.json").read_text(encoding="utf-8"))
-    sections = song["sections"]
-    assert [s["name"] for s in sections] == SECTIONS, "sections of rave_song.json differ from this script"
+    lanes = json.load(open(plan_path, encoding="utf-8"))["lanes"] if plan_path else []
+    have_pump = {l["track"] for l in lanes if l["device"] == "PUMP" and l["param"] == "LFO Amount"}
+    for name, tr in T.items():
+        if name in have_pump or (len(name) > 2 and name[1] == "-") or name == "MASTER":
+            continue
+        if any(dev_name(d) == "PUMP" for d in devices(tr)):
+            share = PUMP_SHARE.get(name, 1.0)
+            lanes.append({"track": name, "device": "PUMP", "param": "LFO Amount", "default": True,
+                          "segments": default_pump(song["sections"], share), "why": f"default pump depth x{share}"})
+    sends = return_ids(ls)
     errors, n = [], 0
-    for track, dev, key, spec, log, label in build_plan():
+    for lane in lanes:
+        label = f"{lane['track']} / {lane['device']} / {lane['param']}"
         try:
-            tr = T[track]
-            if dev == "MIXER":
-                e = tr.find("DeviceChain/Mixer/" + TAGS[key])
+            tr = T[lane["track"]]
+            if lane["device"] == "MIXER":
+                mx = tr.find("DeviceChain/Mixer")
+                if lane["param"].startswith("send "):
+                    e = mx.find(f"Sends/TrackSendHolder[@Id='{sends[lane['param'][5:]]}']/Send")
+                else:
+                    e = mx.find(MIXER_TAGS[lane["param"]])
             else:
-                tag = TAGS.get(key)
+                dev = find_device(tr, lane["device"])
+                tag = TAGS.get((dev.tag, lane["param"]))
                 if not tag:
-                    raise ValueError(f"no XML tag known for {key}")
-                e = find_device(tr, dev).find(tag)
+                    raise ValueError(f"no XML path known for ({dev.tag!r}, {lane['param']!r}): run --list and fill TAGS")
+                e = dev.find(tag)
             if e is None or e.find("AutomationTarget") is None:
-                raise ValueError("parameter not found")
+                raise ValueError("parameter not found in the set")
             manual = float(e.find("Manual").get("Value"))
-            pre, pts = lane_points(spec, sections, manual, log)
             r = e.find("MidiControllerRange")
             lo, hi = float(r.find("Min").get("Value")), float(r.find("Max").get("Value"))
-            bad = [v for _, v in pts if not lo - 1e-9 <= v <= hi + 1e-9]
+            if "current" in lane:
+                tol = 1e-3 * max(1.0, abs(hi - lo))
+                if abs(lo - lane["min"]) > tol or abs(hi - lane["max"]) > tol:
+                    raise ValueError(f"range in the file [{lo}, {hi}] differs from Live's [{lane['min']}, {lane['max']}]")
+                if abs(manual - lane["current"]) > 10 * tol:
+                    raise ValueError(f"value in the file {manual} differs from Live's {lane['current']}: wrong path?")
+            pre, pts = points(lane["segments"])
+            bad = [v for _, v in pts if not lo - 1e-6 <= v <= hi + 1e-6]
             if bad:
                 raise ValueError(f"values {bad[:3]} outside [{lo}, {hi}]")
             pointee = e.find("AutomationTarget").get("Id")
@@ -220,10 +247,10 @@ def main():
             env_id = 1 + max([int(x.get("Id")) for x in envs] or [-1])
             envs.append(envelope_xml(env_id, pointee, pre, pts))
             n += 1
-            print(f"auto {track:12s} {dev:16s} {label:22s} target {pointee:>6s} {len(pts) + 1:3d} points  "
+            print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  "
                   f"{min(v for _, v in pts):.4g}..{max(v for _, v in pts):.4g}")
         except (ValueError, KeyError) as ex:
-            errors.append(f"{track} / {dev} / {key}: {ex}")
+            errors.append(f"{label}: {ex}")
     for e in errors:
         print("ERROR", e)
     if errors:
