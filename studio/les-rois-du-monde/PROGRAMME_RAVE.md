@@ -1,6 +1,6 @@
 # Les Rois du Monde · aplanos Rave Edit · programme de production
 
-Document de pilotage pour Claude Code + AbletonMCP, Live 12 Suite (12.4.16). Il remplace le « Rituel Edit » à 145 BPM, rejeté par AMG le 4 décembre 2026. Modèle fourni : Kruise_Kontrol, « Stay Tonight », appelé ici « le track B ». Version du document : 0.1 (les lignes marquées « à compléter » dépendent d'analyses encore en cours).
+Document de pilotage pour Claude Code + AbletonMCP, Live 12 Suite (12.4.16). Il remplace le « Rituel Edit » à 145 BPM, rejeté par AMG le 4 décembre 2026. Modèle fourni : Kruise_Kontrol, « Stay Tonight », appelé ici « le track B ». Version du document : 0.2.
 
 ## 0. Constat et cap
 
@@ -88,7 +88,7 @@ Matière retenue, selon ta demande : le refrain de l'original et deux hooks.
 | 7 | **On s'fout pas mal / de la morale** | refrain + hook B, coupé en deux moitiés |
 | 8 | On sait bien qu'on fait pas de mal | refrain |
 
-- **Source** : les stems vocaux déjà sur le Mac (six passages du refrain repérés, mesures 25, 49, 65, 73, 81 et 89 de l'original). Découpe par vers et par moitié de hook, étirement à 155 BPM, fichiers rangés dans le projet. Choix des meilleures prises : à compléter (analyse en cours).
+- **Source** : les stems vocaux déjà sur le Mac (six passages du refrain repérés, mesures 25, 49, 65, 73, 81 et 89 de l'original). Découpe par vers et par moitié de hook, étirement à 155 BPM, fichiers rangés dans le projet. Prises retenues : tout vient du refrain 1 (chœur d'hommes harmonisé, sans voix solo par-dessus, pauses les plus propres). Les refrains 3 à 6 (chœur ajouté, ad-lib du soliste) restent en réserve pour épaissir les peaks. L'original est à 115,000 BPM constant ; le stem à 145 BPM de la première version est en réalité vers 144,75 BPM et 33 ms en retard : le découpage mesure, il ne suppose pas.
 - **Placement des hooks sur la grille riff** : l'appel (« À quoi ça sert », « On s'fout pas mal ») sur la mesure 1 ou 2 ; la réponse (« d'être sur la terre », « de la morale ») à cheval sur les mesures 3 et 4, où elle retombe sur Ré♭ comme dans l'original. Le delay remplit le vide entre les deux.
 - **Chaîne de fusion**, par piste : passe-haut 180 Hz, creux vers 400 Hz, présence vers 4 kHz ; compression 4:1 ; saturation douce pour passer à travers les saws ; doubleur pour la largeur. Sur le groupe : Glue Compressor, la même pompe que la musique, les mêmes retours (`A HALL`, `B DELAY`). Throws de delay automatisés sur les fins de phrase.
 - **Niveau** : dans les drops, la voix sort 2 à 4 LU sous le bus musique (v1 : 10 à 11 dB au-dessus) ; dans le break principal, elle est devant.
@@ -145,7 +145,7 @@ Installation : navigateur de Live, Places > Packs > Available Packs, icône de t
 
 - Le track B est sur l'EP « Millennium Anthems », autoproduit sur Bandcamp (28 juillet 2023), étiqueté hardtrance, eurotrance, rave.
 - Kulør ne sort plus de nouveautés depuis janvier 2024 ; HATE est une chaîne de premières (YouTube, SoundCloud) ; ARTS est d'abord techno (133 à 145 BPM). « Sortable sur ces labels » se lit donc comme un niveau de qualité et une couleur, pas comme un plan de sortie.
-- Mama Told Ya (Anetha) : à compléter (recherche en cours).
+- Mama Told Ya (Anetha, fondé en 2019) : label de vinyles et de compilations (série des quatre éléments, dernière en date MTY-FEU, avril 2025), décrit comme techno rapide, acid, trance, hard groove, rave et textures expérimentales ; chaque sortie d'artiste porte une collaboration avec Anetha. Pas d'appel à démos public trouvé. Ce que cela impose au track : une idée forte et personnelle (ici le refrain français traité comme un chant de rave), un groove qui tient sans la voix, de l'acid et du grain plutôt qu'une trance propre et lisse. Le BPM et les tonalités du catalogue n'ont pas été mesurés.
 - **Droits** : un edit bâti sur l'enregistrement original ne peut pas sortir commercialement sans autorisation (voix et composition). La voie normale de la scène est le téléchargement gratuit ou une première SoundCloud ; une sortie label demanderait des voix rechantées et une licence.
 
 ## 9. Phases
@@ -165,3 +165,4 @@ Repères de pilotage par l'IA, vérifiés sur ta machine : Live 12.4 accepte par
 ## 10. Journal
 
 - 4 décembre 2026 : Rituel Edit rejeté. Profil du track B mesuré (tempo, structure, bandes, pompe, kick, basse). Inventaire des sons du Mac et du catalogue de packs. Programme 0.1 rédigé ; construction lancée.
+- 4 décembre 2026 (soir) : analyse de la voix terminée (six refrains, mélodie, points de coupe). Outil de mesure `rave/analyze.py` vérifié : le track B mesuré contre lui-même donne des écarts nuls, le Rituel Edit ressort avec 117 écarts sur 155 (basses trop fortes dans les montées, aigus et largeur absents, pompe en rampe au lieu d'un créneau). Recherche Mama Told Ya ajoutée. Travail interrompu deux fois par la limite d'utilisation du compte ; le Mac s'est déconnecté, la construction dans Live reprend dès qu'il se reconnecte.
