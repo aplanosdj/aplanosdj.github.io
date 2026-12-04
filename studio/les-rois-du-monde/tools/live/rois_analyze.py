@@ -142,7 +142,7 @@ def bandpass(x, sr, f0, q):
     w0 = 2 * np.pi * f0 / sr
     al = np.sin(w0) / (2 * q)
     b = np.array([al, 0, -al]) / (1 + al)
-    a = np.array([1, -2 * np.cos(w0), 1 - al]) / (1 + al)
+    a = np.array([1 + al, -2 * np.cos(w0), 1 - al]) / (1 + al)
     return signal.lfilter(b, a, x, axis=0)
 
 
