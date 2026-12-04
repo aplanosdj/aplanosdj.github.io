@@ -124,13 +124,13 @@ SEEN_ITEMS = {   # (device, parameter): items seen working
 }
 # Doubts that a correct name does not settle: what the value does. Printed by `rig.py --unsure`.
 DOUBTS = {
-    ("Auto Pan-Tremolo", "Phase Offset|Offset"):
+    ("Auto Pan-Tremolo", "LFO Offset"):
         "180 puts the quiet half on the beat only if the LFO starts on its loud half at 0: not checked on a "
         "running Live (r 1.14, r 5.1). If the layers are loud ON the beat, use 0 (or Invert).",
-    ("Auto Pan-Tremolo", "Amount"):
+    ("Auto Pan-Tremolo", "LFO Amount"):
         "How Amount maps to dB is not verified. If it acts on linear gain: 33 % = 3.5 dB, 52 % = 6.3 dB, "
         "60 % = 8 dB, 74 % = 11.7 dB (r 1.14).",
-    ("Auto Pan-Tremolo", "Shape"):
+    ("Auto Pan-Tremolo", "LFO Wave"):
         "Positive Shape should round the sine toward a square (manual); the sign and the range are not verified.",
     ("Wavetable", "Osc 1 Pos"):
         "Raw 0.667 should be the sawtooth of Basic Shapes (r 1.1: 'about 67 %, check the shape in the display').",
@@ -195,7 +195,7 @@ def EQ(name, hp=None, bells=(), shelf=None, lp=None, hp_slope=48, lp_slope=48, n
         p.update({"1 Filter On A": ON, "1 Filter Type A": "High Pass %ddB" % hp_slope, "1 Frequency A": hz(hp)})
     for n, (f, g, q) in zip((2, 3, 4, 5), bells):
         p.update({"%d Filter On A" % n: ON, "%d Filter Type A" % n: "Bell", "%d Frequency A" % n: hz(f),
-                  "%d Gain A" % n: db(g), "%d Resonance A" % n: q})
+                  "%d Gain A" % n: db(g), "%d Q A" % n: q})
     if shelf:
         p.update({"7 Filter On A": ON, "7 Filter Type A": "High Shelf", "7 Frequency A": hz(shelf[0]),
                   "7 Gain A": db(shelf[1])})
@@ -212,12 +212,12 @@ def PUMP(amount, note=""):
     automated later on the device named PUMP. Always the last dynamic stage of a chain, so the sends pump too."""
     return D("Auto Pan-Tremolo", "PUMP", {
         "Mode": "Tremolo",                  # both channels together: a volume gate, not a panner
-        "Waveform": "Sine",                 # sine pushed toward a square by Shape: no clicks on held chords
-        "Shape": "80 %",
-        "Time Mode": "Synced",
-        "Synced Rate|Sync Rate": "1/4",     # one cycle per beat
-        "Phase Offset|Offset": 180,         # degrees: quiet half first (see DOUBTS)
-        "Amount": "%g %%" % amount,
+        "LFO Wave": "Square",               # track B's pump is a square: shut on the beat, open on the off-beat 8th
+        "LFO Mode": "16th",
+        "LFO 16th": 4,                      # 4 sixteenths = one cycle per beat
+        "LFO Offset": 180,                  # degrees: quiet half first (see DOUBTS; checked by the measuring pass)
+        "LFO Phase": 0,                     # left and right together
+        "LFO Amount": "%g %%" % amount,
     }, note=note)
 
 
@@ -252,7 +252,7 @@ def CHORUS(name, mode, rate, amount, width, wet, feedback=None, hpf=None, note="
     if feedback is not None:
         p["Feedback"] = "%g %%" % feedback
     if hpf:
-        p.update({"HPF Enabled": ON, "HPF Frequency": hz(hpf)})
+        p.update({"HP On": ON, "HP Freq": hz(hpf)})
     return D("Chorus-Ensemble", name, p, note=note)
 
 
@@ -405,7 +405,7 @@ RIG = {
                 "LP Mod Amt 1": 0.6,                 # envelope 2 opens the filter on every note
                 "Env 2 Attack": MIN, "Env 2 Decay": "220 ms", "Env 2 Sustain": MIN,
                 "Env 1 Attack": MIN, "Env 1 Decay": "800 ms", "Env 1 Sustain": MAX, "Env 1 Release": "40 ms",
-                "Glide Time|Glide": "60 ms", "Legato": ON,   # slide only where the score overlaps two notes
+                "Glide Time|Glide": "60 ms", "Legato On": ON,   # slide only where the score overlaps two notes
             }, props={"voice_mode_index": 1},        # 0 Poly, 1 Mono, 2 Stereo, 3 Unison
                 note="303 type: one saw, resonant 24 dB low-pass with envelope, mono with glide (r 1.6)"),
             EQ("ACID EQ", hp=200, note="r 1.6: low cut 200 Hz, it plays in the bass octave"),
@@ -456,7 +456,7 @@ RIG = {
         "chain": [
             D("Drift", "ARP PLUCK", {
                 "Osc 1 Wave": "Saw", "Osc 2 On": ON, "Osc 2 Wave": "Saw", "Osc 2 Oct": Raw(0, expect="0"),
-                "Osc 2 Detune": "0.15 st", "Noise On": OFF,
+                "Osc 2 Detune": 0.15, "Noise On": OFF,
                 "LP Type": "II", "LP Freq": "700 Hz", "LP Res": 0.25,
                 "LP Mod Amt 1": 0.6,                 # envelope 2 snaps the filter open: the pluck
                 "Env 2 Attack": MIN, "Env 2 Decay": "130 ms", "Env 2 Sustain": MIN,
@@ -571,13 +571,13 @@ RIG = {
             D("Utility", "MASTER BASS MONO", {"Bass Mono": ON, "Bass Freq": "120 Hz"}, note="mono below 120 Hz (r 2.5 step 1)"),
             EQ("MASTER EQ", hp=25, hp_slope=12, note="only a 12 dB low cut at 25 Hz; tonal moves wait for a measurement"),
             D("Glue Compressor", "MASTER GLUE", {
-                "Ratio": "2", "Attack": "30", "Release": ".2",
+                "Ratio": "2", "Attack": "30", "Release": Raw(1, expect=".2"),
                 "Threshold": "-10 dB",               # start value: about 2 dB of reduction on the kick peaks
             }, note="r 2.5 step 3"),
             SAT("MASTER CLIP", "Soft Sine", 3, out=0, note="soft clip that shaves the kick peaks before the limiter"),
             D("Limiter", "MASTER LIMIT", {
                 "Ceiling": "-0.3 dB", "Lookahead": "3 ms",
-                "Gain": "+4 dB",                     # raised by the measuring pass toward -7 LUFS integrated,
+                "Input Gain": "+4 dB",                     # raised by the measuring pass toward -7 LUFS integrated,
             }, note="drop about -5.7 LUFS short-term; back off if it takes more than 3 to 4 dB (r 2.5 step 5)"),
         ],
         "mix": None,                                 # the master fader stays where it is
