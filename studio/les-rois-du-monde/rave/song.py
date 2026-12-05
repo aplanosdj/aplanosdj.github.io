@@ -253,12 +253,11 @@ HOOVER_BARS = {
     "DROP 2A":  "...h...h...h.H.h",
     "PEAK 3B":  "...h.H.h",
 }
-# v03: what the HOOVER plays, two half-bar accents at 189.5 and 193.5 only (95 notes -> 8): the hoover did the lead's
-# answering job a second time and the label has no hoover precedent; the producer's motif stays as a signature.
-# Both lie in gaps of the riff (HOOVER_BARS, PEAK 3B), so lead and hoover never meet (check 7). v02: HOOVER_BARS.
-HOOVER_PLAY = {
-    "PEAK 3B":  "...h...h",
-}
+# v03: what the HOOVER plays (v02: HOOVER_BARS, which the riff still reads). The arrangement review kept two
+# half-bar accents in PEAK 3B (95 notes -> 8); the producer's listening test removed the hoover entirely.
+HOOVER_PLAY = {}     # v03: no hoover at all. The producer heard it as the parasitic noise before the words
+                     # (listening test on the v02 set, bars 84-88: muting HOOVER removed it). Review value:
+                     # {"PEAK 3B": "...h...h"}; v02: HOOVER_BARS.
 
 # ACID: (step, L = bass octave / H = one octave up[, a = accent 127, s = slide: overlaps the next note by a
 # 32nd]). Never on the beat (the kick), never below the bass root.
@@ -369,6 +368,7 @@ ACID_LP_MAX = "3 kHz"            # check 1: no ACID LP Freq ramp goes higher (th
 DJ_INTRO = (9, 22)
 DJ_WINDOWS = [(9, 24), (202, 217)]
 OUTRO_BARE = (210, 217)
+OUTRO_BARE_TRACKS = ("KICK", "BASS OFF", "BASS OCT", "CRASH")    # a clap there needs the producer's OK, and "CLAP" here
 SYNTHS = ("ACID", "LEAD", "STAB m", "STAB M", "HOOVER", "ARP", "PAD")
 TRANSITION_FX = ("ROLL", "NOISE", "RISER", "IMPACT")
 # v03 review d.1 targets, held by check 10: ROLL notes (v02 244; 26 + 48 in the builds and 3 fills of 4) and bars
@@ -1252,7 +1252,7 @@ def self_checks(parts, pl, key_shift: int):
     a, b = OUTRO_BARE
     bad += [f"{name}: sounds in {a}-{b}, which hold only kick, bass and crash under the VOX FX lines "
             f"(bars {sounding(name, a, b)[:4]})" for name in MIDI_TRACKS
-            if name not in ("KICK", "BASS OFF", "BASS OCT", "CRASH") and sounding(name, a, b)]
+            if name not in OUTRO_BARE_TRACKS and sounding(name, a, b)]
     return bad
 
 

@@ -163,7 +163,7 @@ FX_ROLES = ("riser", "impact", "noise_up", "noise_down")
 PROCESSING = {
     "clap": "Transpose 0. High-pass 200 Hz. Send to PLATE. Level by ear against the kick (target: under the kick by 6 to 8 dB peak).",
     "snare": "Roll and fills only. High-pass 150 Hz; in rolls automate Simpler volume or velocity up and a high-pass from 150 Hz to 1 kHz.",
-    "perc": "v03 track PERC, the gallop: the 16th after each kick (steps 1, 5, 9, 13 at 64 / 100), drops and peaks only. Note 60, Transpose 0. High-pass 80 Hz, low-pass 3 kHz at 24 dB (nothing in 4-16 kHz), no sends, peak 10 dB under the kick.",
+    "perc": "v03 track PERC, the gallop: the 16th after each kick (steps 1, 5, 9, 13 at 64 / 100), drops and peaks only. Note 60, Transpose 0. High-pass 80 Hz, low-pass 3 kHz at 48 dB (about -20 dB at 4 kHz, -48 dB at 6 kHz), no sends, peak 10 dB under the kick.",
     "hat_open": "Off-beat 8th. High-pass 6 kHz. Keep the tail under an 8th (194 ms): if len20_ms is longer, 1-Shot Fade Out or Classic decay so that it is silent before the next kick. Target +7 dB above 7 kHz against the on-beat level.",
     "hat_closed": "16ths. High-pass 7 kHz. Velocity to volume 40 to 60 % so the accents of the pattern are heard.",
     "ride": "Peaks only. High-pass 5 kHz, 2 to 3 dB under the open hat. Converted from AIFF.",

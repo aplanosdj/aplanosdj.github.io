@@ -41,7 +41,7 @@ NO_KICK = [(1, 8), (57, 72), (121, 145)]      # bars without any kick
 NO_BASS = [(1, 24), (57, 64), (121, 140), (145, 145)]
 ```
 
-- Bar 72 is near silence (bare vocal). Bar 145 is an extra bar of noise before the final drop. A crash and an impact mark the first beat after each kick-out bar.
+- Bar 72 is near silence (bare vocal). Bar 145 is an extra bar of noise before the final drop. A crash marks the first beat after each kick-out bar (and bar 9); since v03 the impact hits only the drop downbeats 73 and 146 (`IMPACT_ONLY` in song.py).
 - Chord grids restart at the first bar of each section.
   - `R` (riff, 4 bars, one chord per bar): `Ebm | Gb | Abm7 | Db`. Bass roots Eb2 (77.8 Hz), Gb2 (92.5), Ab2 (103.8), Db2 (69.3).
   - `C` (chorus, 2 bars, two chords per bar): `Ebm Abm7 | Db Bb7/D`. Bass roots Eb2, Ab2 | Db2, D2 (73.4).
