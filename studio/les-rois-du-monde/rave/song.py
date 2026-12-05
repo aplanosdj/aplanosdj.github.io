@@ -635,15 +635,15 @@ AUTOMATION += [
 ]
 LEAD_LP_MAX = "4.8 kHz"          # check 1: no LEAD Flt 1 Freq ramp goes higher (nothing new in 4-16 kHz)
 # v03 LEAD, its sidechain: PUMP (rig_data.py, Auto Pan-Tremolo) ducks the LEAD on every beat, as deep as the "PUMP dB"
-# column of lead_v3_spec.md section 2.1 (automate.PUMP_DB). The lane is exactly the one resolve_plan.default_pump_lanes()
-# would compute for the LEAD alone: PUMP_SHARE 1.0, LFO Amount = automate.amt(dB) (6 dB = 50 %) shown "%.1f %%", one
-# segment per section, a ramp where PUMP_DB gives two depths, the last segment on through the tail to the end of the set
-# (bar 220, exclusive). Written out here, so song.py stays standard library; check 1 (lead_pump_lane()) compares it with
-# automate.py's arithmetic when automate.py sits next to song.py. resolve_plan.py runs with --no-default-pump: the 16
-# other PUMPs keep the static depth they had in v02, when no PUMP had a lane (the producer approved kick and bass so).
-# The hold is the static LFO Amount of the LEAD's PUMP in rig_data.py; the ramps cover the whole set, so the lane never
-# plays it. v03_pass.py switches PUMP on, and SIDECHAIN off, once this lane is in build/automation_plan.json
-# (NEEDS_LANE). v02: PUMP off (sc_pass.py), SIDECHAIN on.
+# column of lead_v3_spec.md section 2.1 (automate.PUMP_DB). The lane is exactly the one that
+# resolve_plan.default_pump_lanes() would compute for the LEAD alone: PUMP_SHARE 1.0, LFO Amount = automate.amt(dB)
+# (6 dB = 50 %) shown "%.1f %%", one segment per section, a ramp where PUMP_DB gives two depths, the last segment on
+# through the tail to the end of the set (bar 220, exclusive). Written out here, so song.py stays standard library;
+# check 1 (lead_pump_lane()) compares it with automate.py's arithmetic when automate.py sits next to song.py.
+# resolve_plan.py runs with --no-default-pump: the 16 other PUMPs keep the static depth they had in v02, when no PUMP
+# had a lane (the producer approved kick and bass so). The hold is the static LFO Amount of the LEAD's PUMP in
+# rig_data.py; the ramps cover the whole set, so the lane never plays it. v03_pass.py switches PUMP on, and SIDECHAIN
+# off, once this lane is in build/automation_plan.json (NEEDS_LANE). v02: PUMP off (sc_pass.py), SIDECHAIN on.
 AUTOMATION += [
     ("LEAD", "PUMP", "LFO Amount", "lin", "45 %",
      [(1, 8, "64.5 %", "64.5 %"),            # INTRO 9 dB
@@ -1887,9 +1887,9 @@ def lead_pump_lane(pl=None, am=None):
                    f"song.py {'; song.py '.join(diff)}")
         return bad, ""
     vals = [float(x[k][:-2]) for x in segs for k in ("a", "b")]
-    return bad, (f"LEAD PUMP lane: equals resolve_plan.default_pump_lanes() for the LEAD (automate.PUMP_DB x {share:g}, "
-                 f"amt, '%.1f %%'): {len(segs)} segments, bars 1-220, {min(vals):.1f} % .. {max(vals):.1f} %, hold "
-                 f"{hold} ({getattr(am, '__file__', am)})")
+    return bad, (f"LEAD PUMP lane: equals resolve_plan.default_pump_lanes() for the LEAD (automate.PUMP_DB x "
+                 f"{share:g}, amt, '%.1f %%'): {len(segs)} segments, bars 1-220, {min(vals):.1f} % .. "
+                 f"{max(vals):.1f} %, hold {hold} ({getattr(am, '__file__', am)})")
 
 
 def lead_table_problems():
