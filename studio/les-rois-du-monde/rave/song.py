@@ -271,7 +271,11 @@ STAB_PATTERNS = {
 
 HAT16_VEL = [92, 58, 100, 64, 92, 58, 100, 70, 92, 58, 100, 64, 92, 62, 100, 80]
 FILL = [(8, 70), (10, 82), (12, 92), (13, 102), (14, 112), (15, 124)]      # ROLL in a kick-out bar
-FILL_BARS = [b for b in KICK_OUT_BARS if b not in SILENT_BARS]
+# v03: no fill in the kick-out bar right before a full chorus. The producer heard noise "just before the words";
+# on the v01 recordings (measure/pre_vox.py) that fill was the loudest 4-16 kHz source in the 2 beats before
+# the choruses at bars 41, 121, 162 and 178, with the master's 4-16 kHz level 10-15 dB above the groove's.
+CHORUS_BARS = sorted(bar for spec in VOCALS_SPEC.values() for _, part, bar, _ in spec if part == "full")
+FILL_BARS = [b for b in KICK_OUT_BARS if b not in SILENT_BARS and b + 1 not in CHORUS_BARS]
 # Build rolls: (first bar, last bar, notes per beat), velocity rising over the whole roll.
 ROLLS = {
     "BUILD 1": [(65, 68, 2), (69, 70, 4), (71, 71, 8)],          # bar 72 is the silence
@@ -980,15 +984,20 @@ def self_checks(parts, pl, key_shift: int):
             if any(t < beat(bar + 1) - EPS and t + d > beat(bar) + EPS for _, t, d, _ in parts[name]):
                 bad.append(f"{name}: sounds in the silent bar {bar}")
 
-    # 9. hats, ride, bass and stabs run on through a kick-out bar (the fill of the ROLL sits on top)
-    for bar in FILL_BARS:
+    # 9. hats, ride, bass and stabs run on through a kick-out bar (the fill of the ROLL sits on top, except
+    #    before a full chorus, where the roll keeps quiet for the 2 beats before the pick-up)
+    for bar in [b for b in KICK_OUT_BARS if b not in SILENT_BARS]:
         for names in (["HAT OFF"], ["HAT 16"], ["RIDE"], ["BASS OCT"], ["ACID"], ["STAB m", "STAB M"]):
             n0, n1 = (sum(1 for name in names for _, t, _, _ in parts[name] if beat(b) <= t < beat(b + 1))
                       for b in (bar - 1, bar))
             if bool(n0) != bool(n1) and bar not in BASS_REST_BARS:
                 bad.append(f"{names[0]}: {'stops' if n0 else 'starts'} in the kick-out bar {bar}")
-        if sum(1 for _, t, _, _ in parts["ROLL"] if beat(bar) <= t < beat(bar + 1)) != len(FILL):
-            bad.append(f"ROLL: no fill in the kick-out bar {bar}")
+        want = len(FILL) if bar in FILL_BARS else 0
+        if sum(1 for _, t, _, _ in parts["ROLL"] if beat(bar) <= t < beat(bar + 1)) != want:
+            bad.append(f"ROLL: the kick-out bar {bar} should hold {want} fill notes")
+    for bar in CHORUS_BARS:
+        if any(beat(bar) - 2.5 - EPS <= t < beat(bar) for _, t, _, _ in parts["ROLL"]):
+            bad.append(f"ROLL: sounds in the 2 beats before the pick-up of the chorus at bar {bar}")
     for (a, b, n) in [x for stages in ROLLS.values() for x in stages]:
         got = sum(1 for _, t, _, _ in parts["ROLL"] if beat(a) <= t < beat(b + 1))
         if got != (b - a + 1) * 4 * n:
