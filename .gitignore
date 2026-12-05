@@ -7,3 +7,6 @@ _vocal_145.wav
 
 # generated Live sets (rebuilt by the scripts)
 studio/**/build/*.als
+
+# value cache of rave/live.py (machine-local)
+studio/**/param_cache.json

@@ -21,6 +21,7 @@ Paths: `song...` or `app...`, attributes joined by dots, sequence items by `[n]`
 display name). Every write is read back; a failed op raises LiveError with the op in the message.
 """
 import json
+import os
 import re
 import socket
 import subprocess
@@ -29,6 +30,10 @@ import time
 from pathlib import Path
 
 HOST, PORT = "127.0.0.1", 9877
+# Internal values found by _search, so that a second run sets each value in one call instead of ~200 display
+# lookups (they freeze Live's screen). Key: parameter name, range and wanted number; an entry is used only if
+# Live still displays exactly the same text for it.
+CACHE = Path(__file__).resolve().parent / "param_cache.json"
 NUM = re.compile(r"[-+]?\d*\.?\d+(?:e[-+]?\d+)?", re.I)
 
 
@@ -62,6 +67,7 @@ class Live:
         self.timeout = timeout
         self.log = log or (lambda *a: print(*a, flush=True))
         self._ref = None
+        self._pc = None
 
     # ------------------------------------------------------------------ transport
     def send(self, cmd_type, params=None):
@@ -252,7 +258,32 @@ class Live:
                 raise LiveError(f"{p} ({name}): shows {shown!r}, wanted {want!r}")
         return shown
 
+    def _cache(self):
+        if self._pc is None:
+            try:
+                self._pc = json.loads(CACHE.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                self._pc = {}
+        return self._pc
+
     def _search(self, p, name, lo, hi, w):
+        """Internal value whose display is closest to `w`, from the cache when Live confirms it."""
+        key = "%s|%.9g|%.9g|%.9g" % (name, lo, hi, w)
+        pc = self._cache()
+        hit = pc.get(key)
+        if hit and self.call(p + ".str_for_value", hit[0]) == hit[1]:
+            return hit[0]
+        best = self._search_live(p, name, lo, hi, w)
+        pc[key] = [best, self.call(p + ".str_for_value", best)]
+        try:
+            tmp = CACHE.with_name(CACHE.name + ".tmp")
+            tmp.write_text(json.dumps(pc, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, CACHE)
+        except OSError:
+            pass
+        return best
+
+    def _search_live(self, p, name, lo, hi, w):
         best = None
         for rnd in range(4):
             vs = [lo + (hi - lo) * i / 50.0 for i in range(51)]
