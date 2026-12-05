@@ -17,7 +17,8 @@ nothing metallic, and the FX before the words get quieter and drier.
 
 Groups (--only takes group names; default: all but the optional ones, in this order; --check: all of them):
   ROLL     the build roll, darker and lower: ROLL EQ low-pass (12 dB since v02) 5.5 -> 4 kHz, ROLL SMP Transpose
-           0 -> -5 st, fader -16.3 -> -18.3 dB, sends HALL -18 dB and PLATE -14 dB -> off
+           0 -> -5 st (a change from v02: written only from 0 st), fader -16.3 -> -18.3 dB, sends HALL -18 dB and
+           PLATE -14 dB -> off
   NOISE    the sweeps: NOISE EQ low-pass 12 dB at 6 kHz (band 8, unused so far), NOISE WIDTH 140 -> 100 %, send
            HALL -10 dB -> off. The peak level "rel -12 -> -22" is the fader: rig.py derives the fader from
            rig_data.mix(rel, ...), here -6.0 -> -16.0 dB
@@ -36,11 +37,21 @@ Groups (--only takes group names; default: all but the optional ones, in this or
 PERC is not here: rig.py builds its chain from rig_data.py.
 
 As v02_pass.py: values are absolute and every write is read back (each device is read again once its values are
-set, which also catches a value moved by a later setting), so a second run sets the same values again. Faders:
-the review gives them as changes from v02, so each one has its v02 value here; a fader that shows neither its v02
-nor its v03 value was moved since v02 and is not written (reported). Nothing automated is overridden: an automated
-parameter, fader or send is reported, not written. No device, track or clip is added or deleted. The set is not
-saved (the producer presses Cmd+S). Exit 0; 2 if anything failed or, with --check, did not resolve.
+set, which also catches a value moved by a later setting), so a second run sets the same values again.
+  Checked before writing: before the first write on a device, every value for it is checked against what Live
+shows (parameter name, item, range and unit, automation, the guard below). If one fails, nothing is written on that
+device; --dry-run and --check make the same checks.
+  Items: an item (an EQ Eight band type) is found by its name, exact or case-insensitive, never by the number in it,
+since "Low Pass 12dB" and "High Pass 12dB" hold the same 12. live.py and rig.py fall back to that number; this pass
+writes the item's index in Live's list itself.
+  Order: a band switch is written after the type and frequency of its band, and the first failed write stops the
+device, so a band is never left switched on at another type.
+  Changes from v02: the review gives the faders and the ROLL transpose as changes from v02, so each one has its v02
+value here (FADERS, GUARDED). One that shows neither its v02 nor its v03 value was changed since v02: it is reported,
+with the value the change gives from there, and not written.
+  Nothing automated is overridden: an automated parameter, fader or send is reported, not written. No device, track
+or clip is added or deleted. The set is not saved (the producer presses Cmd+S).
+  Exit 0; 2 if anything failed, did not resolve or would not be written (in every mode, --check and --dry-run too).
 """
 import argparse
 import contextlib
@@ -60,6 +71,9 @@ SEND_OFF = "-inf dB"     # a send that goes: Live's lowest value
 ON = rig_data.ON         # a switch, as rig_data.py writes it: True sets the parameter's maximum (live.py set_param),
                          # whatever names Live gives its two states
 DB_TOL = 0.15            # faders and sends, as v02_pass.py and rig.py
+# A number with an optional unit ("4 kHz", "-5 st", "2 s", "-inf dB"): any other text with a letter is an item name.
+QUANTITY = re.compile(r"\s*[-+]?\s*(?:\d*\.?\d+(?:e[-+]?\d+)?|inf)\s*(?:khz|hz|ms|sec|s|db|%|st|ct|cents?|°|deg)?\s*",
+                      re.I)
 
 
 class Rel:
@@ -76,11 +90,13 @@ class Rel:
 # (track, device display name, {parameter as Live shows it: value as Live displays it}); {"raw": x, "expect": text}
 # sets an internal value (whole semitones, as v02_pass.py) whose display must then read `expect`. Where a frequency
 # is a low-pass of an EQ Eight band, the band's switch and type are restated with their v02 values: the values stay
-# absolute, and --check shows that band 8 really is that low-pass before its frequency is moved.
+# absolute, and --check shows that band 8 really is that low-pass before its frequency is moved (the type is
+# compared by its name). Inside a device the writes go: switches turned off, the rest in this order, switches
+# turned on (write_rank).
 ROLL = [
     ("ROLL", "ROLL EQ", {"8 Filter On A": ON, "8 Filter Type A": "Low Pass 12dB",     # both as v02_pass.py TOP
                          "8 Frequency A": "4 kHz"}),                                  # v02 5.5 kHz
-    ("ROLL", "ROLL SMP", {"Transpose": {"raw": -5, "expect": "-5 st"}}),   # v02 0 st: a 4th lower, darker
+    ("ROLL", "ROLL SMP", {"Transpose": {"raw": -5, "expect": "-5 st"}}),   # v02 0 st: a 4th lower, darker (GUARDED)
 ]
 NOISE = [
     ("NOISE", "NOISE EQ", {"8 Filter On A": ON, "8 Filter Type A": "Low Pass 12dB", "8 Frequency A": "6 kHz"}),
@@ -113,8 +129,9 @@ FADERS = {
     "NOISE": {"NOISE": (Rel(-12, rig_data.SYNTH_PEAK_DBFS), -10.0)},  # rel -12 -> -22: -6.0 -> -16.0 dB
     "HOOVER": {"HOOVER": (Rel(-9, "hoover"), -3.0)},                 # rel -9 -> -12, from the hoover file's peak
 }
-# What v02 left in the parameters above (rig_data.py, or v02_pass.py where it changed them); read by --check only.
-# NOISE EQ band 8 has no v02 value here: rig_data.py leaves that band at Live's default.
+# What v02 left in the parameters above (rig_data.py, or v02_pass.py where it changed them); read by --check, and in
+# every mode for the GUARDED ones. NOISE EQ band 8 has no v02 value here: rig_data.py leaves that band at Live's
+# default.
 V02 = {
     ("ROLL", "ROLL EQ", "8 Filter On A"): ON,
     ("ROLL", "ROLL EQ", "8 Filter Type A"): "Low Pass 12dB",
@@ -131,6 +148,10 @@ V02 = {
     ("VOX FX", "VOX EQ", "1 Frequency A"): "400 Hz",
     ("VOX FX", "VOX EQ", "8 Frequency A"): "3.5 kHz",
 }
+# Parameters whose change the review gives relative to v02 ("Simpler transpose -5 st", a 4th lower). As the faders,
+# each is written only while it shows its v02 value (V02) or already its v03 value. Any other value was changed
+# since v02: it is reported, with the value the change gives from it, and not written (exit 2).
+GUARDED = {("ROLL", "ROLL SMP", "Transpose")}
 
 GROUPS = ["ROLL", "NOISE", "RISER", "IMPACT", "CRASH", "HALL", "PAD", "HOOVER", "LEAD", "ACID", "VOXFX"]
 OPTIONAL = ["ACID", "VOXFX"]
@@ -173,6 +194,12 @@ def static_problems():
                 out.append(f"{g}: {track!r} is not a track of rig_data.py")
             out += [f"{g}: {track}: no return {r!r} in rig_data.py" for r in rows if r not in rig_data.RETURNS]
         out += [f"{g}: {t!r} is not a track of rig_data.py" for t in FADERS.get(g, {}) if t not in rig_data.TRACKS]
+    keys = {(t, n, k) for g in GROUPS for t, n, settings in PARAMS[g] for k in settings}
+    for key in sorted(GUARDED):
+        if key not in keys:
+            out.append(f"GUARDED: {' / '.join(key)} is in no table")
+        elif key not in V02:
+            out.append(f"GUARDED: {' / '.join(key)} has no v02 value in V02, so it cannot be guarded")
     return out
 
 
@@ -182,8 +209,34 @@ def find_row(rows, name):
     return hits[0] if len(hits) == 1 else None
 
 
+def named(want):
+    """True for an item name ("Low Pass 12dB", "Bell", "On"), False for a number with or without a unit ("4 kHz",
+    "-5 st", "100 %", "-inf dB", 0.4). A name is matched by name only, never by the number in it."""
+    return isinstance(want, str) and bool(re.search(r"[A-Za-z]", want)) and not QUANTITY.fullmatch(want)
+
+
+def item_index(row, want):
+    """Index of the item named `want` in a row of Live.params: the exact name, else the one case-insensitive match.
+    None when Live lists no such item, or no items at all."""
+    items = [str(x) for x in (row.get("items") or [])] if row.get("quantized") else []
+    if want in items:
+        return items.index(want)
+    hits = [i for i, x in enumerate(items) if x.lower() == want.lower()]
+    return hits[0] if len(hits) == 1 else None
+
+
+def item_now(row):
+    """The item a quantized parameter holds now; its display when Live lists no items."""
+    items = [str(x) for x in (row.get("items") or [])]
+    if row.get("quantized") and items:
+        i = int(round(float(row["value"]) - float(row["min"])))
+        return items[i] if 0 <= i < len(items) else ""
+    return str(row.get("display") or "")
+
+
 def holds(row, want):
-    """Does the parameter (a row of Live.params) hold `want`? Same tolerance as live.py set_param."""
+    """Does the parameter (a row of Live.params) hold `want`? Same tolerance as live.py set_param, except for an item
+    name: the parameter must show that item, compared by name (case-insensitive), never by the number in it."""
     if isinstance(want, bool):          # a switch: live.py sets True as the maximum, False as the minimum
         return abs(float(row["value"]) - float(row["max"] if want else row["min"])) < 1e-6
     if isinstance(want, dict):
@@ -192,12 +245,21 @@ def holds(row, want):
         exp = want.get("expect")
         return exp is None or (rig.close(number(row["display"]), number(exp))
                                 and rig.unit_of(exp) in ("", rig.unit_of(row["display"])))
-    items = [str(x) for x in (row.get("items") or [])]
-    if row.get("quantized") and items:
-        i = int(round(float(row["value"]) - float(row["min"])))
-        item = items[i] if 0 <= i < len(items) else ""
-        return item.lower() == str(want).lower() or (number(want) is not None and number(item) == number(want))
+    if named(want):
+        return item_now(row).strip().lower() == want.strip().lower()
+    if row.get("quantized") and row.get("items"):       # a number among items ("3" of a Delay's 16ths)
+        item = item_now(row)
+        return item.lower() == str(want).lower() or (not named(item) and number(want) is not None
+                                                     and number(item) == number(want))
     return rig.close(number(row["display"]), number(want))
+
+
+def write_rank(want):
+    """Order of the writes on one device (stable sort): a switch turned off first, a switch turned on last, after the
+    type and frequency of its band, everything else in table order."""
+    on = want if isinstance(want, bool) else {"on": True, "off": False}.get(want.strip().lower()) \
+        if isinstance(want, str) else None
+    return 1 if on is None else 2 if on else 0
 
 
 def near_db(shown, want):
@@ -226,15 +288,49 @@ class Pass:
             head = f"{label:7s} {track:12s} {name:14s}"
             try:
                 dev, cls = self.device(track, name)
-                if self.mode == "dry":
-                    print(f"{head} would set " + ", ".join(f"{k} {fmt(v)}" for k, v in settings.items()), flush=True)
-                elif self.mode == "check":
+                if self.mode == "check":
                     self.check_params(head, track, name, dev, cls, settings)
                 else:
                     self.set_params(head, track, name, dev, settings)
             except LiveError as e:
                 self.errs.append(f"{track} {name}: {e}")
                 print(f"{head} ERROR {e}", flush=True)
+
+    def problems(self, dev, key, want, row):
+        """Why `want` cannot or must not be written to this parameter now (empty: it can). The same checks run in
+        --check, in --dry-run and, in a write, for every value of a device before its first write."""
+        out = []
+        if named(want):            # an item, by its name only: rig.check_value would also take a number match
+            items = [str(x) for x in (row.get("items") or [])]
+            if not (row.get("quantized") and items):
+                out.append(f"{want!r} is an item name, but Live lists no items for this parameter (it shows "
+                           f"{row.get('display')!r})")
+            elif item_index(row, want) is None:
+                out.append(f"{want!r} is not one of the items Live lists: {items} (an item is matched by its name, "
+                           "never by the number in it)")
+        else:
+            out += rig.check_value(row, rig_data.Raw(want["raw"], expect=want.get("expect"))
+                                   if isinstance(want, dict) else want)
+        state = self.lv.get(f"{dev}.parameters[{row['index']}].automation_state")
+        if state:
+            out.append(f"automated (state {state}): the pass does not override automation")
+        if key in GUARDED and not holds(row, want) and not holds(row, V02[key]):
+            out.append(self.guard_text(row, want, V02[key]))
+        return out
+
+    @staticmethod
+    def guard_text(row, want, v02):
+        """A GUARDED parameter shows neither its v02 nor its v03 value: what it shows and what the review's change,
+        made from there, would give (for units that live.number does not scale: st, dB, %, ct, none)."""
+        now, v03 = str(row["display"]), str(want.get("expect") if isinstance(want, dict) else want)
+        text = (f"shows {now}, neither its v02 value {fmt(v02)} nor the v03 value {v03}: changed since v02? "
+                "Not written")
+        a, b, c, m = number(now), number(v02), number(v03), live.NUM.search(v03)
+        if None not in (a, b, c) and m and rig.unit_of(v03) in ("st", "dB", "%", "ct", ""):
+            unit, x = v03[m.end():], a + c - b
+            text += (f". The review's change is relative ({c - b:+g}{unit}), so from {now} it gives {x:g}{unit}: if "
+                     f"{now} is the producer's value, write {x:g}{unit} in the table and {now} in V02")
+        return text
 
     def check_params(self, head, track, name, dev, cls, settings):
         rows = self.lv.params(dev)
@@ -246,39 +342,64 @@ class Pass:
                 self.errs.append(f"{track} {name}: no parameter {k!r} (nearest: {near})")
                 print(f"    {k:16s} NOT FOUND; nearest {near}", flush=True)
                 continue
-            state = self.lv.get(f"{dev}.parameters[{row['index']}].automation_state")
-            problems = rig.check_value(row, rig_data.Raw(want["raw"], expect=want.get("expect"))
-                                       if isinstance(want, dict) else want)
-            if state:
-                problems.append(f"automated (state {state}): the pass does not override automation")
+            problems = self.problems(dev, (track, name, k), want, row)
             v02 = V02.get((track, name, k))
             at = "= v03" if holds(row, want) else "v02 ?" if v02 is None else "= v02" if holds(row, v02) else "OTHER"
             print(f"    {k:16s} now {str(row['display']):12s} v02 {fmt(v02) if v02 is not None else '?':9s} "
                   f"v03 {fmt(want):18s} {at}" + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""), flush=True)
             self.errs += [f"{track} {name} {k}: {p}" for p in problems]
-            if at == "OTHER":
+            if at == "OTHER" and (track, name, k) not in GUARDED:      # a GUARDED one is already a PROBLEM
                 self.notes.append(f"{track} {name} {k} shows {row['display']}, not its v02 value {fmt(v02)} "
                                   f"(changed since v02?); the pass sets {fmt(want)}")
 
     def set_params(self, head, track, name, dev, settings):
-        before = {r["name"]: r["display"] for r in self.lv.params(dev)}
-        failed = set()
-        for k, want in settings.items():
-            try:
-                self.lv.set_param(dev, k, want)
-            except LiveError as e:
-                failed.add(k)
-                self.errs.append(f"{track} {name} {k}: {e}")
-        rows = self.lv.params(dev)           # read back once all are set: a value moved by a later one shows too
-        done = []
+        """--dry-run or write of one device. Every value is checked first (problems()); if one fails, nothing is
+        written on the device. An item is written as its index in the list read here, a switch turned on after the
+        rest of its band (write_rank), and the first failed write stops the device. Then every value written is
+        read back."""
+        rows = self.lv.params(dev)
+        plan, bad = [], []
         for k, want in settings.items():
             row = find_row(rows, k)
-            if k in failed or row is None:
+            if row is None:
+                bad.append(f"{k}: no parameter {k!r} (nearest: {rig.nearest(k, [r['name'] for r in rows])})")
                 continue
-            done.append(f"{k} {before.get(row['name'])} -> {row['display']}")
-            if not holds(row, want):
+            found = self.problems(dev, (track, name, k), want, row)
+            bad += [f"{k}: {p}" for p in found]
+            if not found:
+                plan.append((k, want, {"raw": float(row["min"]) + item_index(row, want)} if named(want) else want))
+        if bad:
+            self.errs += [f"{track} {name} {b}" for b in bad]
+            print(f"{head} " + ("would write nothing on this device" if self.mode == "dry" else
+                                "NOT WRITTEN (nothing on this device)") + ": " + "; ".join(bad), flush=True)
+            return
+        plan.sort(key=lambda x: write_rank(x[1]))
+        if self.mode == "dry":
+            print(f"{head} would set " + ", ".join(f"{k} {fmt(want)}" for k, want, _ in plan), flush=True)
+            return
+        before = {r["name"]: r["display"] for r in rows}
+        tried, left = [], []
+        for i, (k, want, value) in enumerate(plan):
+            tried.append((k, want))
+            try:
+                self.lv.set_param(dev, k, value)
+            except LiveError as e:
+                left = [x[0] for x in plan[i + 1:]]
+                self.errs.append(f"{track} {name} {k}: {e}" + (f" (so not written: {', '.join(left)})" if left else ""))
+                tried[-1] = (k, None)
+                break
+        rows = self.lv.params(dev)           # read back once all are set: a value moved by a later one shows too
+        done = []
+        for k, want in tried:
+            row = find_row(rows, k)
+            if row is None:
+                self.errs.append(f"{track} {name} {k}: not found on reading back")
+                continue
+            done.append(f"{k} {before.get(row['name'])} -> {row['display']}" + (" (FAILED)" if want is None else ""))
+            if want is not None and not holds(row, want):
                 self.errs.append(f"{track} {name} {k}: reads back {row['display']!r}, wanted {fmt(want)}")
-        print(f"{head} " + (", ".join(done) or "nothing set"), flush=True)
+        print(f"{head} " + (", ".join(done) or "nothing set") + (f"; NOT WRITTEN: {', '.join(left)}" if left else ""),
+              flush=True)
 
     # ------------------------------------------------------------------ mixer
     def shown(self, p):
