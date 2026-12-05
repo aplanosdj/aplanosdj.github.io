@@ -6,22 +6,51 @@
     python3 automate.py SRC.als --plan RESOLVED.json --dry-run     # resolve every target, print the plan
     python3 automate.py SRC.als DST.als --plan RESOLVED.json       # write DST (refuses to overwrite)
 
-RESOLVED.json comes from resolve_plan.py: lanes {track, device, param, device_class, current, min, max,
-segments [{from_bar, to_bar, a, b, interp}]} with values already in Live's internal units. A lane is found in the
-set by track name, device display name and TAGS[(device XML tag, parameter name)]; the stored value and range in
-the file must agree with what Live reported, otherwise the lane is refused (wrong tag or another scale).
+RESOLVED.json comes from resolve_plan.py: lanes {track, device, param, device_class, current, current_shown, min,
+max, segments [{from_bar, to_bar, a, b, shown, interp}]} with values already in Live's internal units. A lane is
+found in the set by track name, device display name and TAGS[(device XML tag, parameter name)]; the stored value
+and range in the file must agree with what Live reported, otherwise the lane is refused (wrong tag or another
+scale).
+
+MIXER lanes (device "MIXER", param "volume" or "send <RETURN>") are the exception. The set stores a fader or a
+send as a LINEAR GAIN (1 = 0 dB, the range minimum 0.0003162277571 = -70 dB, which Live shows as "-inf dB"): the
+Manual, the MidiControllerRange and the envelope events alike (Live's own sets: the producer's v03a, the demo
+songs; tools/als.py). Live's object model gives a FADER POSITION instead (0-1, a send at -24 dB is 0.4), so
+`current`, `min`, `max`, `a` and `b` of a MIXER lane are not used. The values come from what Live DISPLAYED:
+`shown` [a, b] of each segment and `current_shown`; "X dB" -> 10 ** (X / 20), "-inf dB" -> the range minimum,
+clamped to the stored range. The lane is refused when
+  - the stored range is not the one Live's own sets use (GAIN_RANGE: a send 0.0003162277571-1, a track volume
+    0.0003162277571-1.99526238, that is -inf to +6 dB),
+  - the file's Manual is more than 0.1 dB away from current_shown (the minimum counts as -inf),
+  - a displayed value is missing or not in dB ("X dB" or "-inf dB"),
+  - a segment's interp is "geo" or "via" (resolve_plan.py works those out on fader positions, which mean
+    nothing in the stored unit; a level ramp is "lin").
+"lin" means linear in displayed dB: a ramp between two levels is written as points at least every beat and
+every dB (no closer than 1/64 beat), so the level moves linearly in dB whatever Live does between two points;
+"-inf dB" counts as -70 dB there. A step is two events at one time, as for any lane.
+
 Envelope format as Live writes it: first event at Time -63072000, FloatEvent in stored units, a sudden change
 as two events at the same time. Standard library only.
 """
 import gzip
 import json
+import math
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 PRE = -63072000
 PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
+
+# A mixer level in the set is a linear gain. Its range as Live's own sets store it (the producer's v03a set saved
+# by Live 12.4.16: every send 0.0003162277571-1 and every track, return and main volume 0.0003162277571-1.99526238;
+# tools/als.py VOL_MIN, VOL_MAX).
+GAIN_RANGE = {"send": (0.0003162277571, 1.0), "volume": (0.0003162277571, 1.99526238)}
+DB_STEP, BEAT_STEP, MIN_GAP = 1.0, 1.0, 1.0 / 64     # a level ramp: a point every dB and every beat at least
+LEVEL = re.compile(r"([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*dB", re.I)
+NO_LEVEL = re.compile(r"-\s*inf\s*dB", re.I)
 
 
 def amt(db):
@@ -136,8 +165,10 @@ def envelope_xml(env_id, pointee, pre, pts):
         f'</Automation></AutomationEnvelope>')
 
 
-def points(segments):
-    """Segments [{from_bar, to_bar, a, b, interp, via}] (bars from 1, to_bar exclusive) -> (pre, [(beat, value)])."""
+def points(segments, level=False):
+    """Segments [{from_bar, to_bar, a, b, interp, via}] (bars from 1, to_bar exclusive) -> (pre, [(beat, value)]).
+    level=True: a and b are mixer levels (linear gains); a ramp moves linearly in dB, with a point at least every
+    BEAT_STEP beat and every DB_STEP dB, never closer than MIN_GAP beat (interp is not read)."""
     pts = []
     for s in segments:
         t0, t1 = (s["from_bar"] - 1) * 4.0, (s["to_bar"] - 1) * 4.0
@@ -158,7 +189,11 @@ def points(segments):
                 pts.append((t0, a))                # jump
         if b != a:
             kind = s.get("interp", "lin")
-            if kind == "geo" and a > 0 and b > 0:
+            if level:
+                n = max(1, math.ceil((t1 - t0) / BEAT_STEP - 1e-9),
+                        min(math.ceil(abs(20.0 * math.log10(b / a)) / DB_STEP - 1e-9), int((t1 - t0) / MIN_GAP)))
+                pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n)] + [(t1, b)]
+            elif kind == "geo" and a > 0 and b > 0:
                 n = max(1, int(round(t1 - t0)))
                 pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n + 1)]
             elif kind == "via" and s.get("via"):
@@ -171,6 +206,66 @@ def points(segments):
     if any(x == y == z for x, y, z in zip(times, times[1:], times[2:])):
         raise ValueError("three events at one time")
     return pts[0][1], pts
+
+
+# ------------------------------------------------------------------------------------------------ mixer levels
+def level_db(text):
+    """A level as Live displays a fader or a send ("-24.0 dB", "0.0 dB", "-inf dB") -> dB, None for -inf."""
+    t = str(text).strip()
+    if NO_LEVEL.fullmatch(t):
+        return None
+    m = LEVEL.fullmatch(t)
+    if not m:
+        raise ValueError(f"{text!r} is not a level in dB")
+    return float(m.group(1))
+
+
+def gain(db, lo, hi):
+    """dB (None = -inf) -> linear gain as the set stores it, clamped to the stored range [lo, hi]."""
+    return lo if db is None else min(max(10.0 ** (db / 20.0), lo), hi)
+
+
+def db_text(g, lo):
+    """Stored gain -> 'X dB', '-inf dB' at the range minimum lo."""
+    return "-inf dB" if g <= lo * (1 + 1e-6) else f"{20.0 * math.log10(g):.2f} dB"
+
+
+def mixer_points(lane, manual, lo, hi):
+    """(pre, [(beat, gain)]) of a MIXER lane, from the levels Live displayed, after checking the stored range
+    and the stored value against them (see the module docstring)."""
+    kind = "send" if lane["param"].startswith("send ") else "volume"
+    rlo, rhi = GAIN_RANGE[kind]
+    if not (math.isclose(lo, rlo, rel_tol=1e-6) and math.isclose(hi, rhi, rel_tol=1e-6)):
+        raise ValueError(f"range in the file [{lo}, {hi}] is not the range of a {kind} in Live's sets [{rlo}, {rhi}]"
+                         f" (a linear gain): another parameter or another scale")
+    if "current_shown" not in lane:
+        raise ValueError("no current_shown: a MIXER lane takes the levels Live displayed (resolve_plan.py)")
+
+    def db_of(g):                       # the minimum counts as -inf, i.e. as the minimum's own -70 dB
+        return 20.0 * math.log10(max(g, lo))
+    try:
+        want = gain(level_db(lane["current_shown"]), lo, hi)
+    except ValueError as ex:
+        raise ValueError(f"current_shown: {ex}") from None
+    if abs(db_of(manual) - db_of(want)) > 0.1:
+        raise ValueError(f"value in the file {manual} ({db_text(manual, lo)}) differs from Live's "
+                         f"{lane['current_shown']!r} by more than 0.1 dB: wrong path?")
+    segs = []
+    for s in lane["segments"]:
+        where = f"segment {s.get('from_bar')}-{s.get('to_bar')}"
+        if s.get("interp", "lin") != "lin":
+            raise ValueError(f"{where}: interp {s['interp']!r} is refused on a MIXER lane (resolve_plan.py works it "
+                             f"out on Live's fader positions, which the set does not store); a level ramp is 'lin', "
+                             f"linear in dB")
+        shown = s.get("shown")
+        if not isinstance(shown, (list, tuple)) or len(shown) != 2:
+            raise ValueError(f"{where}: no displayed levels ('shown': [a, b]) from resolve_plan.py")
+        try:
+            a, b = (gain(level_db(x), lo, hi) for x in shown)
+        except ValueError as ex:
+            raise ValueError(f"{where}: {ex}") from None
+        segs.append(dict(s, a=a, b=b))
+    return points(segs, level=True)
 
 
 def default_pump(sections, share):
@@ -232,12 +327,17 @@ def main():
         label = f"{lane['track']} / {lane['device']} / {lane['param']}"
         try:
             tr = T[lane["track"]]
-            if lane["device"] == "MIXER":
+            mixer = lane["device"] == "MIXER"
+            if mixer:
                 mx = tr.find("DeviceChain/Mixer")
                 if lane["param"].startswith("send "):
+                    if lane["param"][5:] not in sends:
+                        raise ValueError(f"no return track {lane['param'][5:]!r} in the set (returns: {list(sends)})")
                     e = mx.find(f"Sends/TrackSendHolder[@Id='{sends[lane['param'][5:]]}']/Send")
-                else:
+                elif lane["param"] in MIXER_TAGS:
                     e = mx.find(MIXER_TAGS[lane["param"]])
+                else:
+                    raise ValueError(f"unknown mixer parameter {lane['param']!r}: 'volume' or 'send <RETURN>'")
             else:
                 dev = find_device(tr, lane["device"])
                 tag = TAGS.get((dev.tag, lane["param"]))
@@ -250,13 +350,13 @@ def main():
             manual = float(e.find("Manual").get("Value"))
             r = e.find("MidiControllerRange")
             lo, hi = float(r.find("Min").get("Value")), float(r.find("Max").get("Value"))
-            if "current" in lane:
+            if "current" in lane and not mixer:   # a MIXER lane: gain in the set, fader in Live (mixer_points)
                 tol = 1e-3 * max(1.0, abs(hi - lo))
                 if abs(lo - lane["min"]) > tol or abs(hi - lane["max"]) > tol:
                     raise ValueError(f"range in the file [{lo}, {hi}] differs from Live's [{lane['min']}, {lane['max']}]")
                 if abs(manual - lane["current"]) > 10 * tol:
                     raise ValueError(f"value in the file {manual} differs from Live's {lane['current']}: wrong path?")
-            pre, pts = points(lane["segments"])
+            pre, pts = mixer_points(lane, manual, lo, hi) if mixer else points(lane["segments"])
             bad = [v for _, v in pts if not lo - 1e-6 <= v <= hi + 1e-6]
             if bad:
                 raise ValueError(f"values {bad[:3]} outside [{lo}, {hi}]")
@@ -267,8 +367,9 @@ def main():
             env_id = 1 + max([int(x.get("Id")) for x in envs] or [-1])
             envs.append(envelope_xml(env_id, pointee, pre, pts))
             n += 1
-            print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  "
-                  f"{min(v for _, v in pts):.4g}..{max(v for _, v in pts):.4g}")
+            vmin, vmax = min(v for _, v in pts), max(v for _, v in pts)
+            print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  {vmin:.4g}..{vmax:.4g}"
+                  + (f"  (gain: {db_text(vmin, lo)} .. {db_text(vmax, lo)})" if mixer else ""))
         except (ValueError, KeyError) as ex:
             errors.append(f"{label}: {ex}")
     for e in errors:
