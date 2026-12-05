@@ -13,9 +13,13 @@ Groups (--only takes group names; default: all of them, in this order):
   RETURNS    hall low-pass 8 -> 6 kHz, plate 12 -> 8 kHz
   MASTER     less limiting and soft clip (v01: -6.3 LUFS, true peak +0.7 dBTP), true-peak limiter at -0.5 dB
   KICK       new one-shot (warm even harmonics, short clean click), tail on Bb1, no clipper, Drum Buss Boom on Bb1
-  SIDECHAIN  faster and deeper duck on every device named SIDECHAIN (v01 mix: 5 dB, back to 50 % at 237 ms;
-             references 7 to 11 dB, back at about 190 ms)
-  BASS       the bass moves up to 120-250 Hz like both references; cleaner (less clip); faders raised
+             for a long sub tail (Reynea: 20-120 Hz still within 20 dB at 0.84 beat), Drum Buss compressor off
+  SIDECHAIN  short, deep duck on every device named SIDECHAIN, keyed by the kick's attack only (S/C EQ high-pass
+             150 Hz: the long sub tail does not hold it). Reynea's music layers: about 10 dB down at the beat,
+             back to 50 % at 109 ms (0.26 beat), -3 dB at 124 ms. v01: 5 dB, back to 50 % at 237 ms.
+  BASS       the bass moves above the kick's tail (Reynea: 2nd harmonic 3.4 dB over the fundamental, bass 8.7 dB
+             under the kick in 30-250 Hz; v01: 20 dB under): high-pass 90 Hz on the root layer, octave layer up,
+             less clip, faders raised
   LEAD       the lead's timbre (LEAD_TIMBRE; empty until the analysis of track B's lead is in)
 
 Every write is read back (live.py raises when Live shows another value). Fader values are absolute, so a second
@@ -74,25 +78,31 @@ KICK = [
     ("KICK", "KICK SMP", {"Transpose": {"raw": KICK_TUNE[0]}, "Detune": {"raw": KICK_TUNE[1]}, "Fade Out": "30 ms"}),
     ("KICK", "KICK DRIVE", {"Device On": "Off"}),                  # the Analog Clip added the odd harmonics
     ("KICK", "KICK EQ", {"2 Gain A": "1 dB", "4 Gain A": "0 dB"}), # v01 +2 dB at 150 Hz and at 3.5 kHz
-    ("KICK", "KICK BUSS", {"Drive": "5 %", "Transients": -0.2,     # negative: attack kept, sustain shortened
-                           "Boom Freq": "58.3 Hz", "Boom Amt": "30 %", "Boom Decay": "40 %"}),
+    ("KICK", "KICK BUSS", {"Drive": "5 %", "Transients": -0.3,     # negative: attack kept, sustain above 100 Hz cut
+                           "Compressor On": "Off",                 # Reynea's kick keeps its crest (8-9 dB)
+                           "Boom Freq": "58.3 Hz", "Boom Amt": "25 %", "Boom Decay": "60 %"}),   # on the tail
 ]
-# The key stays the kick (Post FX, S/C EQ low-pass 150 Hz). v01: ratio 8, threshold -16 dB, release 170 ms.
-DUCK = {"Ratio": 12, "Threshold": "-18 dB", "Attack": "0.3 ms", "Release": "110 ms"}
-DEPTH = {   # Dry/Wet of SIDECHAIN; dip = 20*log10(1 - w + w*10^(-gr/20)) for a gain reduction gr at the peak
-    "LEAD": "95 %", "PAD": "100 %", "STAB m": "85 %", "STAB M": "85 %", "HOOVER": "85 %", "ARP": "85 %",
-    "ACID": "70 %", "NOISE": "80 %", "RISER": "50 %", "IMPACT": "60 %", "BELLS": "40 %",
+# Key: the kick, Post FX, high-passed so that only its attack (first ~40 ms, above 150 Hz) drives the duck.
+# v01: S/C EQ low-pass 150 Hz, ratio 8, threshold -16 dB, attack 0.3 ms, release 170 ms.
+DUCK = {"S/C EQ On": "On", "S/C EQ Type": "High pass", "S/C EQ Freq": "150 Hz", "Ratio": 20, "Threshold": "-30 dB",
+        "Attack": "1 ms", "Release": "25 ms", "Knee": "6 dB"}
+DUCK_VOX = {"Attack": "10 ms"}     # the voice keeps its consonants
+DEPTH = {   # Dry/Wet of SIDECHAIN. With about 25 dB of reduction at the floor, dip = -20*log10(1 - w):
+            # 70 % = 10.5 dB, 66 % = 9.4 dB, 60 % = 8 dB, 55 % = 6.9 dB, 40 % = 4.4 dB
+    "LEAD": "70 %", "PAD": "70 %", "STAB m": "66 %", "STAB M": "66 %", "HOOVER": "66 %", "ARP": "66 %",
+    "ACID": "55 %", "NOISE": "60 %", "RISER": "40 %", "IMPACT": "40 %", "BELLS": "40 %",
     "VOX REFRAIN": "40 %", "VOX HOOK A": "40 %", "VOX HOOK B": "40 %", "VOX FX": "50 %",
-    "HALL": "100 %", "DELAY": "90 %", "PLATE": "90 %",
+    "HALL": "70 %", "DELAY": "66 %", "PLATE": "66 %",
 }
 BASS = [
     ("BASS OCT", "BASS OCT SAT", {"Drive": "3 dB", "Output": "-3 dB"}),     # v01 8 dB: h2 was above the fundamental
     ("BASS OCT", "BASS OCT EQ", {"8 Frequency A": "1.5 kHz"}),              # v01 3 kHz: less mid, clearer
     ("BASS OFF", "BASS SAT", {"Drive": "3 dB", "Output": "-3 dB"}),         # v01 5 dB
+    ("BASS OFF", "BASS EQ", {"1 Filter Type A": "High Pass 12dB", "1 Frequency A": "90 Hz"}),   # v01 48 dB at 50 Hz
 ]
 FADERS = {   # absolute, dB (v01: HAT OFF -20.3, RIDE -24, ROLL -12.3, BASS OFF -13.3, BASS OCT -19.3)
     "TOP": {"HAT OFF": -22.3, "RIDE": -26.0, "ROLL": -14.3},
-    "BASS": {"BASS OFF": -11.3, "BASS OCT": -9.3},
+    "BASS": {"BASS OFF": -4.5, "BASS OCT": -6.0},     # first step toward 8.7 dB under the kick; then measured
 }
 LEAD_TIMBRE = []   # (track, device, {parameter: value}) from the analysis of track B's lead
 
@@ -208,7 +218,8 @@ class Pass:
                     continue
                 self.errs.append(str(e))
                 continue
-            self.params([(track, "SIDECHAIN", dict(DUCK, **{"Dry/Wet": depth}))], "SIDECHAIN")
+            duck = dict(DUCK, **(DUCK_VOX if track.startswith("VOX") else {}))
+            self.params([(track, "SIDECHAIN", dict(duck, **{"Dry/Wet": depth}))], "SIDECHAIN")
 
     def bass(self):
         self.params(BASS, "BASS")

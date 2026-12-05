@@ -3,6 +3,7 @@
 
     python3 place_vox.py --dry-run      # print the plan and the overlaps, touch nothing
     python3 place_vox.py                # create the clips (skips those already there), then read them back
+    python3 place_vox.py --mute-moved   # also mute a phrase's clip left on another track by an earlier run
 
 Reads <project>/build/rave_song.json (list `vocals`: track, phrase_id, bar, shift_beats) and
 <project>/Samples/Imported/vox/vox_manifest.json (per phrase: file, offset_beats, length_beats).
@@ -19,7 +20,9 @@ from live import Live, LiveError
 PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
 
 
-OVERFLOW = {"VOX REFRAIN": "VOX FX"}
+# A phrase that overlaps the previous one on its track goes to the first of these tracks where it fits. The hook
+# tracks carry the same chain and level as VOX REFRAIN; VOX FX is the filtered "radio" double (last resort).
+OVERFLOW = {"VOX REFRAIN": ["VOX HOOK B", "VOX HOOK A", "VOX FX"]}
 
 
 def plan(song, man, vox_dir):
@@ -52,8 +55,8 @@ def plan(song, man, vox_dir):
         earlier = [o for o in clash(r, r["track"]) if o["pos"] <= r["pos"]]
         if not earlier:
             continue
-        alt = OVERFLOW.get(r["track"])
-        if alt and not clash(r, alt):
+        alt = next((t for t in OVERFLOW.get(r["track"], []) if not clash(r, t)), None)
+        if alt:
             notes.append(f"{r['name']}: moved from {r['track']} to {alt} (overlaps {earlier[0]['name']} by "
                          f"{round(earlier[0]['end'] - r['pos'], 2)} beats)")
             r["track"] = alt
@@ -75,6 +78,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--project", default=str(PROJECT))
+    ap.add_argument("--mute-moved", action="store_true",
+                    help="mute (never delete) a clip of a planned phrase that sits on another track than the plan's "
+                         "(left there by an earlier run with another overflow track)")
     a = ap.parse_args()
     project = Path(a.project)
     song = json.loads((project / "build/rave_song.json").read_text(encoding="utf-8"))
@@ -125,6 +131,20 @@ def main():
             elif abs(hit[0]["end_time"] - r["end"]) > 0.05:
                 errors.append(f"{r['name']} on {track}: ends at {hit[0]['end_time']}, expected {r['end']}")
         print(f"  {track}: {len(back)} clips in the arrangement", flush=True)
+    if a.mute_moved:
+        planned = {(r["track"], r["name"]) for r in rows}
+        for track in sorted({r["track"] for r in rows} | {t for ts in OVERFLOW.values() for t in ts}):
+            if names.count(track) != 1:
+                continue
+            tpath = f"song.tracks[{names.index(track)}]"
+            for i, c in enumerate(existing(lv, tpath)):
+                name = c.get("name") or ""
+                if any(name == r["name"] for r in rows) and (track, name) not in planned:
+                    ok, err = lv.try_({"set": f"{tpath}.arrangement_clips[{i}].muted", "value": True})
+                    got = lv.get(f"{tpath}.arrangement_clips[{i}].muted")
+                    print(f"  muted {name} on {track} (the plan puts it elsewhere): {got}", flush=True)
+                    if not ok or not got:
+                        errors.append(f"{name} on {track}: not muted ({err if not ok else got})")
     print(f"created {made}, already there {skipped}, errors {len(errors)}")
     for e in errors:
         print("  ERROR", e)
