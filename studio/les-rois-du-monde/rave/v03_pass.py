@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Rave Edit v03, pass on the open set: the device and mixer changes of the v03 arrangement review (section d.2).
+
+    python3 v03_pass.py --check [--only GROUP,...]     read only: resolves every device, parameter, fader and send
+                                                       below in the open set and prints its displayed value now,
+                                                       the v02 value expected there and the v03 target
+    python3 v03_pass.py --dry-run [--only GROUP,...]   what a run would set (reads Live, changes nothing)
+    python3 v03_pass.py [--only GROUP,...]             sets the v03 values
+    options: --kit PATH  kit folder or kit.json (default rig_data.KIT_DIR); the HOOVER fader is derived from it
+             --port N    port of Live's remote script (default 9877)
+
+Run it on the v03 set: transplant.py gives it the devices and mixer of the producer's saved v02 set, so v03 keeps
+every v02 value and this pass sets only what the review changes. Values: arrangement_review.md (scratchpad
+rave/v03/arrangement, sections c.3, c.4, d.2), itself after the Reynea checklist (rave/v02/reynea/reynea_top.md
+section 6.3). Every change takes top end, reverb or level away: nothing new in 4-16 kHz (the producer's "kssss"),
+nothing metallic, and the FX before the words get quieter and drier.
+
+Groups (--only takes group names; default: all but the optional ones, in this order; --check: all of them):
+  ROLL     the build roll, darker and lower: ROLL EQ low-pass (12 dB since v02) 5.5 -> 4 kHz, ROLL SMP Transpose
+           0 -> -5 st, fader -16.3 -> -18.3 dB, sends HALL -18 dB and PLATE -14 dB -> off
+  NOISE    the sweeps: NOISE EQ low-pass 12 dB at 6 kHz (band 8, unused so far), NOISE WIDTH 140 -> 100 %, send
+           HALL -10 dB -> off. The peak level "rel -12 -> -22" is the fader: rig.py derives the fader from
+           rig_data.mix(rel, ...), here -6.0 -> -16.0 dB
+  RISER    send HALL -12 dB -> off
+  IMPACT   send HALL -8 -> -24 dB, IMPACT WIDTH 140 -> 100 %
+  CRASH    send HALL -10 dB -> off (the sample decays on its own)
+  HALL     HALL VERB Decay Time 3 -> 2 s, HALL EQ low-pass (48 dB) 6 -> 5 kHz
+  PAD      PAD WIDTH 140 -> 110 % (review: 100-120 %)
+  HOOVER   fader 3 dB under its v02 value (rel -9 -> -12): the hoover is now two accents
+  LEAD     nothing yet: the lead is redesigned from the producer's fragment; its values come with that work
+  optional, run only when named in --only:
+  ACID     the review wants an Auto Filter resonance of about 40 %. The ACID chain has no Auto Filter (rig_data:
+           ACID 303 > ACID EQ > ACID SAT > PUMP, plus SIDECHAIN) and the chains are fixed, so this sets the
+           nearest: the Drift's own low-pass, ACID 303 LP Res 0.55 -> 0.40 (the build lanes go on its LP Freq)
+  VOXFX    VOX FX band-pass 300 Hz - 3 kHz: VOX EQ high-pass 400 -> 300 Hz, low-pass 3.5 -> 3 kHz
+PERC is not here: rig.py builds its chain from rig_data.py.
+
+As v02_pass.py: values are absolute and every write is read back (each device is read again once its values are
+set, which also catches a value moved by a later setting), so a second run sets the same values again. Faders:
+the review gives them as changes from v02, so each one has its v02 value here; a fader that shows neither its v02
+nor its v03 value was moved since v02 and is not written (reported). Nothing automated is overridden: an automated
+parameter, fader or send is reported, not written. No device, track or clip is added or deleted. The set is not
+saved (the producer presses Cmd+S). Exit 0; 2 if anything failed or, with --check, did not resolve.
+"""
+import argparse
+import contextlib
+import re
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import live  # noqa: E402
+from live import Live, LiveError, number  # noqa: E402
+import rig  # noqa: E402
+import rig_data  # noqa: E402
+
+OFF = "-inf dB"          # a send that goes: Live's lowest value
+DB_TOL = 0.15            # faders and sends, as v02_pass.py and rig.py
+
+
+class Rel:
+    """A fader as rig_data.mix() gives it: the track peaks `rel` dB re the kick peak; `src` is the peak of the
+    source, in dBFS or as a kit role whose peak_dbfs kit.json holds. Resolved by rig.py's own formula."""
+
+    def __init__(self, rel, src):
+        self.rel, self.src = rel, src
+
+    def __repr__(self):
+        return "Rel(%g, %r)" % (self.rel, self.src)
+
+
+# (track, device display name, {parameter as Live shows it: value as Live displays it}); {"raw": x, "expect": text}
+# sets an internal value (whole semitones, as v02_pass.py) whose display must then read `expect`
+ROLL = [
+    ("ROLL", "ROLL EQ", {"8 Frequency A": "4 kHz"}),                       # Low Pass 12dB since v02; v02 5.5 kHz
+    ("ROLL", "ROLL SMP", {"Transpose": {"raw": -5, "expect": "-5 st"}}),   # v02 0 st: a 4th lower, darker
+]
+NOISE = [
+    ("NOISE", "NOISE EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 12dB", "8 Frequency A": "6 kHz"}),
+    ("NOISE", "NOISE WIDTH", {"Stereo Width": "100 %"}),                   # v02 140 %
+]
+IMPACT = [("IMPACT", "IMPACT WIDTH", {"Stereo Width": "100 %"})]          # v02 140 %
+HALL = [
+    ("HALL", "HALL VERB", {"Decay Time": "2 s"}),                          # v02 3 s
+    ("HALL", "HALL EQ", {"8 Frequency A": "5 kHz"}),                       # Low Pass 48dB; v02 6 kHz (v02_pass)
+]
+PAD = [("PAD", "PAD WIDTH", {"Stereo Width": "110 %"})]                   # v02 140 %
+LEAD = []          # the lead's values: designed elsewhere, from the producer's fragment (lead_b section 7.1)
+ACID = [("ACID", "ACID 303", {"LP Res": 0.40})]                            # v02 0.55; nearest to "resonance 40 %"
+VOXFX = [("VOX FX", "VOX EQ", {"1 Frequency A": "300 Hz", "8 Frequency A": "3 kHz"})]   # v02 400 Hz, 3.5 kHz
+PARAMS = {"ROLL": ROLL, "NOISE": NOISE, "RISER": [], "IMPACT": IMPACT, "CRASH": [], "HALL": HALL, "PAD": PAD,
+          "HOOVER": [], "LEAD": LEAD, "ACID": ACID, "VOXFX": VOXFX}
+
+# Sends, absolute: {group: {track: {return: (v02, v03)}}}. v02: rig_data.mix (no later pass changed these sends).
+SENDS = {
+    "ROLL": {"ROLL": {"HALL": ("-18 dB", OFF), "PLATE": ("-14 dB", OFF)}},
+    "NOISE": {"NOISE": {"HALL": ("-10 dB", OFF)}},
+    "RISER": {"RISER": {"HALL": ("-12 dB", OFF)}},
+    "IMPACT": {"IMPACT": {"HALL": ("-8 dB", "-24 dB")}},
+    "CRASH": {"CRASH": {"HALL": ("-10 dB", OFF)}},
+}
+# Faders: {group: {track: (v02, change in dB)}}, v03 = v02 + change. v02 in dB, or Rel = what rig.py set.
+FADERS = {
+    "ROLL": {"ROLL": (-16.3, -2.0)},                                # v02_pass.py ROLL (v01 -12.3)
+    "NOISE": {"NOISE": (Rel(-12, rig_data.SYNTH_PEAK_DBFS), -10.0)},  # rel -12 -> -22: -6.0 -> -16.0 dB
+    "HOOVER": {"HOOVER": (Rel(-9, "hoover"), -3.0)},                 # rel -9 -> -12, from the hoover file's peak
+}
+# What v02 left in the parameters above (rig_data.py, or v02_pass.py where it changed them); read by --check only.
+# NOISE EQ band 8 has no v02 value here: rig_data.py leaves that band at Live's default.
+V02 = {
+    ("ROLL", "ROLL EQ", "8 Frequency A"): "5.5 kHz",
+    ("ROLL", "ROLL SMP", "Transpose"): "0 st",                     # kit_prep: drums play untransposed
+    ("NOISE", "NOISE WIDTH", "Stereo Width"): "140 %",
+    ("IMPACT", "IMPACT WIDTH", "Stereo Width"): "140 %",
+    ("HALL", "HALL VERB", "Decay Time"): "3 s",
+    ("HALL", "HALL EQ", "8 Frequency A"): "6 kHz",
+    ("PAD", "PAD WIDTH", "Stereo Width"): "140 %",
+    ("ACID", "ACID 303", "LP Res"): 0.55,
+    ("VOX FX", "VOX EQ", "1 Frequency A"): "400 Hz",
+    ("VOX FX", "VOX EQ", "8 Frequency A"): "3.5 kHz",
+}
+
+GROUPS = ["ROLL", "NOISE", "RISER", "IMPACT", "CRASH", "HALL", "PAD", "HOOVER", "LEAD", "ACID", "VOXFX"]
+OPTIONAL = ["ACID", "VOXFX"]
+
+
+# ---------------------------------------------------------------------------- helpers
+def fmt(v):
+    if isinstance(v, dict):
+        return "raw %g (%s)" % (v["raw"], v.get("expect", "?"))
+    return str(v)
+
+
+def generic(name):
+    return re.sub(r"^\d ", "N ", name)        # EQ Eight band number, as rig_data.SEEN writes it
+
+
+def static_problems():
+    """Names of the tables that rig_data.py lacks (no Live needed): tracks, devices on those tracks, parameter
+    names that rig_data.py never sets on that kind of device and rig_data.SEEN does not list, returns."""
+    used = {}
+    for spec in rig_data.RIG.values():
+        for d in spec["chain"]:
+            for key in d["params"]:
+                used.setdefault(d["device"], set()).update(generic(a) for a in rig.alts(key))
+    out = []
+    for g in GROUPS:
+        for track, name, settings in PARAMS[g]:
+            chain = {d["name"]: d["device"] for d in rig_data.RIG.get(track, {}).get("chain", [])}
+            if name not in chain:
+                out.append(f"{g}: rig_data.py has no device {name!r} on {track!r}")
+                continue
+            for k in settings:
+                if generic(k) not in rig_data.SEEN.get(chain[name], []) and generic(k) not in used.get(chain[name], ()):
+                    out.append(f"{g}: {track} / {name}: {k!r} is neither set on a {chain[name]} by rig_data.py "
+                               f"nor in rig_data.SEEN")
+        for track, rows in SENDS.get(g, {}).items():
+            if track not in rig_data.TRACKS:
+                out.append(f"{g}: {track!r} is not a track of rig_data.py")
+            out += [f"{g}: {track}: no return {r!r} in rig_data.py" for r in rows if r not in rig_data.RETURNS]
+        out += [f"{g}: {t!r} is not a track of rig_data.py" for t in FADERS.get(g, {}) if t not in rig_data.TRACKS]
+    return out
+
+
+def find_row(rows, name):
+    """The parameter row, found as live.py finds it: exact name, else one case-insensitive match."""
+    hits = [r for r in rows if r["name"] == name] or [r for r in rows if str(r["name"]).lower() == name.lower()]
+    return hits[0] if len(hits) == 1 else None
+
+
+def holds(row, want):
+    """Does the parameter (a row of Live.params) hold `want`? Same tolerance as live.py set_param."""
+    if isinstance(want, dict):
+        if abs(float(row["value"]) - float(want["raw"])) > 1e-6 * max(1.0, abs(float(row["max"]) - float(row["min"]))):
+            return False
+        exp = want.get("expect")
+        return exp is None or (rig.close(number(row["display"]), number(exp))
+                                and rig.unit_of(exp) in ("", rig.unit_of(row["display"])))
+    items = [str(x) for x in (row.get("items") or [])]
+    if row.get("quantized") and items:
+        i = int(round(float(row["value"]) - float(row["min"])))
+        item = items[i] if 0 <= i < len(items) else ""
+        return item.lower() == str(want).lower() or (number(want) is not None and number(item) == number(want))
+    return rig.close(number(row["display"]), number(want))
+
+
+def near_db(shown, want):
+    a, b = number(shown), number(want)
+    return a is not None and b is not None and abs(a - b) <= DB_TOL
+
+
+# ---------------------------------------------------------------------------- the pass
+class Pass:
+    def __init__(self, lv, mode, kit):
+        self.lv, self.mode, self.kit = lv, mode, kit         # mode: "write", "dry" or "check"
+        self.errs, self.notes = [], []
+        self.rets = None
+
+    def device(self, track, name):
+        tpath = self.lv.track(track)
+        devs = self.lv.devices(tpath)
+        hits = [d for d in devs if d["name"] == name]
+        if len(hits) != 1:
+            raise LiveError(f"{track}: {len(hits)} devices named {name!r} (it has {[d['name'] for d in devs]})")
+        return f"{tpath}.devices[{hits[0]['index']}]", hits[0]["class"]
+
+    # ------------------------------------------------------------------ device parameters
+    def params(self, rows, label):
+        for track, name, settings in rows:
+            head = f"{label:7s} {track:12s} {name:14s}"
+            try:
+                dev, cls = self.device(track, name)
+                if self.mode == "dry":
+                    print(f"{head} would set " + ", ".join(f"{k} {fmt(v)}" for k, v in settings.items()), flush=True)
+                elif self.mode == "check":
+                    self.check_params(head, track, name, dev, cls, settings)
+                else:
+                    self.set_params(head, track, name, dev, settings)
+            except LiveError as e:
+                self.errs.append(f"{track} {name}: {e}")
+                print(f"{head} ERROR {e}", flush=True)
+
+    def check_params(self, head, track, name, dev, cls, settings):
+        rows = self.lv.params(dev)
+        print(f"{head} {dev} ({cls})", flush=True)
+        for k, want in settings.items():
+            row = find_row(rows, k)
+            if row is None:
+                near = rig.nearest(k, [r["name"] for r in rows])
+                self.errs.append(f"{track} {name}: no parameter {k!r} (nearest: {near})")
+                print(f"    {k:16s} NOT FOUND; nearest {near}", flush=True)
+                continue
+            state = self.lv.get(f"{dev}.parameters[{row['index']}].automation_state")
+            problems = rig.check_value(row, rig_data.Raw(want["raw"], expect=want.get("expect"))
+                                       if isinstance(want, dict) else want)
+            if state:
+                problems.append(f"automated (state {state}): the pass does not override automation")
+            v02 = V02.get((track, name, k))
+            at = "= v03" if holds(row, want) else "v02 ?" if v02 is None else "= v02" if holds(row, v02) else "OTHER"
+            print(f"    {k:16s} now {str(row['display']):12s} v02 {fmt(v02) if v02 is not None else '?':9s} "
+                  f"v03 {fmt(want):18s} {at}" + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""), flush=True)
+            self.errs += [f"{track} {name} {k}: {p}" for p in problems]
+            if at == "OTHER":
+                self.notes.append(f"{track} {name} {k} shows {row['display']}, not its v02 value {fmt(v02)} "
+                                  f"(changed since v02?); the pass sets {fmt(want)}")
+
+    def set_params(self, head, track, name, dev, settings):
+        before = {r["name"]: r["display"] for r in self.lv.params(dev)}
+        failed = set()
+        for k, want in settings.items():
+            try:
+                self.lv.set_param(dev, k, want)
+            except LiveError as e:
+                failed.add(k)
+                self.errs.append(f"{track} {name} {k}: {e}")
+        rows = self.lv.params(dev)           # read back once all are set: a value moved by a later one shows too
+        done = []
+        for k, want in settings.items():
+            row = find_row(rows, k)
+            if k in failed or row is None:
+                continue
+            done.append(f"{k} {before.get(row['name'])} -> {row['display']}")
+            if not holds(row, want):
+                self.errs.append(f"{track} {name} {k}: reads back {row['display']!r}, wanted {fmt(want)}")
+        print(f"{head} " + (", ".join(done) or "nothing set"), flush=True)
+
+    # ------------------------------------------------------------------ mixer
+    def shown(self, p):
+        return str(self.lv.call(p + ".str_for_value", self.lv.get(p + ".value")))
+
+    def mixer_one(self, label, track, what, p, v02, want, write, guard, how=""):
+        """One fader or send: --check, --dry-run or write with read-back. `guard`: refuse a value moved since v02."""
+        head = f"{label:7s} {track:12s} {what:14s}"
+        now = self.shown(p)
+        state = self.lv.get(p + ".automation_state")
+        at = "= v03" if near_db(now, want) else "= v02" if near_db(now, v02) else "OTHER"
+        problems = [f"automated (state {state}): not overridden"] if state else []
+        if guard and at == "OTHER":
+            problems.append(f"shows {now}, neither its v02 value {v02} nor the v03 value {want}: moved since v02? "
+                            f"Not written. If {now} is the producer's level, give it as the v02 value in FADERS")
+        if self.mode == "check":
+            lo, hi = (str(self.lv.call(p + ".str_for_value", self.lv.get(p + x))) for x in (".min", ".max"))
+            if not min(number(lo), number(hi)) - DB_TOL <= number(want) <= max(number(lo), number(hi)) + DB_TOL:
+                problems.append(f"{want} is outside {lo} .. {hi}")
+            print(f"{head} now {now:12s} v02 {v02:9s} v03 {want:18s} {at}{how}"
+                  + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""), flush=True)
+            if at == "OTHER" and not guard:
+                self.notes.append(f"{track} {what} shows {now}, not its v02 value {v02}; the pass sets {want}")
+        elif self.mode == "dry":
+            print(f"{head} {now} would be {want}{how}" + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""),
+                  flush=True)
+        self.errs += [f"{track} {what}: {x}" for x in problems]
+        if self.mode != "write":
+            return
+        if problems:
+            print(f"{head} {now}: NOT WRITTEN", flush=True)
+            return
+        write()
+        after = self.shown(p)
+        print(f"{head} {now} -> {after}{how}", flush=True)
+        if not near_db(after, want):
+            self.errs.append(f"{track} {what}: shows {after}, wanted {want}")
+
+    def send_path(self, tpath, ret):
+        if self.rets is None:
+            self.rets = self.lv.names("song.return_tracks")
+        hits = [i for i, n in enumerate(self.rets) if rig.is_name(n, ret)]
+        if len(hits) != 1:
+            raise LiveError(f"{len(hits)} return tracks named {ret!r} (the set has {self.rets})")
+        if hits[0] >= len(self.lv.get(tpath + ".mixer_device.sends")):
+            raise LiveError(f"{tpath} has no send to {ret}")
+        return f"{tpath}.mixer_device.sends[{hits[0]}]", hits[0]
+
+    def write_send(self, tpath, p, i, want):
+        if number(want) <= -1000:            # off: the lowest internal value, which Live shows as -inf dB
+            self.lv.set(p + ".value", self.lv.get(p + ".min"))
+        else:
+            self.lv.mixer(tpath, sends={i: want})
+
+    def sends(self, label):
+        for track, rows in SENDS.get(label, {}).items():
+            for ret, (v02, want) in rows.items():
+                try:
+                    tpath = self.lv.track(track)
+                    p, i = self.send_path(tpath, ret)
+                    self.mixer_one(label, track, "send " + ret, p, v02, want, guard=False,
+                                   write=lambda: self.write_send(tpath, p, i, want))
+                except (LiveError, ValueError, TypeError) as e:
+                    self.errs.append(f"{track} send {ret}: {e}")
+                    print(f"{label:7s} {track:12s} send {ret} ERROR {e}", flush=True)
+
+    def v02_fader(self, base):
+        """(dB, how) of a FADERS v02 entry; a Rel is computed the way rig.py set it."""
+        if not isinstance(base, Rel):
+            return float(base), "v02 value"
+        if isinstance(base.src, str) and self.kit.number(base.src, "peak_dbfs") is None:
+            raise LiveError(f"no peak_dbfs for {base.src!r} in kit.json ({self.kit.problem or self.kit.file}): "
+                            "its v02 fader cannot be derived, nothing written")
+        vol, how = rig.Rig.fader(SimpleNamespace(kit=self.kit), {"vol": None, "rel": base.rel, "src": base.src})
+        return vol, f"rig.py, rel {base.rel:+g}: {how}"
+
+    def faders(self, label):
+        for track, (base, change) in FADERS.get(label, {}).items():
+            try:
+                v02, how = self.v02_fader(base)
+                want = round(v02 + change, 1)
+                tpath = self.lv.track(track)
+                self.mixer_one(label, track, "fader", tpath + ".mixer_device.volume", "%+.1f dB" % v02,
+                               "%+.1f dB" % want, guard=True, write=lambda: self.lv.mixer(tpath, volume_db=want),
+                               how=f"   (v02 from {how}; {change:+g} dB)")
+            except (LiveError, ValueError, TypeError) as e:
+                self.errs.append(f"{track} fader: {e}")
+                print(f"{label:7s} {track:12s} fader ERROR {e}", flush=True)
+
+    # ------------------------------------------------------------------ groups
+    def group(self, g):
+        if g == "LEAD" and not LEAD:
+            print("LEAD    nothing yet: the lead is redesigned from the producer's fragment, its values come with it",
+                  flush=True)
+        self.params(PARAMS[g], g)
+        self.sends(g)
+        self.faders(g)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="v03_pass.py", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--only", help="comma-separated group names (%s)" % ", ".join(GROUPS))
+    ap.add_argument("--dry-run", action="store_true", help="print what would be set, change nothing")
+    ap.add_argument("--check", action="store_true", help="read only: resolve and print every value now")
+    ap.add_argument("--kit", help="kit folder or kit.json (default %s)" % rig_data.KIT_DIR)
+    ap.add_argument("--port", type=int, default=live.PORT)
+    o = ap.parse_args(argv)
+    mode = "check" if o.check else "dry" if o.dry_run else "write"
+    if o.only is not None:
+        only = [x.strip().upper().replace(" ", "") for x in o.only.split(",") if x.strip()]
+        bad = [g for g in only if g not in GROUPS]
+        if bad or not only:
+            print(f"unknown groups {bad}; groups: {GROUPS} (optional: {OPTIONAL})")
+            return 2
+    else:
+        only = GROUPS if mode == "check" else [g for g in GROUPS if g not in OPTIONAL]
+    bad = static_problems()
+    if bad:
+        print("names that rig_data.py does not have (nothing done):\n  " + "\n  ".join(bad))
+        return 2
+    kit = rig.KitBox(o.kit)
+    try:
+        lv = Live(port=o.port)
+    except OSError as e:
+        print(f"Live does not answer on {live.HOST}:{o.port} ({e}): nothing done")
+        return 2
+    try:
+        if lv.dialog():
+            print("Live shows a dialog:", lv.dialog())
+            return 2
+        print(f"v03_pass {mode}: {', '.join(g for g in GROUPS if g in only)}", flush=True)
+        p = Pass(lv, mode, kit)
+        for g in GROUPS:
+            if g in only:
+                p.group(g)
+    except (OSError, LiveError) as e:
+        print(f"ERROR talking to Live: {e}")
+        return 2
+    finally:
+        with contextlib.suppress(OSError):
+            lv.sock.close()
+    for n in p.notes:
+        print("NOTE ", n)
+    for e in p.errs:
+        print("ERROR", e)
+    print(f"{len(p.errs)} errors" + (" (check: read only, nothing written)" if mode == "check" else ""))
+    return 2 if p.errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

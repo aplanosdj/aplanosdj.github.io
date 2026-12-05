@@ -2,8 +2,9 @@
 """Rave Edit: the score. Constants, sections, chord grids, patterns of every MIDI track, vocal placements.
 
     python3 rave/song.py            (from the repo folder studio/les-rois-du-monde)
-        writes build/rave_base.als   (23 tracks, 3 returns, one locator per section, tempo 155, no device)
+        writes build/rave_base.als   (24 tracks, 3 returns, one locator per section, tempo 155, no device)
         and    build/rave_song.json  (sections, chord per half-bar, tracks, vocal placements, who plays where)
+        and    build/automation_plan.json  (AUTOMATION: lanes in displayed values, for resolve_plan.py)
     python3 rave/song.py --check    prints the notes per track and section, the arrangement review and
                                     runs every self-check (the set is written to a temporary folder only)
     options: --key-shift N (semitones, overrides KEY_SHIFT), --out DIR (default: ../build)
@@ -101,7 +102,7 @@ TRACKS = [
     ("DRUMS", "KICK", "midi", False, 14), ("DRUMS", "CLAP", "midi", False, 14),
     ("DRUMS", "HAT OFF", "midi", False, 15), ("DRUMS", "HAT 16", "midi", False, 15),
     ("DRUMS", "RIDE", "midi", False, 15), ("DRUMS", "CRASH", "midi", False, 15),
-    ("DRUMS", "ROLL", "midi", False, 14),
+    ("DRUMS", "ROLL", "midi", False, 14), ("DRUMS", "PERC", "midi", False, 14),    # v03: PERC, the gallop
     ("BASS", "BASS OFF", "midi", True, 2), ("BASS", "BASS OCT", "midi", True, 2),
     ("BASS", "ACID", "midi", True, 3),
     ("MUSIC", "LEAD", "midi", True, 24), ("MUSIC", "STAB m", "midi", True, 25),
@@ -160,7 +161,16 @@ TAKES = {"*": "c1", "GROOVE B": "c1", "BREAKDOWN": "c1", "BREAKDOWN THEME": "c2"
 VOX_SPAN = {"a": (0.5, 2.5), "b": (2.5, 4.75), "L": (0.5, 4.75), "full": (-0.5, 33.0)}
 # Where the riff of the LEAD and the HOOVER keep quiet around a phrase, in beats from the bar line of its
 # bar (the theme of the LEAD on grid C is never masked: there it doubles the voice).
-VOX_MASK = {"a": (0.0, 2.5), "b": (2.5, 5.25), "L": (0.0, 5.25), "full": (-0.5, 33.0)}
+# v03: "a" and "L" start half a beat earlier (v02: 0.0), so the last attack before a line comes at least one beat
+# before its first syllable (0.5 beat after the bar line): the lead answers in the gaps.
+VOX_MASK = {"a": (-0.5, 2.5), "b": (2.5, 5.25), "L": (-0.5, 5.25), "full": (-0.5, 33.0)}
+# v03: where no ROLL, NOISE, RISER or IMPACT may sound around a phrase, in beats from the bar line of its bar:
+# from 2 beats before the first syllable (VOX_SPAN start - 2) to half a beat after the nominal end; a full chorus
+# from 2.5 beats before its bar line. ROLL skips the notes that would start inside; NOISE, RISER and IMPACT are
+# dropped where they would sound inside (check 11). New in v03: in v02, 16 of the 33 entries had FX in the 2 beats
+# before them (101 ROLL notes, 16 NOISE sweeps, 4 RISERs and 5 IMPACTs started inside these windows), the noise
+# the producer heard "just before the words".
+VOX_CLEAR = {"a": (-1.5, 3.0), "b": (0.5, 5.25), "L": (-1.5, 5.25), "full": (-2.5, 33.5)}
 
 # =============================================================================================== melodies
 # CHORUS_MELODY: the sung chorus, 8 bars on grid C, at the pitch of the voice (the LEAD plays it one octave
@@ -233,12 +243,13 @@ LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scal
 # in force (the third follows the chord). One letter per bar: H = the whole bar, h = second half only
 # ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
 HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
+# v03: two half-bar accents at 189.5 and 193.5 only (95 notes -> 8): the hoover did the lead's answering job a
+# second time and the label has no hoover; the producer's motif stays as a signature. v02: "GROOVE B"
+# "..........HH.H.h", "DROP 1B" "...h.H.h", "DROP 1C" "...h...h.H.h...h", "DROP 2A" "...h...h...h.H.h",
+# "PEAK 3B" "...h.H.h". lead_riff() reads this table for its gaps: the riff now also plays the second halves of
+# bars 92, 149 and 157, where the hoover answered in v02.
 HOOVER_BARS = {
-    "GROOVE B": "..........HH.H.h",   # v02: silent under the chorus (41-48)
-    "DROP 1B":  "...h.H.h",
-    "DROP 1C":  "...h...h.H.h...h",
-    "DROP 2A":  "...h...h...h.H.h",
-    "PEAK 3B":  "...h.H.h",
+    "PEAK 3B":  "...h...h",
 }
 
 # ACID: (step, L = bass octave / H = one octave up[, a = accent 127, s = slide: overlaps the next note by a
@@ -262,64 +273,117 @@ ARP_UP = [0, 2, 1, 3, 2, 4, 3, 5]
 ARP_DOWN = [4, 2, 3, 1, 2, 0, 1, 3]
 ARP_VEL = [72, 96, 104, 88]      # per 16th of the beat (the first one sits under the kick)
 
-# STABS: off-beat 8ths, with a syncopated pair at the end of every second bar.
+# STABS: syncopated 16ths, with a syncopated pair at the end of every second bar. v03: full and soft on steps
+# 3, 6, 11, 14 / 3, 6, 10, 13, 15 (v02: the off-beat 8ths 2, 6, 10, 14 / 2, 6, 10, 13, 15, which the open hat and
+# the bass's third 16th already hold). Sparse unchanged.
 STAB_PATTERNS = {
-    "full":   ([2, 6, 10, 14], [2, 6, 10, 13, 15], 100),
-    "soft":   ([2, 6, 10, 14], [2, 6, 10, 13, 15], 84),
+    "full":   ([3, 6, 11, 14], [3, 6, 10, 13, 15], 100),
+    "soft":   ([3, 6, 11, 14], [3, 6, 10, 13, 15], 84),
     "sparse": ([6, 14], [6, 13, 15], 88),
 }
 
+# PERC (new in v03, DRUMS): a non-metallic one-shot (909 low tom, or 808 low conga) on the "gallop" slots, the 16th
+# after each kick, free of the kick (steps 0, 4, 8, 12) and of the bass (2-3, 6-7, 10-11, 14-15).
+# (bar A, bar B) of (step, velocity), alternating from the first bar of the section; ARR "on" plays "gallop".
+PERC_PATTERNS = {"gallop": ([(5, 100), (13, 100)], [(1, 64), (5, 100), (9, 64), (13, 100)])}
+
 HAT16_VEL = [92, 58, 100, 64, 92, 58, 100, 70, 92, 58, 100, 64, 92, 62, 100, 80]
-FILL = [(8, 70), (10, 82), (12, 92), (13, 102), (14, 112), (15, 124)]      # ROLL in a kick-out bar
+# v03: in the last bar of every 8-bar phrase (counted from the section start) HAT 16 rests on steps 12-15, room before
+# the crash on the next downbeat; the bar keeps steps 0-11, so check 9 still sees hats in a kick-out bar. v02: none.
+HAT16_REST_LAST = (12, 15)
+# ROLL in a kick-out bar: 4 notes on beat 4 only, at most 96. v02: [(8, 70), (10, 82), (12, 92), (13, 102),
+# (14, 112), (15, 124)] (beats 3-4, up to 124).
+FILL = [(12, 64), (13, 72), (14, 84), (15, 96)]
 # v03: no fill in the kick-out bar right before a full chorus. The producer heard noise "just before the words";
 # on the v01 recordings (measure/pre_vox.py) that fill was the loudest 4-16 kHz source in the 2 beats before
 # the choruses at bars 41, 121, 162 and 178, with the master's 4-16 kHz level 10-15 dB above the groove's.
+# v03 review: fills only where they announce DROP 1C (88), THEME (104) and the outro (193); none in the DJ windows
+# (24, 209) nor before the break (56). v02: the rule below gave [24, 56, 88, 104, 193, 209]; it stays as an assert.
 CHORUS_BARS = sorted(bar for spec in VOCALS_SPEC.values() for _, part, bar, _ in spec if part == "full")
-FILL_BARS = [b for b in KICK_OUT_BARS if b not in SILENT_BARS and b + 1 not in CHORUS_BARS]
-# Build rolls: (first bar, last bar, notes per beat), velocity rising over the whole roll.
+FILL_BARS = [88, 104, 193]
+assert all(b in KICK_OUT_BARS and b not in SILENT_BARS and b + 1 not in CHORUS_BARS for b in FILL_BARS), \
+    "a fill only in a kick-out bar that is not silent and not right before a full chorus"
+# Build rolls: (first bar, last bar, notes per beat), velocity rising over the whole roll; the notes inside
+# VOX_CLEAR are skipped. v03: shorter, darker, lower, only in the gaps between the lines: 69-70.625 in 16ths
+# (26 notes) and 141-142.625 in 16ths, 144.3125-145 in 32nds (48 notes). v02: "BUILD 1" [(65, 68, 2), (69, 70, 4),
+# (71, 71, 8)] and "BUILD 2" [(137, 140, 2), (141, 143, 4), (144, 144, 8)] (96 + 112 notes, under lines 7/67, 3/71,
+# 3/139 and 7/143).
 ROLLS = {
-    "BUILD 1": [(65, 68, 2), (69, 70, 4), (71, 71, 8)],          # bar 72 is the silence
-    "BUILD 2": [(137, 140, 2), (141, 143, 4), (144, 144, 8)],    # bar 145 is noise only
+    "BUILD 1": [(69, 70, 4)],                    # bar 72 is the silence
+    "BUILD 2": [(141, 142, 4), (144, 144, 8)],   # bar 145 is noise only
 }
-RISERS = [(73, 17), (146, 17), (25, 8), (41, 8), (105, 8), (162, 8)]   # (target bar, beats before it)
-IMPACT_BARS = [9] + [b + 1 for b in KICK_OUT_BARS]                     # crash and impact
-CRASH_EXTRA = [33, 49, 81, 97, 113, 154, 170, 186]                     # crash only, softer (8-bar steps)
-NOISE_SWEEPS = {  # target bar: length in beats of the sweep that ends on its first beat
-    9: 8, 17: 4, 25: 4, 41: 4, 57: 8, 65: 4, 81: 4, 89: 4, 105: 4, 113: 4, 121: 8, 129: 4, 137: 4, 146: 4,
-    162: 4, 178: 4, 186: 4, 194: 8, 210: 4,
-}
+# Roll velocity: (start, end, exponent, accent on the beat), capped at the end value. v03: (34, 100, 1.6, 8), lower in
+# the score rather than only on the fader. v02: 34 -> 127 with exponent 1.3, +10 on the beat.
+ROLL_VEL = (34, 100, 1.6, 8)
+# (target bar, beats before it). v03: only the drop risers, each starting after the last line of its build (lines
+# end at 72.19 and 144.19); v02 [(73, 17), (146, 17), (25, 8), (41, 8), (105, 8), (162, 8)] sounded over the lines at
+# 23, 39, 41, 71, 103, 143, 160 and 162.
+RISERS = [(73, 2), (146, 6)]
+IMPACT_BARS = [9] + [b + 1 for b in KICK_OUT_BARS]                     # crash on these section starts
+# v03: the impact only on the two drop downbeats (v02: on every IMPACT_BARS bar, so under the first word of the
+# choruses at 41, 121, 162 and 178).
+IMPACT_ONLY = [73, 146]
+# Crash only, softer (8-bar steps). v03: without 49 (the last syllable of the chorus at 41) and 170 (the first word
+# of the chorus at 170). v02: [33, 49, 81, 97, 113, 154, 170, 186].
+CRASH_EXTRA = [33, 81, 97, 113, 154, 186]
+# Target bar: length in beats of the sweep that ends on its first beat. v03: into BREAK 1 (no line before 59.125)
+# and the noise bar 145 into DROP 2A, as in track B. v02: 19 sweeps (9: 8, 17: 4, 25: 4, 41: 4, 57: 8, 65: 4, 81: 4,
+# 89: 4, 105: 4, 113: 4, 121: 8, 129: 4, 137: 4, 146: 4, 162: 4, 178: 4, 186: 4, 194: 8, 210: 4), ending on the
+# full-chorus entries 41, 121, 129, 162 and 178 and sounding over 17 sung lines.
+NOISE_SWEEPS = {57: 8, 146: 4}
+
+# v03: the ACID's filter opens through the builds, the "rising synth" that takes over most of the roll's job.
+# Lanes for resolve_plan.py, written to build/automation_plan.json: (track, device, parameter, curve, value held
+# outside the ramps = its static value in rig_data.py, [(first bar, last bar, value at the start, value at the end)]),
+# values as Live displays them. The ACID chain has no Auto Filter (rig_data.py: ACID 303 > ACID EQ > ACID SAT >
+# PUMP): the lanes go on the Drift's own low-pass. v02: no lane.
+AUTOMATION = [
+    ("ACID", "ACID 303", "LP Freq", "log", "600 Hz", [(65, 71, "400 Hz", "3 kHz"), (141, 144, "600 Hz", "4 kHz")]),
+]
 
 # Who plays where. A value is a mode, or a list of (first bar, last bar, mode). KICK, BASS OFF, CRASH,
 # IMPACT, RISER, NOISE and ROLL follow the constants above; LEAD and HOOVER the tables above.
+# v03 (arrangement review, section e), with the v02 value in the comments:
+#   KICK      no PAD (v02 "full"): bars 9-22 are drums only, a window for the DJ
+#   HATS      no ARP (v02 "teaser"), for the same window
+#   BUILD 1/2 ACID sparse through the builds (v02 none), its filter opening (AUTOMATION)
+#   DROP 1A   no STAB (v02 "full"), DROP 2A STAB from 154 only (v02 "full"): the riff's statements stand over kick,
+#             bass and acid alone
+#   PEAK 1    no ARP in 117-120 (v02 on), PEAK 3A and PEAK 3B no ARP (v02 "on"): room for the lead's climax
+#   OUTRO A   STAB sparse in 194-201, none from 202 (v02 full 194-201, sparse 202-209): 202-217 without synth
+#   OUTRO B   CLAP and HAT OFF, no PAD (v02 {"PAD": "full"})
+#   PERC      new: DROP 1B, DROP 1C, DROP 2A 154-161, PEAK 2, PEAK 3A, PEAK 3B
 ARR = {
     "INTRO":    {"PAD": "full"},
-    "KICK":     {"PAD": "full"},
-    "HATS":     {"CLAP": "on", "HAT OFF": "on", "ARP": "teaser"},
+    "KICK":     {},
+    "HATS":     {"CLAP": "on", "HAT OFF": "on"},
     "GROOVE A": {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(33, 40, "on")], "STAB": "sparse"},
     "GROOVE B": {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "soft"},
     "BREAK 1":  {"HAT OFF": "soft", "ARP": "on", "PAD": "full"},
-    "BUILD 1":  {"HAT OFF": "on", "HAT 16": [(69, 71, "rise")], "ARP": "on", "PAD": "full"},
-    "DROP 1A":  {"BASS OCT": "on", "STAB": "full"},
-    "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full"},
+    "BUILD 1":  {"HAT OFF": "on", "HAT 16": [(69, 71, "rise")], "ARP": "on", "PAD": "full",
+                 "ACID": [(65, 71, "sparse")]},
+    "DROP 1A":  {"BASS OCT": "on"},
+    "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full", "PERC": "on"},
     "DROP 1C":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "full",
-                 "ACID": "full", "ARP": [(101, 104, "on")]},
+                 "ACID": "full", "ARP": [(101, 104, "on")], "PERC": "on"},
     "THEME":    {"CLAP": "on", "BASS OCT": "on", "ARP": "soft", "PAD": "full"},
     "PEAK 1":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": [(117, 120, "on")], "BASS OCT": "on",
-                 "STAB": "full", "ARP": [(117, 120, "on")], "PAD": "soft"},
+                 "STAB": "full", "PAD": "soft"},
     "BREAKDOWN": {"PAD": "full"},
     "BREAKDOWN THEME": {"ARP": "on", "PAD": "full"},
-    "BUILD 2":  {"HAT OFF": "on", "HAT 16": [(141, 144, "rise")], "ARP": "on", "PAD": "full"},
-    "DROP 2A":  {"CLAP": [(154, 161, "on")], "HAT OFF": "low", "BASS OCT": "on", "STAB": "full",
-                 "ACID": "sparse"},
+    "BUILD 2":  {"HAT OFF": "on", "HAT 16": [(141, 144, "rise")], "ARP": "on", "PAD": "full",
+                 "ACID": [(141, 144, "sparse")]},
+    "DROP 2A":  {"CLAP": [(154, 161, "on")], "HAT OFF": "low", "BASS OCT": "on", "STAB": [(154, 161, "full")],
+                 "ACID": "sparse", "PERC": [(154, 161, "on")]},
     "PEAK 2":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": [(162, 169, "on")], "ACID": [(170, 177, "full")], "PAD": "soft"},
+                 "ARP": [(162, 169, "on")], "ACID": [(170, 177, "full")], "PAD": "soft", "PERC": "on"},
     "PEAK 3A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": "on", "ACID": "full", "PAD": "soft"},
+                 "ACID": "full", "PAD": "soft", "PERC": "on"},
     "PEAK 3B":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": "on", "ACID": "full"},
+                 "ACID": "full", "PERC": "on"},
     "OUTRO A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(194, 201, "on")], "BASS OCT": [(194, 201, "on")],
-                 "STAB": [(194, 201, "full"), (202, 209, "sparse")]},
-    "OUTRO B":  {"PAD": "full"},
+                 "STAB": [(194, 201, "sparse")]},
+    "OUTRO B":  {"CLAP": "on", "HAT OFF": "on"},
 }
 
 # =============================================================================================== helpers
@@ -445,6 +509,23 @@ def masked(t: float, masks) -> bool:
     return any(a - EPS <= t < b - EPS for a, b in masks)
 
 
+def vox_clear(pl=None):
+    """Spans in beats (start, end, placement) where no ROLL, NOISE, RISER or IMPACT may sound (VOX_CLEAR)."""
+    return [(beat(p["bar"]) + p["shift_beats"] + VOX_CLEAR[p["kind"]][0],
+             beat(p["bar"]) + p["shift_beats"] + VOX_CLEAR[p["kind"]][1], p)
+            for p in (pl if pl is not None else placements())]
+
+
+def starts_in(t: float, clear):
+    """Placements whose clear window holds an onset at beat t."""
+    return [p for a, b, p in clear if a - EPS <= t < b - EPS]
+
+
+def sounds_in(t: float, d: float, clear):
+    """Placements whose clear window a note from beat t, d beats long, overlaps."""
+    return [p for a, b, p in clear if t < b - EPS and t + d > a + EPS]
+
+
 # =============================================================================================== parts
 def p_kick():
     return [(ONE_SHOT, beat(bar, 4 * q), 0.25, 100) for bar in range(1, TOTAL_BARS + 1) if has_kick(bar)
@@ -473,6 +554,7 @@ def p_hat_off():
 
 def p_hat_16():
     out = []
+    lo, hi = HAT16_REST_LAST
     for s in SECS:
         bars = [b for b in range(s.first, s.last + 1) if mode(s.name, "HAT 16", b) and b not in SILENT_BARS]
         rise = [b for b in bars if mode(s.name, "HAT 16", b) == "rise"]
@@ -480,7 +562,9 @@ def p_hat_16():
             k = 1.0
             if bar in rise:                      # builds: from 60 % up to full over the rising bars
                 k = 0.6 + 0.4 * (rise.index(bar) + 1) / len(rise)
-            out += [(ONE_SHOT, beat(bar, st), 0.2, vel(HAT16_VEL[st] * k)) for st in range(16)]
+            last = (bar - s.first) % 8 == 7      # v03: last bar of an 8-bar phrase, rest on steps 12-15
+            out += [(ONE_SHOT, beat(bar, st), 0.2, vel(HAT16_VEL[st] * k)) for st in range(16)
+                    if not (last and lo <= st <= hi)]
     return out
 
 
@@ -498,33 +582,55 @@ def p_crash():
             + [(ONE_SHOT, beat(b), 2.0, 88) for b in CRASH_EXTRA])
 
 
-def p_impact():
-    return [(ONE_SHOT, beat(b), 4.0, 110) for b in IMPACT_BARS]
+def p_impact(pl=None):
+    clear = vox_clear(pl)                        # v03: only IMPACT_ONLY (v02: every IMPACT_BARS bar)
+    return [(ONE_SHOT, beat(b), 4.0, 110) for b in IMPACT_ONLY if not sounds_in(beat(b), 4.0, clear)]
 
 
-def p_roll():
+def p_roll(pl=None):
+    clear = vox_clear(pl)                        # v03: no note starts inside a clear window
     out = []
-    for bar in FILL_BARS:                        # short fill on beats 3 and 4 of a kick-out bar
-        out += [(ONE_SHOT, beat(bar, st), 0.2, v) for st, v in FILL]
-    for stages in ROLLS.values():                # 8ths, 16ths, then 32nds, velocity 34 -> 127
+    for bar in FILL_BARS:                        # short fill on beat 4 of a kick-out bar
+        out += [(ONE_SHOT, beat(bar, st), 0.2, v) for st, v in FILL if not starts_in(beat(bar, st), clear)]
+    lo, hi, ex, acc = ROLL_VEL
+    for stages in ROLLS.values():                # velocity lo -> hi over the whole roll
         t0, t1 = beat(stages[0][0]), beat(stages[-1][1] + 1)
         for a, b, per_beat in stages:
             n = (b - a + 1) * 4 * per_beat
             for i in range(n):
                 t = beat(a) + i / per_beat
-                v = 34 + 93 * ((t - t0) / (t1 - t0)) ** 1.3
+                if starts_in(t, clear):
+                    continue
+                v = lo + (hi - lo) * ((t - t0) / (t1 - t0)) ** ex
                 if i % per_beat == 0:
-                    v += 10                      # the note on the beat a little harder
-                out.append((ONE_SHOT, t, min(0.2, 0.8 / per_beat), vel(v)))
+                    v += acc                     # the note on the beat a little harder
+                out.append((ONE_SHOT, t, min(0.2, 0.8 / per_beat), vel(min(v, hi))))
     return out
 
 
-def p_riser():
-    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in RISERS]
+def p_riser(pl=None):
+    clear = vox_clear(pl)                        # v03: a riser never sounds inside a clear window
+    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in RISERS if not sounds_in(beat(bar) - n, n, clear)]
 
 
-def p_noise():
-    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in NOISE_SWEEPS.items()]
+def p_noise(pl=None):
+    clear = vox_clear(pl)                        # v03: nor does a noise sweep
+    return [(ONE_SHOT, beat(bar) - n, float(n), 100) for bar, n in NOISE_SWEEPS.items()
+            if not sounds_in(beat(bar) - n, n, clear)]
+
+
+def p_perc():
+    """v03: the gallop, the 16th after each kick (PERC_PATTERNS), only in bars with a kick, as the clap."""
+    figure = {"on": "gallop"}                    # ARR mode -> PERC_PATTERNS entry
+    out = []
+    for s in SECS:
+        for bar in range(s.first, s.last + 1):
+            m = mode(s.name, "PERC", bar)
+            if not m or not has_kick(bar):
+                continue
+            a, b = PERC_PATTERNS[figure.get(m, m)]
+            out += [(ONE_SHOT, beat(bar, st), 0.25, v) for st, v in (b if (bar - s.first) % 2 else a)]
+    return out
 
 
 def bass_notes(octave_up: bool):
@@ -684,7 +790,7 @@ def p_pad():
 
 GENERATORS = {
     "KICK": p_kick, "CLAP": p_clap, "HAT OFF": p_hat_off, "HAT 16": p_hat_16, "RIDE": p_ride, "CRASH": p_crash,
-    "ROLL": p_roll, "BASS OFF": p_bass_off, "BASS OCT": p_bass_oct, "ACID": p_acid, "LEAD": p_lead,
+    "ROLL": p_roll, "PERC": p_perc, "BASS OFF": p_bass_off, "BASS OCT": p_bass_oct, "ACID": p_acid, "LEAD": p_lead,
     "STAB m": p_stab_minor, "STAB M": p_stab_major, "HOOVER": p_hoover, "ARP": p_arp, "PAD": p_pad,
     "RISER": p_riser, "IMPACT": p_impact, "NOISE": p_noise,
 }
@@ -795,7 +901,7 @@ def review(parts, pl):
 
 # =============================================================================================== checks
 SPEC_TRACK_ORDER = [
-    "KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "BASS OFF", "BASS OCT", "ACID", "LEAD",
+    "KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "PERC", "BASS OFF", "BASS OCT", "ACID", "LEAD",
     "STAB m", "STAB M", "HOOVER", "ARP", "PAD", "RISER", "IMPACT", "NOISE", "VOX REFRAIN", "VOX HOOK A",
     "VOX HOOK B", "VOX FX"]
 SPEC_RETURNS = ["HALL", "DELAY", "PLATE"]
@@ -853,6 +959,7 @@ def self_checks(parts, pl, key_shift: int):
                 bad.append(f"{name}: one letter per bar on a grid {' or '.join(grids)} section expected")
     bad += [f"{name}: the theme needs grid C and a multiple of 8 bars" for name in LEAD_THEME
             if SEC[name].grid != "C" or (SEC[name].last - SEC[name].first + 1) % 8]
+    bad += automation_problems()
 
     # 2. clips: names, one per section and track, no note past the end of its section
     for name in MIDI_TRACKS:
@@ -896,10 +1003,14 @@ def self_checks(parts, pl, key_shift: int):
     want = sum(8 for bar in range(1, TOTAL_BARS + 1) if has_bass(bar))
     if len(parts["BASS OFF"]) != want:
         bad.append(f"BASS OFF: {len(parts['BASS OFF'])} notes, {want} expected")
-    for name in ("BASS OFF", "BASS OCT", "ACID"):
+    for name in ("BASS OFF", "BASS OCT", "ACID", "PERC"):
         clash = sorted(kick_t & {round(t, 4) for _, t, _, _ in parts[name]})
         if clash:
             bad.append(f"{name}: starts together with the kick at beats {clash[:4]}")
+    bass_t = {round(t, 4) for name in ("BASS OFF", "BASS OCT") for _, t, _, _ in parts[name]}
+    clash = sorted(bass_t & {round(t, 4) for _, t, _, _ in parts["PERC"]})
+    if clash:                                    # v03: the gallop sits between the kick and the bass
+        bad.append(f"PERC: starts together with the bass at beats {clash[:4]}")
     floor = midi("Db2") + key_shift
     bad += [f"ACID: {note_name(p)} at beat {t} is below Db2" for p, t, d, v in parts["ACID"] if p < floor]
 
