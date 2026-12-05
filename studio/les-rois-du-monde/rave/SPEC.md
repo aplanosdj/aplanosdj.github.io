@@ -60,6 +60,7 @@ Exact names. Order as listed. `kind`: `midi` or `audio`.
 | DRUMS | RIDE | midi | Simpler, 909 ride | peaks |
 | DRUMS | CRASH | midi | Simpler, 909 crash | after kick-outs |
 | DRUMS | ROLL | midi | Simpler, 909 snare | build rolls, fills in kick-out bars |
+| DRUMS | PERC | midi | Simpler, 909 low tom (else 808 low conga); non-metallic | gallop: the 16th after each kick, in drops and peaks (v03) |
 | BASS | BASS OFF | midi | Simpler, off-beat bass sample | off-beat 8th (16ths 3-4 of each beat), chord root |
 | BASS | BASS OCT | midi | synth, same rhythm one octave up | octave layer |
 | BASS | ACID | midi | mono synth with glide | 16th line |
@@ -121,7 +122,7 @@ Integrated -7.5 to -7 LUFS; drop short-term -6.5 to -6; main breakdown 6 to 8 LU
 
 | File | Owner | Purpose |
 |---|---|---|
-| `song.py` | score | constants, sections, grids, patterns, vocal placements; `build()` writes `build/rave_base.als` and `build/rave_song.json` using `../tools/als.py` |
+| `song.py` | score | constants, sections, grids, patterns, vocal placements; `build()` writes `build/rave_base.als`, `build/rave_song.json` and `build/automation_plan.json` (lanes for `resolve_plan.py`) using `../tools/als.py` |
 | `vox_prep.py` | vocals (runs on the Mac) | cuts and stretches phrases, writes the files and `vox_manifest.json` |
 | `kit_prep.py` | samples (runs on the Mac) | copies chosen samples into the project, measures them, writes `kit.json` |
 | `live.py` | Live toolkit (runs on the Mac) | open / save / quit, LOM helpers, device insertion, sample loading, parameters by display value |

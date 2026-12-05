@@ -244,7 +244,7 @@ LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scal
 # ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
 HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
 # v03: two half-bar accents at 189.5 and 193.5 only (95 notes -> 8): the hoover did the lead's answering job a
-# second time and the label has no hoover; the producer's motif stays as a signature. v02: "GROOVE B"
+# second time and the label has no hoover precedent; the producer's motif stays as a signature. v02: "GROOVE B"
 # "..........HH.H.h", "DROP 1B" "...h.H.h", "DROP 1C" "...h...h.H.h...h", "DROP 2A" "...h...h...h.H.h",
 # "PEAK 3B" "...h.H.h". lead_riff() reads this table for its gaps: the riff now also plays the second halves of
 # bars 92, 149 and 157, where the hoover answered in v02.
@@ -347,8 +347,8 @@ AUTOMATION = [
 #   KICK      no PAD (v02 "full"): bars 9-22 are drums only, a window for the DJ
 #   HATS      no ARP (v02 "teaser"), for the same window
 #   BUILD 1/2 ACID sparse through the builds (v02 none), its filter opening (AUTOMATION)
-#   DROP 1A   no STAB (v02 "full"), DROP 2A STAB from 154 only (v02 "full"): the riff's statements stand over kick,
-#             bass and acid alone
+#   DROP 1A   no STAB (v02 "full"), DROP 2A STAB from 154 only (v02 "full"): the riff's statements stand over kick
+#             and bass alone (and the acid in DROP 2A), as in track B's riff drop
 #   PEAK 1    no ARP in 117-120 (v02 on), PEAK 3A and PEAK 3B no ARP (v02 "on"): room for the lead's climax
 #   OUTRO A   STAB sparse in 194-201, none from 202 (v02 full 194-201, sparse 202-209): 202-217 without synth
 #   OUTRO B   CLAP and HAT OFF, no PAD (v02 {"PAD": "full"})

@@ -56,7 +56,9 @@ from live import Live, LiveError, number  # noqa: E402
 import rig  # noqa: E402
 import rig_data  # noqa: E402
 
-OFF = "-inf dB"          # a send that goes: Live's lowest value
+SEND_OFF = "-inf dB"     # a send that goes: Live's lowest value
+ON = rig_data.ON         # a switch, as rig_data.py writes it: True sets the parameter's maximum (live.py set_param),
+                         # whatever names Live gives its two states
 DB_TOL = 0.15            # faders and sends, as v02_pass.py and rig.py
 
 
@@ -76,18 +78,18 @@ class Rel:
 # is a low-pass of an EQ Eight band, the band's switch and type are restated with their v02 values: the values stay
 # absolute, and --check shows that band 8 really is that low-pass before its frequency is moved.
 ROLL = [
-    ("ROLL", "ROLL EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 12dB",   # both as v02_pass.py TOP
+    ("ROLL", "ROLL EQ", {"8 Filter On A": ON, "8 Filter Type A": "Low Pass 12dB",     # both as v02_pass.py TOP
                          "8 Frequency A": "4 kHz"}),                                  # v02 5.5 kHz
     ("ROLL", "ROLL SMP", {"Transpose": {"raw": -5, "expect": "-5 st"}}),   # v02 0 st: a 4th lower, darker
 ]
 NOISE = [
-    ("NOISE", "NOISE EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 12dB", "8 Frequency A": "6 kHz"}),
+    ("NOISE", "NOISE EQ", {"8 Filter On A": ON, "8 Filter Type A": "Low Pass 12dB", "8 Frequency A": "6 kHz"}),
     ("NOISE", "NOISE WIDTH", {"Stereo Width": "100 %"}),                   # v02 140 %
 ]
 IMPACT = [("IMPACT", "IMPACT WIDTH", {"Stereo Width": "100 %"})]          # v02 140 %
 HALL = [
     ("HALL", "HALL VERB", {"Decay Time": "2 s"}),                          # v02 3 s
-    ("HALL", "HALL EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 48dB",   # both as rig_data.py
+    ("HALL", "HALL EQ", {"8 Filter On A": ON, "8 Filter Type A": "Low Pass 48dB",     # both as rig_data.py
                          "8 Frequency A": "5 kHz"}),                                  # v02 6 kHz (v02_pass.py)
 ]
 PAD = [("PAD", "PAD WIDTH", {"Stereo Width": "110 %"})]                   # v02 140 %
@@ -99,11 +101,11 @@ PARAMS = {"ROLL": ROLL, "NOISE": NOISE, "RISER": [], "IMPACT": IMPACT, "CRASH": 
 
 # Sends, absolute: {group: {track: {return: (v02, v03)}}}. v02: rig_data.mix (no later pass changed these sends).
 SENDS = {
-    "ROLL": {"ROLL": {"HALL": ("-18 dB", OFF), "PLATE": ("-14 dB", OFF)}},
-    "NOISE": {"NOISE": {"HALL": ("-10 dB", OFF)}},
-    "RISER": {"RISER": {"HALL": ("-12 dB", OFF)}},
+    "ROLL": {"ROLL": {"HALL": ("-18 dB", SEND_OFF), "PLATE": ("-14 dB", SEND_OFF)}},
+    "NOISE": {"NOISE": {"HALL": ("-10 dB", SEND_OFF)}},
+    "RISER": {"RISER": {"HALL": ("-12 dB", SEND_OFF)}},
     "IMPACT": {"IMPACT": {"HALL": ("-8 dB", "-24 dB")}},
-    "CRASH": {"CRASH": {"HALL": ("-10 dB", OFF)}},
+    "CRASH": {"CRASH": {"HALL": ("-10 dB", SEND_OFF)}},
 }
 # Faders: {group: {track: (v02, change in dB)}}, v03 = v02 + change. v02 in dB, or Rel = what rig.py set.
 FADERS = {
@@ -114,14 +116,14 @@ FADERS = {
 # What v02 left in the parameters above (rig_data.py, or v02_pass.py where it changed them); read by --check only.
 # NOISE EQ band 8 has no v02 value here: rig_data.py leaves that band at Live's default.
 V02 = {
-    ("ROLL", "ROLL EQ", "8 Filter On A"): "On",
+    ("ROLL", "ROLL EQ", "8 Filter On A"): ON,
     ("ROLL", "ROLL EQ", "8 Filter Type A"): "Low Pass 12dB",
     ("ROLL", "ROLL EQ", "8 Frequency A"): "5.5 kHz",
     ("ROLL", "ROLL SMP", "Transpose"): "0 st",                     # kit_prep: drums play untransposed
     ("NOISE", "NOISE WIDTH", "Stereo Width"): "140 %",
     ("IMPACT", "IMPACT WIDTH", "Stereo Width"): "140 %",
     ("HALL", "HALL VERB", "Decay Time"): "3 s",
-    ("HALL", "HALL EQ", "8 Filter On A"): "On",
+    ("HALL", "HALL EQ", "8 Filter On A"): ON,
     ("HALL", "HALL EQ", "8 Filter Type A"): "Low Pass 48dB",
     ("HALL", "HALL EQ", "8 Frequency A"): "6 kHz",
     ("PAD", "PAD WIDTH", "Stereo Width"): "140 %",
@@ -136,6 +138,8 @@ OPTIONAL = ["ACID", "VOXFX"]
 
 # ---------------------------------------------------------------------------- helpers
 def fmt(v):
+    if isinstance(v, bool):
+        return "On" if v else "Off"
     if isinstance(v, dict):
         return "raw %g (%s)" % (v["raw"], v.get("expect", "?"))
     return str(v)
@@ -180,6 +184,8 @@ def find_row(rows, name):
 
 def holds(row, want):
     """Does the parameter (a row of Live.params) hold `want`? Same tolerance as live.py set_param."""
+    if isinstance(want, bool):          # a switch: live.py sets True as the maximum, False as the minimum
+        return abs(float(row["value"]) - float(row["max"] if want else row["min"])) < 1e-6
     if isinstance(want, dict):
         if abs(float(row["value"]) - float(want["raw"])) > 1e-6 * max(1.0, abs(float(row["max"]) - float(row["min"]))):
             return False
