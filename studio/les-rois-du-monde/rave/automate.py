@@ -191,7 +191,7 @@ def points(segments, level=False):
             kind = s.get("interp", "lin")
             if level:
                 n = max(1, math.ceil((t1 - t0) / BEAT_STEP - 1e-9),
-                        min(math.ceil(abs(20.0 * math.log10(b / a)) / DB_STEP - 1e-9), int((t1 - t0) / MIN_GAP)))
+                        min(math.ceil(abs(20.0 * math.log10(b / a)) / DB_STEP - 1e-6), int((t1 - t0) / MIN_GAP)))
                 pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n)] + [(t1, b)]
             elif kind == "geo" and a > 0 and b > 0:
                 n = max(1, int(round(t1 - t0)))
@@ -253,6 +253,8 @@ def mixer_points(lane, manual, lo, hi):
     segs = []
     for s in lane["segments"]:
         where = f"segment {s.get('from_bar')}-{s.get('to_bar')}"
+        if segs and s["from_bar"] < segs[-1]["to_bar"]:
+            raise ValueError(f"{where} starts before the previous segment ends (bar {segs[-1]['to_bar']})")
         if s.get("interp", "lin") != "lin":
             raise ValueError(f"{where}: interp {s['interp']!r} is refused on a MIXER lane (resolve_plan.py works it "
                              f"out on Live's fader positions, which the set does not store); a level ramp is 'lin', "
