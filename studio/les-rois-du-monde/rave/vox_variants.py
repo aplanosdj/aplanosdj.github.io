@@ -26,12 +26,19 @@ audio_end_beats, fade_out_ms, peak_dbfs, rms_dbfs and the file values of `check`
 split_beats, tail_stretch and source; and `_variants` (script, time, pedalboard version, backup, numbers per variant).
 Reads back what it writes: each file (length on the grid, the head equal to the source, peak under -0.3 dBFS, no
 clipped sample, the level of the 20 ms around the join within 3 dB of the source's level there), then the manifest
-(old entries unchanged, the new ones as meant). A file that fails never gets its name.
+(old entries unchanged, the new ones as meant). A file that fails a check before the write never gets its name. A
+write that fails midway (a name another process took meanwhile, a file that reads back differently once it has its
+name, a manifest changed while this ran) stops the run with exit 2 and the list of what it had written (the backup,
+a variant file). The manifest is written last, so it then has no entry for that variant; the next run takes such a
+file only if it is byte for byte what that run makes, and refuses it otherwise.
 Compares the numbers of the take song.py places on the hooks with song.py's L3S_TIMING (the DELAY throw window of the
-hooks is worked out from them).
+hooks is worked out from them). When song.py cannot be read, it says why, and the exit status says the comparison did
+not run.
 
-Exit status: 0 done or nothing to do; 1 refused, nothing written; 2 a check failed (that variant was not added);
-3 written and checked, but song.py's L3S_TIMING differs from the measured numbers (update it, run song.py --check).
+Exit status: 0 done or nothing to do; 1 refused, nothing written; 2 a check failed (that variant was not added), or a
+write failed midway (what was written is printed); 3 written and checked, but song.py's L3S_TIMING differs from the
+measured numbers (update it, run song.py --check); 4 written and checked (with --dry-run: would be), but song.py
+could not be read, so L3S_TIMING was not compared (make song.py --check pass, then run this again).
 """
 from __future__ import annotations
 
@@ -304,6 +311,9 @@ def main(argv=None):
         print(f"note: pedalboard {pb_version}; the preview and the manifest were made with {PEDALBOARD}")
     print(f"vox_variants.py: {VARIANT} from {SOURCE} (tail x{SLOW}) for {', '.join(takes)} in {vox}"
           f"{' (dry run)' if a.dry_run else ''}")
+    unread = hook_take is None          # v03 review (verify_vox D4): say so, and never exit 0 without the comparison
+    if unread:
+        print(f"NOTE: {timing}: the L3S_TIMING cross-check cannot run (exit 4 unless something else fails)")
 
     jobs, refused = [], []
     for take in takes:
@@ -407,67 +417,88 @@ def main(argv=None):
             print(json.dumps(j["entry"], indent=1, ensure_ascii=True))
         print(f"dry run: nothing written ({len(todo)} variant(s) would be added to {MANIFEST}"
               f"{', after a copy to ' + BACKUP if todo and not bak_path.exists() else ''})")
-        return 2 if failed else (3 if late else 0)
+        if unread:
+            print("NOTE: song.py not read: L3S_TIMING was not compared (exit 4)")
+        return 2 if failed else (3 if late else (4 if unread else 0))
 
-    if todo:
-        if bak_path.exists():
-            if bak_path.read_bytes() != raw and not a.backup_ok:
-                for j in jobs:
-                    print(line(j, "would write" if j["state"] == "make" else "would take"))
-                print(f"REFUSED: {BACKUP} exists and differs from {MANIFEST} (the copy from before an earlier run, or "
-                      f"another file). Nothing written. Pass --backup-ok to keep it as it is and go on.")
-                return 1
-            bak_note = f"{BACKUP} kept as it was" + (" (same as the manifest)" if bak_path.read_bytes() == raw else "")
-        else:
-            exclusive_write(bak_path, raw, stat.S_IMODE(os.stat(man_path).st_mode))
-            bak_note = f"{BACKUP} written ({len(raw)} bytes, read back equal)"
-        for j in todo:
-            if j["state"] == "make":
-                exclusive_write(j["path"], j["blob"], stat.S_IMODE(os.stat(j["src_f"]).st_mode))
-                j["written"] = True
-            got, bad = check_audio(j["path"].read_bytes(), j["x"], j["sr"], j["info"])
-            if bad or got != j["got"]:
-                j["bad"] = bad or ["the file on disk reads back differently from the bytes checked"]
-        failed = [j for j in jobs if j["bad"]]
-        add = [j for j in todo if not j["bad"]]
-        doc = {}
-        for k, v in man.items():
-            doc[k] = v
+    done, trying = [], None           # what this run has written, and the file it is writing (verify_vox D6)
+    try:
+        if todo:
+            if bak_path.exists():
+                if bak_path.read_bytes() != raw and not a.backup_ok:
+                    for j in jobs:
+                        print(line(j, "would write" if j["state"] == "make" else "would take"))
+                    print(f"REFUSED: {BACKUP} exists and differs from {MANIFEST} (the copy from before an earlier "
+                          f"run, or another file). Nothing written. Pass --backup-ok to keep it as it is and go on.")
+                    return 1
+                bak_note = f"{BACKUP} kept as it was" + (" (same as the manifest)" if bak_path.read_bytes() == raw
+                                                         else "")
+            else:
+                trying = (bak_path, bak_path.exists())
+                exclusive_write(bak_path, raw, stat.S_IMODE(os.stat(man_path).st_mode))
+                done.append(f"{BACKUP} ({len(raw)} bytes, the manifest as it was)")
+                trying = None
+                bak_note = f"{BACKUP} written ({len(raw)} bytes, read back equal)"
+            for j in todo:
+                if j["state"] == "make":
+                    trying = (j["path"], j["path"].exists())
+                    exclusive_write(j["path"], j["blob"], stat.S_IMODE(os.stat(j["src_f"]).st_mode))
+                    j["written"] = True
+                    done.append(j["path"].name)
+                    trying = None
+                got, bad = check_audio(j["path"].read_bytes(), j["x"], j["sr"], j["info"])
+                if bad or got != j["got"]:
+                    j["bad"] = bad or ["the file on disk reads back differently from the bytes checked"]
+            failed = [j for j in jobs if j["bad"]]
+            add = [j for j in todo if not j["bad"]]
+            doc = {}
+            for k, v in man.items():
+                doc[k] = v
+                for j in add:
+                    if k == j["sid"]:
+                        doc[j["vid"]] = j["entry"]
+            meta = dict(man.get("_variants") or {})
+            meta.update(script="vox_variants.py", written=datetime.datetime.now().isoformat(timespec="seconds"),
+                        pedalboard=pb_version, backup=BACKUP,
+                        how=f"{VARIANT}: {SOURCE} with its tail, from the level minimum 280-450 ms before the end (the "
+                            f"closure of the t of 'terre') to the last sample, time-stretched x{SLOW} (pedalboard "
+                            f"time_stretch, high_quality, crisp, formants preserved), 5 ms cosine fades at the join, "
+                            f"80 ms cosine fade-out, zeros to the next 16th (terre_preview.py preview B)")
+            phr = dict(meta.get("phrases") or {})
             for j in add:
-                if k == j["sid"]:
-                    doc[j["vid"]] = j["entry"]
-        meta = dict(man.get("_variants") or {})
-        meta.update(script="vox_variants.py", written=datetime.datetime.now().isoformat(timespec="seconds"),
-                    pedalboard=pb_version, backup=BACKUP,
-                    how=f"{VARIANT}: {SOURCE} with its tail, from the level minimum 280-450 ms before the end (the "
-                        f"closure of the t of 'terre') to the last sample, time-stretched x{SLOW} (pedalboard "
-                        f"time_stretch, high_quality, crisp, formants preserved), 5 ms cosine fades at the join, 80 ms "
-                        f"cosine fade-out, zeros to the next 16th (terre_preview.py preview B)")
-        phr = dict(meta.get("phrases") or {})
-        for j in add:
-            i, sr = j["info"], j["sr"]
-            phr[j["vid"]] = dict(source=j["src_f"].name,
-                                 split_ms_before_end=round((len(j["x"]) - i["split"]) / sr * 1000, 1),
-                                 split_level_db=round(i["split_level_db"], 1),
-                                 tail_ms=[round(i["seg2"] / sr * 1000, 1), round(i["y2"] / sr * 1000, 1)],
-                                 te_onset_ms_after_split=[None if v is None else round(v) for v in i["onset_ms"]],
-                                 song_py_timing=j.get("timing"))
-        meta["phrases"] = phr
-        doc["_variants"] = meta
-        if add:
-            text = manifest_text(doc)
-            replace_manifest(man_path, text, raw)
-            back = json.loads(man_path.read_text(encoding="utf-8"))
-            same_old = all(back.get(k) == v for k, v in man.items() if k != "_variants")
-            if back != doc or not same_old or man_path.read_text(encoding="ascii") != text:
-                print(f"CHECK FAILED: {MANIFEST} reads back differently from what was meant")
-                return 2
-            man_note = (f"{MANIFEST}: {len(man)} keys -> {len(back)} (+{', '.join(j['vid'] for j in add)}"
-                        f"{', _variants' if '_variants' not in man else ''}), old entries unchanged; {bak_note}")
+                i, sr = j["info"], j["sr"]
+                phr[j["vid"]] = dict(source=j["src_f"].name,
+                                     split_ms_before_end=round((len(j["x"]) - i["split"]) / sr * 1000, 1),
+                                     split_level_db=round(i["split_level_db"], 1),
+                                     tail_ms=[round(i["seg2"] / sr * 1000, 1), round(i["y2"] / sr * 1000, 1)],
+                                     te_onset_ms_after_split=[None if v is None else round(v) for v in i["onset_ms"]],
+                                     song_py_timing=j.get("timing"))
+            meta["phrases"] = phr
+            doc["_variants"] = meta
+            if add:
+                text = manifest_text(doc)
+                replace_manifest(man_path, text, raw)
+                done.append(f"{MANIFEST} (+{', '.join(j['vid'] for j in add)})")
+                back = json.loads(man_path.read_text(encoding="utf-8"))
+                same_old = all(back.get(k) == v for k, v in man.items() if k != "_variants")
+                if back != doc or not same_old or man_path.read_text(encoding="ascii") != text:
+                    print(f"CHECK FAILED: {MANIFEST} reads back differently from what was meant")
+                    return 2
+                man_note = (f"{MANIFEST}: {len(man)} keys -> {len(back)} (+{', '.join(j['vid'] for j in add)}"
+                            f"{', _variants' if '_variants' not in man else ''}), old entries unchanged; {bak_note}")
+            else:
+                man_note = f"{MANIFEST} unchanged; {bak_note}"
         else:
-            man_note = f"{MANIFEST} unchanged; {bak_note}"
-    else:
-        man_note = f"{MANIFEST} unchanged"
+            man_note = f"{MANIFEST} unchanged"
+    except OSError as e:              # FileExistsError included: a name another process took meanwhile
+        if trying and not trying[1] and not isinstance(e, FileExistsError) and trying[0].exists():
+            done.append(f"{trying[0].name} (it got its name, but the write or its read-back failed)")
+        print(f"FAILED while writing: {type(e).__name__}: {e}")
+        print("written by this run: " + ("; ".join(done) if done else "nothing")
+              + ("" if any(d.startswith(MANIFEST + " ") for d in done) else
+                 f"; {MANIFEST} not changed, no variant added (the next run takes a variant file written here only "
+                 f"if it is byte for byte what that run makes)"))
+        return 2
     for j in jobs:
         verb = {"make": "wrote" if j.get("written") else "did NOT write",
                 "adopt": "took the file there," if not j["bad"] else "did NOT take the file there,"}.get(j["state"])
@@ -479,7 +510,9 @@ def main(argv=None):
                                                 + ("" if j["path"].exists() else ", no file of that name made"))
                                      for j in failed))
         return 2
-    return 3 if late else 0
+    if unread:
+        print("NOTE: song.py not read: L3S_TIMING was not compared (exit 4)")
+    return 3 if late else (4 if unread else 0)
 
 
 if __name__ == "__main__":

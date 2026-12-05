@@ -472,6 +472,9 @@ RIG = {
             CHORUS("LEAD CHORUS", "Chorus", 0.6, 30, 150, 25, feedback=10, on=False,
                    note="v03 off: a dry lead (rec. 3); the vocal DOUBLER runs the same chorus"),
             PUMP(45, "on again in v03 (sc_pass.py switched it off); its LFO Amount carries the default lane"),
+            # Not in this chain: SIDECHAIN, the Compressor keyed by the KICK that sc_pass.py (v01) added at the end of
+            # the LEAD's chain in the set. v03_pass.py switches it off (SET_ONLY) and never deletes it: no device is
+            # added or removed. rig.py does not build it, and static_problems() cannot check its row against this file.
         ],
         "mix": mix(-9, SYNTH_PEAK_DBFS, HALL=-12),  # v03: DELAY only in its throw (song.AUTOMATION, MIXER lane);
                                                      # v02 (sc_pass.py) HALL -6, DELAY -12

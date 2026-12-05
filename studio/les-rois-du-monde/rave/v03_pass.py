@@ -25,7 +25,7 @@ Groups (--only takes group names; default: all but the optional ones, in this or
   RISER    the drop risers play the end of the file (song.RISERS, 2 and 6 beats): RISER SMP sample.start_marker
            0 -> rig_data.RISER_START of the sample's length, in frames as rig.py writes it (0.6471: 6 beats before
            the end of the 17-beat file), Ve Attack min -> 5 ms (rig_data.py, v03), both GUARDED; send HALL -12 dB
-           -> off
+           -> off (GUARDED_SENDS)
   IMPACT   send HALL -8 -> -24 dB, IMPACT WIDTH 140 -> 100 %
   CRASH    send HALL -10 dB -> off (the sample decays on its own)
   HALL     HALL VERB Decay Time 3 -> 2 s, HALL EQ low-pass (48 dB) 6 -> 5 kHz
@@ -34,10 +34,12 @@ Groups (--only takes group names; default: all but the optional ones, in this or
   LEAD     the v03 lead (scratchpad rave/v03/lead/lead_v3_spec.md): LEAD SUPERSAW one saw (Osc 2 off, Osc 1
            Detune 0 ct, Unison 32 %), Flt 1 4.8 kHz / 10 %, Amp 12 ms / 300 ms / -8 dB / 60 ms, Volume -16 dB; LEAD EQ
            400 Hz -3 dB, 750 Hz -4 dB, 1.3 kHz +8 dB, low-pass 48 dB at 9 kHz; LEAD CHORUS off; PUMP on (its LFO
-           Amount keeps the v02 lane); SIDECHAIN off (SET_ONLY: sc_pass.py's device); sends HALL -6 -> -12 dB,
-           DELAY -12 dB -> off (the throws are lanes). Env 2 0 ms / 300 ms / 0 % / 60 ms (Live's default until
-           now); properties unison_mode 1 (Classic, restated) and unison_voice_count 8 -> 6. Every value with a
-           v02 value is GUARDED. By hand: the modulation matrix (BY_HAND: the pass prints the clicks)
+           Amount keeps the v02 lane: NEEDS_LANE, the switch is written only while that lane is there); SIDECHAIN
+           off (SET_ONLY: sc_pass.py's device); sends HALL -6 -> -12 dB, DELAY -12 dB -> off (the throws are
+           lanes). Env 2 0 ms / 300 ms / 0 % / 60 ms (Live's default until now); properties unison_mode 1
+           (Classic, restated) and unison_voice_count 8 -> 6. Every value with a v02 value is GUARDED, the sends
+           too (GUARDED_SENDS); so are the frequencies, gains and Qs of EQ bands 3, 4 and 8, which v02 never set,
+           against Live's default (DEFAULT). By hand: the modulation matrix (BY_HAND: the pass prints the clicks)
   optional, run only when named in --only:
   ACID     the review wants an Auto Filter resonance of about 40 %. The ACID chain has no Auto Filter (rig_data:
            ACID 303 > ACID EQ > ACID SAT > PUMP, plus SIDECHAIN) and the chains are fixed, so this sets the
@@ -58,8 +60,13 @@ device, so a band is never left switched on at another type.
   Changes from v02: the review gives the faders and the ROLL transpose as changes from v02, so each one has its v02
 value here (FADERS, GUARDED). One that shows neither its v02 nor its v03 value was changed since v02: it is reported,
 with the value the change gives from there, and not written. v03 lead and riser: every value of the LEAD and RISER
-groups that has a v02 value is GUARDED the same way; a parameter v02 never set (LEAD SUPERSAW Env 2) is guarded
-against Live's own default value for it (DEFAULT, read from the set).
+groups that has a v02 value is GUARDED the same way, their sends too (GUARDED_SENDS; the sends of the other groups
+are absolute); a parameter v02 never set (LEAD SUPERSAW Env 2; LEAD EQ bands 3, 4 and 8, but for their switches and
+types, which are quantized and have no default value) is guarded against Live's own default value for it (DEFAULT,
+read from the set).
+  A switch that needs a lane (NEEDS_LANE: LEAD PUMP Device On, whose depth per section is the v02 lane of its LFO
+Amount) is written only while that parameter is automated; without the lane the device would work at its static
+value all through the song. --check says so as a PROBLEM.
   Device properties (PROPS: unison_mode, unison_voice_count, the RISER start marker) are not parameters: each is
 read (get), checked, written only while it reads its v02 or already its v03 value (all GUARDED), and read back. A
 start marker is a fraction of the loaded sample (rig_data.StartFrac), written in frames as rig.py does
@@ -185,7 +192,8 @@ PROPS = {
                                         "unison_voice_count": 6})],  # one saw x 6 voices (track B's lead)
 }
 
-# Sends, absolute: {group: {track: {return: (v02, v03)}}}. v02: rig_data.mix (no later pass changed these sends).
+# Sends: {group: {track: {return: (v02, v03)}}}. v02: rig_data.mix, but LEAD's, which sc_pass.py set (HALL -6 dB, DELAY
+# -12 dB). Absolute, but the LEAD and RISER sends (GUARDED_SENDS).
 SENDS = {
     "ROLL": {"ROLL": {"HALL": ("-18 dB", SEND_OFF), "PLATE": ("-14 dB", SEND_OFF)}},
     "NOISE": {"NOISE": {"HALL": ("-10 dB", SEND_OFF)}},
@@ -194,6 +202,9 @@ SENDS = {
     "CRASH": {"CRASH": {"HALL": ("-10 dB", SEND_OFF)}},
     "LEAD": {"LEAD": {"HALL": ("-6 dB", "-12 dB"), "DELAY": ("-12 dB", SEND_OFF)}},   # v02: sc_pass.py
 }
+# v03 review of the lead (verify_devices D2): the LEAD and RISER sends are guarded as their parameters are, written only
+# while they show their v02 or already their v03 value (a level the producer moved since v02 is reported, not lost).
+GUARDED_SENDS = {(track, ret) for g in ("LEAD", "RISER") for track, rows in SENDS[g].items() for ret in rows}
 # Faders: {group: {track: (v02, change in dB)}}, v03 = v02 + change. v02 in dB, or Rel = what rig.py set.
 FADERS = {
     "ROLL": {"ROLL": (-16.3, -2.0)},                                # v02_pass.py ROLL (v01 -12.3)
@@ -242,6 +253,16 @@ V02 = {
     ("LEAD", "LEAD SUPERSAW", "Env 2 Decay"): DEFAULT,
     ("LEAD", "LEAD SUPERSAW", "Env 2 Sustain"): DEFAULT,
     ("LEAD", "LEAD SUPERSAW", "Env 2 Release"): DEFAULT,
+    # LEAD EQ bands 3, 4 and 8: v02 set bands 1, 2 and 7 only (rig_data.py f05d4bc; v02_pass.py 7 Gain A), so Live's
+    # default, as Env 2 (v03 review of the lead, verify_devices D5). Their switches and types are quantized and have no
+    # default value: they stay absolute.
+    ("LEAD", "LEAD EQ", "3 Frequency A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "3 Gain A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "3 Q A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "4 Frequency A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "4 Gain A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "4 Q A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "8 Frequency A"): DEFAULT,
     # properties (PROPS): rig_data.py v02 props, unison_voice_count then 8 by sc_pass.py
     ("LEAD", "LEAD SUPERSAW", "unison_mode"): 1,
     ("LEAD", "LEAD SUPERSAW", "unison_voice_count"): 8,
@@ -254,6 +275,11 @@ V02 = {
 # since v02: it is reported, with the value the change gives from it, and not written (exit 2). v03 lead and riser:
 # every value of theirs that has a v02 value above (parameters of PARAMS and SET_ONLY, properties of PROPS).
 GUARDED = {("ROLL", "ROLL SMP", "Transpose")} | {k for k in V02 if k[0] in ("LEAD", "RISER")}
+# v03 review of the lead (verify_devices D3): a switch written only while another parameter of its device is automated.
+# LEAD PUMP is switched on for the depth per section that its LFO Amount lane gives (automate.PUMP_DB, written in v02;
+# resolve_plan.py runs with --no-default-pump). Without that lane the LEAD would pump at the static 45 % (about 5 dB)
+# all through the song, BREAKDOWN THEME (0 dB there) included: then the switch is reported and not written.
+NEEDS_LANE = {("LEAD", "PUMP", "Device On"): "LFO Amount"}
 
 # Not reachable by this pass (lead_v3_spec.md section 4.3): Wavetable's modulation matrix (see the top of the file).
 # Printed in every mode as clicks for the producer, from Live 12's manual (Wavetable: the Matrix tab holds the
@@ -357,6 +383,14 @@ def static_problems():
             out.append(f"GUARDED: {' / '.join(key)} is in no table")
         elif key not in V02:
             out.append(f"GUARDED: {' / '.join(key)} has no v02 value in V02, so it cannot be guarded")
+    for (track, name, k), lane in NEEDS_LANE.items():
+        d = next((x for x in rig_data.RIG.get(track, {}).get("chain", []) if x["name"] == name), None)
+        if (track, name, k) not in keys:
+            out.append(f"NEEDS_LANE: {track} / {name} / {k} is in no table")
+        elif d is None or not any(lane in rig.alts(x) for x in d["params"]):
+            out.append(f"NEEDS_LANE: rig_data.py sets no {lane!r} on {track} / {name}")
+    sends = {(t, r) for g in GROUPS for t, rows in SENDS.get(g, {}).items() for r in rows}
+    out += [f"GUARDED_SENDS: {t} / {r} is in no SENDS row" for t, r in sorted(GUARDED_SENDS - sends)]
     return out
 
 
@@ -476,6 +510,15 @@ class Pass:
         state = self.lv.get(f"{dev}.parameters[{row['index']}].automation_state")
         if state:
             out.append(f"automated (state {state}): the pass does not override automation")
+        lane = NEEDS_LANE.get(key)
+        if lane:                   # v03 review of the lead (verify_devices D3)
+            other = find_row(self.lv.params(dev), lane)
+            if other is None:
+                out.append(f"this device has no parameter {lane!r}, whose lane the switch relies on")
+            elif not self.lv.get(f"{dev}.parameters[{other['index']}].automation_state"):
+                out.append(f"{lane} has no automation lane (state 0): the v02 lane gives its depth per section, and "
+                           f"without it the device works at {other['display']} all through the song. Not written: "
+                           "the lane first (the run sheet), then this switch")
         if key in GUARDED:
             v02 = self.v02_value(dev, key, row)
             if not holds(row, want) and not holds(row, v02):
@@ -665,6 +708,7 @@ class Pass:
 
     def mixer_one(self, label, track, what, p, v02, want, write, guard, how=""):
         """One fader or send: --check, --dry-run or write with read-back. `guard`: refuse a value moved since v02."""
+        table = "FADERS" if what == "fader" else "SENDS"
         head = f"{label:7s} {track:12s} {what:14s}"
         now = self.shown(p)
         state = self.lv.get(p + ".automation_state")
@@ -672,7 +716,7 @@ class Pass:
         problems = [f"automated (state {state}): not overridden"] if state else []
         if guard and at == "OTHER":
             problems.append(f"shows {now}, neither its v02 value {v02} nor the v03 value {want}: moved since v02? "
-                            f"Not written. If {now} is the producer's level, give it as the v02 value in FADERS")
+                            f"Not written. If {now} is the producer's level, give it as the v02 value in {table}")
         if self.mode == "check":
             lo, hi = (str(self.lv.call(p + ".str_for_value", self.lv.get(p + x))) for x in (".min", ".max"))
             if not min(number(lo), number(hi)) - DB_TOL <= number(want) <= max(number(lo), number(hi)) + DB_TOL:
@@ -718,7 +762,7 @@ class Pass:
                 try:
                     tpath = self.lv.track(track)
                     p, i = self.send_path(tpath, ret)
-                    self.mixer_one(label, track, "send " + ret, p, v02, want, guard=False,
+                    self.mixer_one(label, track, "send " + ret, p, v02, want, guard=(track, ret) in GUARDED_SENDS,
                                    write=lambda: self.write_send(tpath, p, i, want))
                 except (LiveError, ValueError, TypeError) as e:
                     self.errs.append(f"{track} send {ret}: {e}")

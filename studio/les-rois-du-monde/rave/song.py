@@ -609,8 +609,8 @@ At = namedtuple("At", "bar beats")
 # (automation_problems(): it also wants a throw on every placement of a listed part, and at least one).
 THROWS = [("VOX HOOK A", "DELAY", "-24 dB", "-6 dB", (3.8125, 4.875), ("L3s",))]
 THROW_REPEATS = 5
-# v03 review of the vocal fix (verify_vox D1): the throw on the L3s at 71 echoes into the silent bar 72 (repeats 1 and 2,
-# -6 and -12.9 dB re the word, at beats 284.7-286.3, over the end of the dry line; the riser starts at 286; the 5th
+# v03 review of the vocal fix (verify_vox D1): the throw on the L3s at 71 echoes into the silent bar 72 (repeats 1 and
+# 2, -6 and -12.9 dB re the word, at beats 284.7-286.3, over the end of the dry line; the riser starts at 286; the 5th
 # repeat, about -34 dB, ends half a beat into 73). The producer chose option D on every line 3, and this echo is
 # "terre" alone before the drop: kept as the only exception, to be heard at the Mac pass (bars 70-73). A throw (track,
 # bar of its placement) whose window or echo reaches a silent bar must be listed here, and every entry must be one.
@@ -1583,10 +1583,11 @@ def self_checks(parts, pl, key_shift: int):
 
     # 13. v03: the LEAD does not loop (review b.2, the producer: "moins redondant"): no 4 bars of it (step, pitch and
     #     length of every note, from any bar) twice in a row, anna's A-end cadence (LEAD_CADENCE) twice at most
-    #     (Anetha rec. 6). A LEAD throw (its send DELAY lane above the held level) catches a LEAD note;
-    #     automation_problems() keeps its echo, as every throw's, out of the silent bars and off the 2 beats before the
-    #     next vocal entry. v03 review of the lead (verify_score D4): three times in a row, which let two identical
-    #     blocks in a row pass
+    #     (Anetha rec. 6). A LEAD throw (its send DELAY lane above the held level) catches a LEAD note and stays open
+    #     until the release of every note it catches has ended (LEAD SUPERSAW Amp Release); automation_problems() keeps
+    #     its echo, as every throw's, out of the silent bars and off the 2 beats before the next vocal entry. v03
+    #     review of the lead: D4, three times in a row, which let two identical blocks in a row pass; D5, the send
+    #     closed under the last 0.1 beat of the release
     sig = {}
     for p, t, d, v in parts["LEAD"]:
         bar = int(t // 4 + EPS) + 1
@@ -1607,8 +1608,15 @@ def self_checks(parts, pl, key_shift: int):
             if None in (db_of(v0), db_of(v1), db_of(hold)) or max(db_of(v0), db_of(v1)) <= db_of(hold):
                 continue                                 # not a throw (or not in dB: automation_problems says so)
             t0, t1 = (x0 - 1) * 4.0, (x1 - 1) * 4.0
-            if not any(t0 - EPS <= t < t1 - EPS for _, t, _, _ in parts["LEAD"]):
+            caught = [(p, t, d) for p, t, d, _ in parts["LEAD"] if t0 - EPS <= t < t1 - EPS]
+            if not caught:
                 bad.append(f"LEAD throw at {bound_text(a)}: no LEAD note starts while the send is open")
+            rel = lead_release_beats()                   # v03 review of the lead (verify_score D5)
+            if rel is None:
+                bad.append("LEAD throw: rig_data.py gives LEAD SUPERSAW no Amp Release in ms, to time the send by")
+            bad += [f"LEAD throw at {bound_text(a)}: the send closes at {bound_text(b)}, before the release of "
+                    f"{note_name(p)} ({int(t // 4 + EPS) + 1}:{int(round((t % 4) * 4))}) ends" for p, t, d in caught
+                    if rel is not None and t + d + rel > t1 + EPS]
 
     # 14. v03: the DJ windows (review a.3). DJ_INTRO: drums only, no voice.
     #     DJ_WINDOWS: no synth, no transition FX (so no fill). OUTRO_BARE: kick, bass and crash only
@@ -1688,6 +1696,14 @@ def delay_repeat_beats():
         return max(int(dev["params"][k]) for k in ("L 16th", "R 16th")) * 0.25
     except (TypeError, KeyError, ValueError):
         return None
+
+
+def lead_release_beats():
+    """Beats of the LEAD's release: Amp Release of LEAD SUPERSAW in rig_data.py ("60 ms"); None when missing."""
+    dev = next((d for d in rig_data().RIG.get("LEAD", {}).get("chain", []) if d["name"] == "LEAD SUPERSAW"), None)
+    key = next((k for k in (dev or {}).get("params", {}) if "Amp Release" in k.split("|")), None)
+    m = re.fullmatch(r"(\d+(?:\.\d+)?) ms", str(dev["params"][key])) if key else None
+    return float(m.group(1)) / 1000.0 * TEMPO / 60.0 if m else None
 
 
 def automation_problems(pl=None):
