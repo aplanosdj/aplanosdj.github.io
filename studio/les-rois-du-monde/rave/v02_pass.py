@@ -21,6 +21,12 @@ Groups (--only takes group names; default: all of them, in this order):
              under the kick in 30-250 Hz; v01: 20 dB under): high-pass 90 Hz on the root layer, octave layer up,
              less clip, faders raised
   LEAD       the lead's timbre (LEAD_TIMBRE; empty until the analysis of track B's lead is in)
+  ROLL       the noise heard just before the words (producer's note on v02). Measured on the v01 takes
+             (measure/pre_vox.py): in the 2 beats before 4 of the 5 full choruses the 909 roll is the loudest
+             4-16 kHz source (master 4-16 kHz 10-15 dB above the groove's), and it runs under the hooks of both
+             builds. The four fills right before a chorus (clips GROOVE A, PEAK 1, DROP 2A and PEAK 2 of ROLL, bars
+             40, 120, 161, 177) are muted with mute_clips.py, not here; this group darkens the builds' roll and
+             takes it 2 dB down.
 
 Every write is read back (live.py raises when Live shows another value). Fader values are absolute, so a second
 run sets the same values again. Nothing is deleted: a device that goes is switched off. The set is not saved
@@ -105,8 +111,10 @@ FADERS = {   # absolute, dB (v01: HAT OFF -20.3, RIDE -24, ROLL -12.3, BASS OFF 
     "BASS": {"BASS OFF": -4.5, "BASS OCT": -6.0},     # first step toward 8.7 dB under the kick; then measured
 }
 LEAD_TIMBRE = []   # (track, device, {parameter: value}) from the analysis of track B's lead
+ROLL = [("ROLL", "ROLL EQ", {"8 Frequency A": "5.5 kHz"})]     # low-pass 12 dB, v02 7 kHz
+FADERS["ROLL"] = {"ROLL": -16.3}                                # v02 -14.3 (v01 -12.3)
 
-GROUPS = ["TOP", "VOX", "RETURNS", "MASTER", "KICK", "SIDECHAIN", "BASS", "LEAD"]
+GROUPS = ["TOP", "VOX", "RETURNS", "MASTER", "KICK", "SIDECHAIN", "BASS", "LEAD", "ROLL"]
 
 
 class Pass:
@@ -226,6 +234,10 @@ class Pass:
         if not LEAD_TIMBRE:
             print("LEAD      nothing yet (LEAD_TIMBRE is empty)")
         self.params(LEAD_TIMBRE, "LEAD")
+
+    def roll(self):
+        self.params(ROLL, "ROLL")
+        self.faders("ROLL")
 
 
 def main():
