@@ -359,6 +359,7 @@ NOISE_SWEEPS = {57: 8, 146: 4}
 AUTOMATION = [
     ("ACID", "ACID 303", "LP Freq", "log", "600 Hz", [(65, 71, "400 Hz", "3 kHz"), (141, 144, "600 Hz", "3 kHz")]),
 ]
+ACID_LP_MAX = "3 kHz"            # check 1: no ACID LP Freq ramp goes higher (the lane sits before ACID SAT)
 
 # v03, held by check 14: the DJ windows of the review (a.3). DJ_INTRO holds drums only (a DJ cues bar 9). The
 # DJ_WINDOWS (sections KICK and HATS, and 202-217) hold no synth and no transition FX, hence no fill: the review
@@ -1280,7 +1281,17 @@ def automation_problems():
         ends = [1] + [x for a, b, *_ in ramps for x in (a, b + 1)] + [TOTAL_BARS + 1]
         if any(y < x for x, y in zip(ends, ends[1:])) or any(b < a for a, b, *_ in ramps):
             bad.append(f"{label}: ramps out of order, overlapping or outside bars 1-{TOTAL_BARS}")
+        if (track, param) == ("ACID", "LP Freq"):        # v03: the cap of the build ramps
+            vals = [hz_of(v) for *_, v0, v1 in ramps for v in (v0, v1)]
+            if None in vals or max(vals, default=0) > hz_of(ACID_LP_MAX):
+                bad.append(f"{label}: a ramp value is not a frequency or goes above {ACID_LP_MAX}")
     return bad
+
+
+def hz_of(text):
+    """'600 Hz' or '2.5 kHz' (a value as Live displays it) -> Hz; None for anything else."""
+    m = re.fullmatch(r"(\d+(?:\.\d+)?) (k?)Hz", str(text))
+    return float(m.group(1)) * (1000 if m.group(2) else 1) if m else None
 
 
 def als_checks(path):
