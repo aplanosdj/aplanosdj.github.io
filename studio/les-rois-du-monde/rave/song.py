@@ -129,27 +129,32 @@ ABBREV = ["INTRO", "KICK", "HATS", "GRV A", "GRV B", "BRK 1", "BLD 1", "DRP1A", 
 # longer places them (the user: the voices must not be cut).
 # A placement is (track, suffix, bar, shift_beats); clip position = (bar-1)*4 + shift_beats + offset_beats
 # (offset_beats comes from vox_manifest.json).
+# v03, the producer's option D for "sur la Terre" (scratchpad rave/v03/vox_terre/finding.md: the cut is right, "terre"
+# was accelerated x1.35 and short on the kick): hook line 3 is placed as L3s, a variant file that vox_variants.py makes
+# on the Mac from cN_L3 with "terre" 20 % slower. A variant keeps the line of its source (VOX_VARIANTS: suffix -> the
+# suffix it replaces), hence the kind "L" for spans, masks, clear windows and the placement rule. v02/v03a: "L3".
+VOX_VARIANTS = {"L3s": "L3"}
 HA, HB, FX, RF = "VOX HOOK A", "VOX HOOK B", "VOX FX", "VOX REFRAIN"
-VOCALS_SPEC = {      # version 02: the first full chorus at bar 41 (1:02); whole lines everywhere else
-    "INTRO": [(FX, "L3", 7, 0)],
+VOCALS_SPEC = {      # version 02: the first full chorus at bar 41 (1:02); whole lines everywhere else. v03: L3 -> L3s
+    "INTRO": [(FX, "L3s", 7, 0)],
     "HATS": [(FX, "L7", 23, 0)],
-    "GROOVE A": [(HA, "L3", 31, 0), (HB, "L7", 39, 0)],
+    "GROOVE A": [(HA, "L3s", 31, 0), (HB, "L7", 39, 0)],
     "GROOVE B": [(RF, "full", 41, 0)],
-    "BREAK 1": [(HA, "L3", 59, 0), (HB, "L7", 63, 0)],
-    "BUILD 1": [(HB, "L7", 67, 0), (HA, "L3", 71, 0)],
-    "DROP 1B": [(HA, "L3", 83, 0), (HB, "L7", 87, 0)],
-    "DROP 1C": [(HB, "L7", 95, 0), (HA, "L3", 99, 0), (HB, "L7", 103, 0)],
-    "THEME": [(HA, "L3", 107, 0), (HB, "L7", 111, 0)],
-    "PEAK 1": [(HA, "L3", 115, 0), (HB, "L7", 119, 0), (FX, "L3", 115, 0), (FX, "L7", 119, 0)],
+    "BREAK 1": [(HA, "L3s", 59, 0), (HB, "L7", 63, 0)],
+    "BUILD 1": [(HB, "L7", 67, 0), (HA, "L3s", 71, 0)],
+    "DROP 1B": [(HA, "L3s", 83, 0), (HB, "L7", 87, 0)],
+    "DROP 1C": [(HB, "L7", 95, 0), (HA, "L3s", 99, 0), (HB, "L7", 103, 0)],
+    "THEME": [(HA, "L3s", 107, 0), (HB, "L7", 111, 0)],
+    "PEAK 1": [(HA, "L3s", 115, 0), (HB, "L7", 119, 0), (FX, "L3s", 115, 0), (FX, "L7", 119, 0)],
     "BREAKDOWN": [(RF, "full", 121, 0)],
     "BREAKDOWN THEME": [(RF, "full", 129, 0)],
-    "BUILD 2": [(HA, "L3", 139, 0), (HB, "L7", 143, 0)],
-    "DROP 2A": [(HA, "L3", 152, 0), (HB, "L7", 160, 0)],
+    "BUILD 2": [(HA, "L3s", 139, 0), (HB, "L7", 143, 0)],
+    "DROP 2A": [(HA, "L3s", 152, 0), (HB, "L7", 160, 0)],
     "PEAK 2": [(RF, "full", 162, 0), (RF, "full", 170, 0)],
     "PEAK 3A": [(RF, "full", 178, 0)],
-    "PEAK 3B": [(HA, "L3", 188, 0), (HB, "L7", 192, 0)],
-    "OUTRO A": [(HA, "L3", 200, 0), (HB, "L7", 208, 0)],
-    "OUTRO B": [(FX, "L3", 212, 0), (FX, "L7", 216, 0)],
+    "PEAK 3B": [(HA, "L3s", 188, 0), (HB, "L7", 192, 0)],
+    "OUTRO A": [(HA, "L3s", 200, 0), (HB, "L7", 208, 0)],
+    "OUTRO B": [(FX, "L3s", 212, 0), (FX, "L7", 216, 0)],
 }
 VOCALS_EXTRA = {}
 BARE_EXCEPTIONS = []
@@ -171,6 +176,18 @@ VOX_MASK = {"a": (-0.5, 2.5), "b": (2.5, 5.25), "L": (-0.5, 5.25), "full": (-0.5
 # before them (101 ROLL notes, 16 NOISE sweeps, 4 RISERs and 5 IMPACTs started inside these windows), the noise
 # the producer heard "just before the words".
 VOX_CLEAR = {"a": (-1.5, 3.0), "b": (0.5, 5.25), "L": (-1.5, 5.25), "full": (-2.5, 33.5)}
+# v03: L3s (c1) in beats from the bar line of its bar, worked out from the numbers of the preview the producer chose
+# (terre_preview.py "B" on c1_L3: the 4.5-beat file 0.25 beat after the bar line, its last sample at 4.5985; the split
+# 352 ms before the file end, at the level minimum of the closure of the t; the tail from the split to the last sample
+# 293 -> 367 ms). Up to the split L3s is L3; after it a time t of L3 moves to split + (t - split) / 0.8. Times of
+# "te" and "rr" from finding.md (L3: "te" voiced from 330 ms, "rr" until 110 ms before the file end). vox_variants.py
+# measures the split and the last sample on the Mac and compares them with these.
+#   L3:  "te" 3.898, "rr" ends 4.466, last sample 4.599, file 0.25-4.75
+#   L3s: "te" 3.912, "rr" ends 4.622, last sample 4.788, file 0.25-5.0 (padded to the 16th)
+# The kind "L" holds it (check 6): VOX_SPAN "L" ends 4.75, after every syllable ("rr" 4.622); only the last 14 ms of
+# the 80 ms fade-out lie past it (the dip after "rr", about -37 dBFS before L3's 50 ms and L3s's 80 ms fade-outs, so
+# below -70 dBFS there). VOX_MASK and VOX_CLEAR "L" end at 5.25, past the end of the file (5.0).
+L3S_TIMING = {"split": 3.841, "te": 3.912, "rr_end": 4.622, "audio_end": 4.788, "file_end": 5.0}
 
 # =============================================================================================== melodies
 # CHORUS_MELODY: the sung chorus, 8 bars on grid C, at the pitch of the voice (the LEAD plays it one octave
@@ -359,6 +376,23 @@ AUTOMATION = [
     ("ACID", "ACID 303", "LP Freq", "log", "600 Hz", [(65, 71, "400 Hz", "3 kHz"), (141, 144, "600 Hz", "3 kHz")]),
 ]
 ACID_LP_MAX = "3 kHz"            # check 1: no ACID LP Freq ramp goes higher (the lane sits before ACID SAT)
+# v03: a ramp bound may also be At(bar, beats), the point `beats` after the bar line of `bar` (a whole bar, an int,
+# starts at its bar line and, as the end of a ramp, includes that bar; an At end is exclusive), and a lane may be a
+# mixer lane: device "MIXER", parameter "volume" or "send <RETURN>", held at the track's mix value in rig_data.py,
+# values in dB as Live displays them ("-6 dB", "-inf dB"). automation_plan() writes such bounds as fractional bars,
+# which resolve_plan.py passes on and automate.py's points() turns into beats.
+At = namedtuple("At", "bar beats")
+# v03, option D for "sur la Terre": echo throws, compiled into mixer lanes by throw_rows() (automation() = AUTOMATION
+# + those lanes). Rows: (track, return, send level held = the track's mix in rig_data.py, send level of a throw,
+# (start, end) in beats from the bar line of each placement of a listed part, parts). The send jumps up at the start
+# and back at the end; the return repeats what came in meanwhile (DELAY PINGPONG: 3 16ths = 0.75 beat, feedback 45 %,
+# each repeat 6.9 dB under the one before; DELAY EQ 500 Hz-4 kHz, so the echoes add nothing at 4-16 kHz). For L3s
+# (L3S_TIMING) both jumps fall in near silence: the window opens in the closure of the t, 11 ms before the split and
+# 38 ms before "te", and closes 34 ms after the last sample, so the echo carries "terre" alone. finding.md gave 3.9-4.6
+# for L3, whose "terre" ends 0.19 beat earlier. A throw's echoes (THROW_REPEATS of 0.75 beat after its end; the 5th is
+# 27.7 dB under the first) end 2 beats before the next vocal entry (automation_problems()).
+THROWS = [("VOX HOOK A", "DELAY", "-24 dB", "-6 dB", (3.8125, 4.875), ("L3s",))]
+THROW_REPEATS = 5
 
 # v03, held by check 14: the DJ windows of the review (a.3). DJ_INTRO holds drums only (a DJ cues bar 9). The
 # DJ_WINDOWS (sections KICK and HATS, and 202-217) hold no synth and no transition FX, hence no fill: the review
@@ -514,7 +548,8 @@ def vel(v: float) -> int:
 
 
 def phrase_kind(suffix: str) -> str:
-    return "full" if suffix == "full" else ("L" if suffix in ("L3", "L7") else suffix[-1])
+    line = VOX_VARIANTS.get(suffix, suffix)      # v03: a variant (L3s) has the kind of the line it comes from
+    return "full" if line == "full" else ("L" if line in ("L3", "L7") else line[-1])
 
 
 # =============================================================================================== vocals
@@ -1002,7 +1037,7 @@ def self_checks(parts, pl, key_shift: int):
                 bad.append(f"{name}: one letter per bar on a grid {' or '.join(grids)} section expected")
     bad += [f"{name}: the theme needs grid C and a multiple of 8 bars" for name in LEAD_THEME
             if SEC[name].grid != "C" or (SEC[name].last - SEC[name].first + 1) % 8]
-    bad += automation_problems()
+    bad += automation_problems(pl)
 
     # 2. clips: names, one per section and track, no note past the end of its section
     for name in MIDI_TRACKS:
@@ -1101,7 +1136,8 @@ def self_checks(parts, pl, key_shift: int):
             bad.append(f"{tag}: wrong section, track or take")
         if (p["track"] == RF) != (p["kind"] == "full"):
             bad.append(f"{tag}: whole choruses go to VOX REFRAIN, and only they")
-        if p["track"] in (HA, HB) and p["part"][:2] != {HA: "L3", HB: "L7"}[p["track"]]:
+        line = VOX_VARIANTS.get(p["part"], p["part"])     # v03: L3s is line 3 (L3)
+        if p["track"] in (HA, HB) and line[:2] != {HA: "L3", HB: "L7"}[p["track"]]:
             bad.append(f"{tag}: wrong hook track")
         if (p["shift_beats"] * 4) % 1:
             bad.append(f"{tag}: shift_beats is not a multiple of a 16th")
@@ -1111,9 +1147,18 @@ def self_checks(parts, pl, key_shift: int):
             ok = p["grid_bar"] == 3 if p["kind"] in ("b", "L") else p["kind"] == "a" and p["grid_bar"] in (1, 2)
         else:
             ok = (p["bar"] - s.first) % 2 == 0 and p["kind"] in ("L", "full")
-            ok = ok and (p["kind"] == "full" or (p["bar"] - s.first) % 8 == {"L3": 2, "L7": 6}[p["part"]])
+            ok = ok and (p["kind"] == "full" or (p["bar"] - s.first) % 8 == {"L3": 2, "L7": 6}[line])
         if not ok:
             bad.append(f"{tag}: breaks the placement rule (grid {s.grid}, grid bar {p['grid_bar']})")
+    #    v03: a variant keeps its line's kind (VOX_VARIANTS). L3s's syllables end inside VOX_SPAN "L" and its file
+    #    inside VOX_MASK and VOX_CLEAR "L" (L3S_TIMING), so the kind "L" protects it as it protects L3
+    bad += [f"VOX_VARIANTS: {v} -> {line} is not a whole line of kind 'L'" for v, line in VOX_VARIANTS.items()
+            if phrase_kind(v) != "L" or line not in ("L3", "L7")]
+    t = L3S_TIMING
+    if not VOX_SPAN["L"][0] <= t["te"] < t["rr_end"] <= VOX_SPAN["L"][1] or \
+            max(t["audio_end"], t["file_end"]) > min(VOX_MASK["L"][1], VOX_CLEAR["L"][1]):
+        bad.append(f"L3s: its syllables must end inside VOX_SPAN 'L' {VOX_SPAN['L']} and its file inside VOX_MASK and "
+                   f"VOX_CLEAR 'L' (L3S_TIMING {t})")
 
     # 7. lead, hoover and voice alternate on grid R; lead and hoover never together
     riff_secs = [SEC[n] for n in LEAD_RIFF]
@@ -1218,8 +1263,8 @@ def self_checks(parts, pl, key_shift: int):
         return int(t // 4 + EPS) + 1
 
     gated = [n for n in parts["ACID"] if mode(sec_of_bar(bar_of(n[1])).name, "ACID", bar_of(n[1])) in ACID_GATED]
-    ramped = {bar for track, *_, ramps in AUTOMATION if track == "ACID" for a, b, *_ in ramps
-              for bar in range(a, b + 1)}
+    ramped = {bar for track, *_, ramps in AUTOMATION if track == "ACID" for a, b, *_ in ramps    # v03: At bounds too
+              for bar in range(int(bar_pos(a)), int(-(-bar_pos(b, True) // 1)))}
     opened = [n for n in parts["ACID"] if bar_of(n[1]) in ramped]
     for name, notes in [(x, parts[x]) for x in TRANSITION_FX] + [("ACID", gated)]:
         for _, t, d, _ in notes:
@@ -1263,28 +1308,123 @@ def rig_data():
     return __import__("rig_data")
 
 
-def automation_problems():
-    """AUTOMATION names a device and parameter of rig_data.py's chain for that track, holds its static value
-    outside the ramps, and its ramps lie in the song, in order, without overlap."""
+def bar_pos(x, end=False):
+    """A ramp bound as a position in bars from 1 (from_bar / to_bar of the plan). A whole bar (an int) starts at its
+    bar line and, as the end of a ramp, includes that bar; At(bar, beats) is the point `beats` after the bar line of
+    `bar`, an exclusive end. Ints stay ints, so the whole-bar lanes are written as before."""
+    if isinstance(x, At):
+        return x.bar + x.beats / 4.0
+    return x + 1 if end else x
+
+
+def bound_text(x):
+    return f"{x.bar}+{x.beats:g} beats" if isinstance(x, At) else str(x)
+
+
+def throw_rows(pl=None):
+    """v03: THROWS as AUTOMATION rows, one mixer lane per (track, return) with a throw on every placement of a listed
+    part on that track, in time order."""
+    pl = pl if pl is not None else placements()
+    rows = []
+    for track, ret, hold, level, (w0, w1), parts in THROWS:
+        on = sorted((p for p in pl if p["track"] == track and p["part"] in parts),
+                    key=lambda p: beat(p["bar"]) + p["shift_beats"])
+        rows.append((track, "MIXER", f"send {ret}", "lin", hold,
+                     [(At(p["bar"], p["shift_beats"] + w0), At(p["bar"], p["shift_beats"] + w1), level, level)
+                      for p in on]))
+    return rows
+
+
+def automation(pl=None):
+    """Every lane: the rows of AUTOMATION, then the throws (v03)."""
+    return AUTOMATION + throw_rows(pl)
+
+
+def db_of(text):
+    """'-6 dB', '-24.0 dB' or '-inf dB' (a value as Live displays it) -> dB, -inf for '-inf dB'; None for anything else."""
+    t = str(text).strip()
+    if t == "-inf dB":
+        return float("-inf")
+    m = re.fullmatch(r"([-+]?\d+(?:\.\d+)?) dB", t)
+    return float(m.group(1)) if m else None
+
+
+def delay_repeat_beats():
+    """Beats between two repeats of the DELAY return: the longer of DELAY PINGPONG's L and R times, in 16ths in
+    rig_data.py ("3" = 0.75 beat). None when the device or the values are missing."""
+    dev = next((d for d in rig_data().RIG.get("DELAY", {}).get("chain", []) if d["name"] == "DELAY PINGPONG"), None)
+    try:
+        return max(int(dev["params"][k]) for k in ("L 16th", "R 16th")) * 0.25
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
+def automation_problems(pl=None):
+    """Every lane of automation(), AUTOMATION and the throws. A device lane names a device and parameter of
+    rig_data.py's chain for that track and holds its static value outside the ramps. A mixer lane (v03) names a
+    track and "volume" or "send <RETURN>", holds the track's mix value in rig_data.py and has every value in dB. The
+    ramps of a lane lie in the song, in order, each with a length, without overlap. v03: a throw on a send to the DELAY
+    (a ramp above the held level) and its THROW_REPEATS echoes end 2 beats before the next vocal entry on any vocal
+    track; a THROWS window on L3s opens in the closure of its t and closes after its last sample (L3S_TIMING)."""
     bad = []
     rig = rig_data().RIG
-    for track, device, param, curve, hold, ramps in AUTOMATION:
+    pl = pl if pl is not None else placements()
+    entries = sorted(p["nominal_start_beat"] for p in pl)
+    repeat = delay_repeat_beats()
+    for track, device, param, curve, hold, ramps in automation(pl):
         label = f"AUTOMATION {track} / {device} / {param}"
-        dev = next((d for d in rig.get(track, {}).get("chain", []) if d["name"] == device), None)
-        key = next((k for k in (dev or {}).get("params", {}) if param in k.split("|")), None)
-        if track not in MIDI_TRACKS or dev is None or key is None:
-            bad.append(f"{label}: no such track, device or parameter in rig_data.py")
-        elif dev["params"][key] != hold:
-            bad.append(f"{label}: holds {hold}, rig_data.py sets {dev['params'][key]}")
+        if device == "MIXER":                            # v03: mixer lanes
+            mix = (rig.get(track) or {}).get("mix") or {}
+            ret = param[5:] if param.startswith("send ") else None
+            if track not in TRACK_NAMES or not mix or not (param == "volume" or ret in (mix.get("sends") or {})):
+                bad.append(f"{label}: no such track, fader or send in rig_data.py")
+            elif param == "volume" and mix.get("vol") is None:
+                bad.append(f"{label}: rig_data.py gives this fader no fixed value to hold (rig.py derives it)")
+            else:
+                want = mix["vol"] if param == "volume" else mix["sends"][ret]
+                if db_of(hold) != (float("-inf") if want is None else float(want)):
+                    bad.append(f"{label}: holds {hold}, rig_data.py's mix sets {want} dB")
+            if any(db_of(v) is None for v in [hold] + [v for *_, v0, v1 in ramps for v in (v0, v1)]):
+                bad.append(f"{label}: a value is not in dB as Live displays it ('-6 dB', '-inf dB')")
+        else:
+            dev = next((d for d in rig.get(track, {}).get("chain", []) if d["name"] == device), None)
+            key = next((k for k in (dev or {}).get("params", {}) if param in k.split("|")), None)
+            if track not in MIDI_TRACKS or dev is None or key is None:
+                bad.append(f"{label}: no such track, device or parameter in rig_data.py")
+            elif dev["params"][key] != hold:
+                bad.append(f"{label}: holds {hold}, rig_data.py sets {dev['params'][key]}")
         if curve not in ("lin", "log"):
             bad.append(f"{label}: curve {curve!r}")
-        ends = [1] + [x for a, b, *_ in ramps for x in (a, b + 1)] + [TOTAL_BARS + 1]
-        if any(y < x for x, y in zip(ends, ends[1:])) or any(b < a for a, b, *_ in ramps):
-            bad.append(f"{label}: ramps out of order, overlapping or outside bars 1-{TOTAL_BARS}")
+        spans = [(bar_pos(a), bar_pos(b, True)) for a, b, *_ in ramps]
+        ends = [1] + [x for s in spans for x in s] + [TOTAL_BARS + 1]
+        if any(y < x for x, y in zip(ends, ends[1:])) or any(b <= a for a, b in spans):
+            bad.append(f"{label}: ramps out of order, overlapping, empty or outside bars 1-{TOTAL_BARS}")
         if (track, param) == ("ACID", "LP Freq"):        # v03: the cap of the build ramps
             vals = [hz_of(v) for *_, v0, v1 in ramps for v in (v0, v1)]
             if None in vals or max(vals, default=0) > hz_of(ACID_LP_MAX):
                 bad.append(f"{label}: a ramp value is not a frequency or goes above {ACID_LP_MAX}")
+        if device == "MIXER" and param == "send DELAY":  # v03: a throw's echoes keep off the next vocal entry
+            for (a, b, v0, v1), (x0, x1) in zip(ramps, spans):
+                vals = [db_of(v) for v in (v0, v1, hold)]
+                if None in vals or max(vals[:2]) <= vals[2]:
+                    continue                             # not a throw (or not in dB: reported above)
+                if repeat is None:
+                    bad.append(f"{label}: no delay time for DELAY PINGPONG in rig_data.py (L 16th, R 16th)")
+                    break
+                t0, echo = (x0 - 1) * 4.0, (x1 - 1) * 4.0 + THROW_REPEATS * repeat
+                nxt = next((e for e in entries if e >= t0 - EPS), None)
+                if nxt is not None and echo > nxt - 2.0 + EPS:
+                    bad.append(f"{label}: the throw at {bound_text(a)} echoes until beat {echo:g}, into the 2 beats "
+                               f"before the vocal entry at beat {nxt:g}")
+    t = L3S_TIMING
+    for track, ret, hold, level, (w0, w1), parts in THROWS:
+        label = f"THROWS {track} / send {ret}"
+        if db_of(level) is None or db_of(hold) is None or db_of(level) <= db_of(hold):
+            bad.append(f"{label}: a throw ({level}) must raise the send above its held level ({hold})")
+        if "L3s" in parts and not (t["split"] - 0.1 <= w0 <= t["te"] - 0.05 and w1 >= t["audio_end"]):
+            bad.append(f"{label}: the window {w0}-{w1} must open in the closure of the t of L3s (from 0.1 beat before "
+                       f"its split {t['split']} to 0.05 beat before 'te' {t['te']}) and close after its last sample "
+                       f"{t['audio_end']} (L3S_TIMING)")
     return bad
 
 
@@ -1392,23 +1532,38 @@ def song_json(parts, pl, key_shift: int):
     }
 
 
-def automation_plan():
-    """AUTOMATION in the plan format of resolve_plan.py: one lane per row, segments from bar 1 to bar 220 (to_bar
+def automation_plan(pl=None):
+    """automation() in the plan format of resolve_plan.py: one lane per row, segments from bar 1 to bar 220 (to_bar
     exclusive, the end of the set with its tail), the static value held between the ramps, values as Live displays
-    them ("400 Hz"). resolve_plan.py turns it into internal values on the Mac, automate.py writes it into a copy."""
+    them ("400 Hz", "-6 dB"). A whole-bar bound stays an int; an At bound (v03: the throws) is a fractional bar.
+    resolve_plan.py turns it into internal values on the Mac, automate.py writes it into a copy."""
     end = TOTAL_BARS + TAIL_BARS + 1
-    lanes = []
-    for track, device, param, curve, hold, ramps in AUTOMATION:
+
+    def segments(hold, ramps):
         segs, at = [], 1
         for a, b, v0, v1 in ramps:
-            if a > at:
-                segs.append({"from_bar": at, "to_bar": a, "a": hold, "b": hold})
-            segs.append({"from_bar": a, "to_bar": b + 1, "a": v0, "b": v1})
-            at = b + 1
+            x0, x1 = bar_pos(a), bar_pos(b, True)
+            if x0 > at:
+                segs.append({"from_bar": at, "to_bar": x0, "a": hold, "b": hold})
+            segs.append({"from_bar": x0, "to_bar": x1, "a": v0, "b": v1})
+            at = x1
         segs.append({"from_bar": at, "to_bar": end, "a": hold, "b": hold})
-        why = "; ".join(f"{v0} -> {v1} over bars {a}-{b}" for a, b, v0, v1 in ramps) + f"; {hold} elsewhere"
-        lanes.append({"track": track, "device": device, "param": param, "curve": curve, "segments": segs,
-                      "why": f"song.py AUTOMATION (v03 review c.2, e.17): {why}"})
+        return segs
+
+    lanes = []
+    for track, device, param, curve, hold, ramps in AUTOMATION:
+        why = "; ".join(f"{v0} -> {v1} over bars {bound_text(a)}-{bound_text(b)}" for a, b, v0, v1 in ramps)
+        lanes.append({"track": track, "device": device, "param": param, "curve": curve,
+                      "segments": segments(hold, ramps),
+                      "why": f"song.py AUTOMATION (v03 review c.2, e.17): {why}; {hold} elsewhere"})
+    for (track, ret, hold, level, (w0, w1), parts), row in zip(THROWS, throw_rows(pl)):    # v03: the throws
+        _, device, param, curve, _, ramps = row
+        bars = ", ".join(str(a.bar) for a, *_ in ramps)
+        lanes.append({"track": track, "device": device, "param": param, "curve": curve,
+                      "segments": segments(hold, ramps),
+                      "why": f"song.py THROWS (v03, option D for 'sur la Terre'): {level} from {w0:g} to {w1:g} "
+                             f"beats after the bar line of each {'/'.join(parts)} placement (bars {bars}); {hold} "
+                             f"elsewhere (rig_data.py mix)"})
     return {"lanes": lanes, "static_changes": []}
 
 
@@ -1443,7 +1598,7 @@ def build(out_dir=None, key_shift: int = KEY_SHIFT, check_only: bool = False):
     if check_only:
         print_summary(parts, pl)
     problems = self_checks(parts, pl, key_shift)
-    plan = automation_plan()
+    plan = automation_plan(pl)
 
     out = Path(tempfile.mkdtemp(prefix="rave_song_")) if check_only else Path(out_dir or REPO / "build")
     out.mkdir(parents=True, exist_ok=True)

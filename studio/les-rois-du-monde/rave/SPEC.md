@@ -95,6 +95,7 @@ Six takes in the original: c1 (orig bar 25), c2 (49), c3 (65), c4 (73), c5 (81),
 
 Phrase ids (files `Samples/Imported/vox/<id>.wav`, already at 155 BPM, unwarped in Live):
 - `cN_full`: lines 1 to 8 of take N in one file. `cN_L3`, `cN_L7`: whole hook lines. `cN_L3a`, `cN_L3b`, `cN_L7a`, `cN_L7b`: hook halves ("A quoi ca sert" / "d'etre sur la terre"; "On s'fout pas mal" / "de la morale").
+- v03: `cN_L3s` is `cN_L3` with "terre" 20 % slower (its tail from the closure of the t stretched x0.8; same `offset_beats`, file 0.25 beat longer), made by `vox_variants.py` on the Mac (manifest backed up to `vox_manifest_v02.json`, entry with `split_beats`, `tail_stretch`, `source`); song.py places it wherever v02 placed `cN_L3` (kind "L") and throws "terre" into the DELAY (`THROWS`).
 - Manifest `vox_manifest.json` (next to the files and copied as text into the repo folder `rave/`): per id `{file, take, lines, offset_beats, length_beats, peak_dbfs, rms_dbfs}`. `offset_beats` (multiple of 0.25, usually negative or small) is where the file starts relative to the bar line of its nominal bar (bar 1 of the chorus for `cN_full`; the line's own bar for the others; halves keep their line's bar).
 - A placement is `(track, phrase_id, bar, shift_beats=0)`; clip position in beats = `(bar-1)*4 + shift_beats + offset_beats`.
 
