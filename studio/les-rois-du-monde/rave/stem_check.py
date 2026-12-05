@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Rave Edit: find what fills the top end of the mix, from the takes of record.py --stems. Numbers only.
 
-    uv run --with numpy --with soundfile --with scipy python stem_check.py TAKES.json [--json OUT.json]
+    uv run --with numpy --with soundfile --with scipy python stem_check.py TAKES.json [MORE_TAKES.json ...]
+        [--reuse EARLIER_OUT.json] [--json OUT.json]
+
+Several take lists can be given (one recording pass each, all starting at bar 1); --reuse loads the results of
+an earlier run and only measures the takes it lacks. The master take must be among them.
 
 For every take (the master and each recorded track or return) and every section of song.py:
   lvl     full-band level, dBFS RMS
@@ -95,33 +99,45 @@ def main():
     if not a or a[0] in ("-h", "--help"):
         print(__doc__)
         return 0
-    takes = json.load(open(a[0], encoding="utf-8"))["takes"]
-    res = {}
-    for tk in takes:
-        res[tk["source"]] = analyse(tk["file"], tk["start_beat"] * BEAT_S)
-        print("measured", tk["source"], flush=True)
-    master = res.get("MASTER", {})
-    for src, secs in res.items():
-        for name, r in secs.items():
-            mp = master.get(name, {}).get("_hf_power")
-            r["share"] = round(float(db(r["_hf_power"] / mp)), 1) if mp else None
+
+    def opt(key):
+        return a[a.index(key) + 1] if key in a else None
+
+    out, reuse = opt("--json"), opt("--reuse")
+    res = json.load(open(reuse, encoding="utf-8")) if reuse else {}
+    for f in [x for x in a if x.endswith(".json") and x not in (out, reuse)]:
+        for tk in json.load(open(f, encoding="utf-8"))["takes"]:
+            if tk["source"] in res:
+                print("reused", tk["source"], flush=True)
+                continue
+            res[tk["source"]] = analyse(tk["file"], tk["start_beat"] * BEAT_S)
+            print("measured", tk["source"], flush=True)
     for secs in res.values():
         for r in secs.values():
             r.pop("_hf_power", None)
-    # the table: per section, the takes ranked by share of the master's 6-14 kHz power
+    master = res.get("MASTER", {})
+    for src, secs in res.items():           # share: the take's 6-14 kHz power against the master's, dB
+        for name, r in secs.items():
+            m = master.get(name, {}).get("hf")
+            r["share"] = round(r["hf"] - m, 1) if m is not None and r["hf"] > -199 else None
     for s in SECS:
         if s.name not in master:
             continue
         mr = master[s.name]
-        print(f"\n{s.name} (bars {s.first}-{s.last})  master: hf {mr['hf']} floor {mr['hf_floor']} "
-              f"pres {mr['pres']} floor {mr['pres_floor']} flat {mr['flat']}")
-        rows = sorted(((src, r[s.name]) for src, r in res.items() if src != "MASTER" and s.name in r),
-                      key=lambda kv: -(kv[1]["share"] if kv[1]["share"] is not None else -999))
-        for src, r in rows[:6]:
+        rows = [(src, r[s.name]) for src, r in res.items() if src != "MASTER" and s.name in r]
+        explained = sum(10 ** (r["share"] / 10) for _, r in rows if r["share"] is not None)
+        print(f"\n{s.name} (bars {s.first}-{s.last})  master: hf {mr['hf']} floor {mr['hf_floor']} pres {mr['pres']} "
+              f"floor {mr['pres_floor']} flat {mr['flat']} beat {mr['beat']}  |  tracks sum to {100 * explained:.0f} % "
+              f"of the master's 6-14 kHz power (before the master chain)")
+        by_share = sorted(rows, key=lambda kv: -(kv[1]["share"] if kv[1]["share"] is not None else -999))
+        for src, r in by_share[:6]:
             print(f"   {src:12s} share {r['share']:6.1f} dB  hf {r['hf']:6.1f} floor {r['hf_floor']:6.1f} "
                   f"flat {r['flat']}  beat {r['beat']}")
-    if "--json" in a:
-        Path(a[a.index("--json") + 1]).write_text(json.dumps(res, indent=1))
+        bed = sorted(rows, key=lambda kv: -kv[1]["hf_floor"])[:4]
+        print("   bed (highest 6-14 kHz floor): " + ", ".join(f"{src} {r['hf_floor']} dB (flat {r['flat']})"
+                                                           for src, r in bed))
+    if out:
+        Path(out).write_text(json.dumps(res, indent=1))
     return 0
 
 
