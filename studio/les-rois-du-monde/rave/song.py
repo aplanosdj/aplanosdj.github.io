@@ -53,7 +53,7 @@ KEY_SHIFT = 0                    # semitones; transposes every tonal part (and, 
 
 SECTIONS = [  # (name, first bar, last bar, chord grid)
     ("INTRO", 1, 8, "R"), ("KICK", 9, 16, "R"), ("HATS", 17, 24, "R"),
-    ("GROOVE A", 25, 40, "R"), ("GROOVE B", 41, 56, "R"),
+    ("GROOVE A", 25, 40, "R"), ("GROOVE B", 41, 56, "C"),    # v02: C, the first full chorus is at bar 41
     ("BREAK 1", 57, 64, "R"), ("BUILD 1", 65, 72, "R"),
     ("DROP 1A", 73, 80, "R"), ("DROP 1B", 81, 88, "R"), ("DROP 1C", 89, 104, "R"),
     ("THEME", 105, 112, "C"), ("PEAK 1", 113, 120, "C"),
@@ -123,41 +123,38 @@ ABBREV = ["INTRO", "KICK", "HATS", "GRV A", "GRV B", "BRK 1", "BLD 1", "DRP1A", 
           "PEAK1", "BRKDN", "BD TH", "BLD 2", "DRP2A", "PEAK2", "PK 3A", "PK 3B", "OUT A", "OUT B"]
 
 # =============================================================================================== vocals
-# Phrase id = "<take>_<suffix>": cN_full (lines 1-8), cN_L3 / cN_L7 (hook lines), cN_L3a ("A quoi ca sert"),
-# cN_L3b ("d'etre sur la terre"), cN_L7a ("On s'fout pas mal"), cN_L7b ("de la morale").
+# Phrase id = "<take>_<suffix>": cN_full (lines 1-8), cN_L3 / cN_L7 (the two hook lines the user chose:
+# chorus line 3 and chorus line 7). vox_prep.py also cuts the halves cN_L3a/b and cN_L7a/b; version 02 no
+# longer places them (the user: the voices must not be cut).
 # A placement is (track, suffix, bar, shift_beats); clip position = (bar-1)*4 + shift_beats + offset_beats
 # (offset_beats comes from vox_manifest.json).
 HA, HB, FX, RF = "VOX HOOK A", "VOX HOOK B", "VOX FX", "VOX REFRAIN"
-VOCALS_SPEC = {      # SPEC.md section 5, "Initial placements"
-    "INTRO": [(FX, "L3a", 5, 0), (FX, "L3b", 7, 0)],
-    "HATS": [(FX, "L3b", 23, 0)],
-    "GROOVE A": [(HA, "L3a", 29, 0), (HA, "L3b", 31, 0), (HA, "L3a", 37, 0), (HA, "L3b", 39, 0)],
-    "GROOVE B": [(HB, "L7a", 45, 0), (HB, "L7b", 47, 0), (HB, "L7a", 53, 0), (HB, "L7b", 55, 0)],
+VOCALS_SPEC = {      # version 02: the first full chorus at bar 41 (1:02); whole lines everywhere else
+    "INTRO": [(FX, "L3", 7, 0)],
+    "HATS": [(FX, "L7", 23, 0)],
+    "GROOVE A": [(HA, "L3", 31, 0), (HB, "L7", 39, 0)],
+    "GROOVE B": [(RF, "full", 41, 0)],
     "BREAK 1": [(HA, "L3", 59, 0), (HB, "L7", 63, 0)],
-    "BUILD 1": [(HB, "L7a", 65, 0), (HB, "L7b", 67, 0), (HB, "L7a", 69, 0), (HB, "L7b", 71, 0),
-                (HA, "L3a", 72, 0)],
-    "DROP 1B": [(HA, "L3a", 81, 0), (HA, "L3b", 83, 0), (HA, "L3a", 85, 0), (HA, "L3b", 87, 0)],
-    "DROP 1C": [(HB, "L7a", 93, 0), (HB, "L7b", 95, 0), (HA, "L3a", 97, 0), (HA, "L3b", 99, 0),
-                (HB, "L7a", 101, 0), (HB, "L7b", 103, 0)],
+    "BUILD 1": [(HB, "L7", 67, 0), (HA, "L3", 71, 0)],
+    "DROP 1B": [(HA, "L3", 83, 0), (HB, "L7", 87, 0)],
+    "DROP 1C": [(HB, "L7", 95, 0), (HA, "L3", 99, 0), (HB, "L7", 103, 0)],
     "THEME": [(HA, "L3", 107, 0), (HB, "L7", 111, 0)],
     "PEAK 1": [(HA, "L3", 115, 0), (HB, "L7", 119, 0), (FX, "L3", 115, 0), (FX, "L7", 119, 0)],
     "BREAKDOWN": [(RF, "full", 121, 0)],
     "BREAKDOWN THEME": [(RF, "full", 129, 0)],
-    "BUILD 2": [(HA, "L3a", 137, 0), (HA, "L3b", 139, 0), (HB, "L7a", 141, 0), (HB, "L7b", 143, 0)],
-    "DROP 2A": [(HA, "L3a", 150, 0), (HA, "L3b", 152, 0), (HB, "L7a", 158, 0), (HB, "L7b", 160, 0)],
+    "BUILD 2": [(HA, "L3", 139, 0), (HB, "L7", 143, 0)],
+    "DROP 2A": [(HA, "L3", 152, 0), (HB, "L7", 160, 0)],
     "PEAK 2": [(RF, "full", 162, 0), (RF, "full", 170, 0)],
     "PEAK 3A": [(RF, "full", 178, 0)],
-    "PEAK 3B": [(HA, "L3a", 186, 0), (HA, "L3b", 188, 0), (HB, "L7a", 190, 0), (HB, "L7b", 192, 0)],
-    "OUTRO A": [(HA, "L3a", 198, 0), (HA, "L3b", 200, 0), (HB, "L7a", 206, 0), (HB, "L7b", 208, 0)],
-    "OUTRO B": [(FX, "L3", 212, 0), (FX, "L3b", 216, 0)],
+    "PEAK 3B": [(HA, "L3", 188, 0), (HB, "L7", 192, 0)],
+    "OUTRO A": [(HA, "L3", 200, 0), (HB, "L7", 208, 0)],
+    "OUTRO B": [(FX, "L3", 212, 0), (FX, "L7", 216, 0)],
 }
-VOCALS_EXTRA = {     # SPEC: "denser repeats in 143 to 145 (free)"; both obey the placement rule
-    "BUILD 2": [(HA, "L3a", 142, 0), (HB, "L7a", 145, 0)],
-}
-BARE_EXCEPTIONS = [(HA, "L3a", 72)]          # the deliberate bare "A quoi ca sert ?" in the silent bar
+VOCALS_EXTRA = {}
+BARE_EXCEPTIONS = []
 # Takes: "*" = every hook; a section entry applies to its phrases in order of placement (a tuple gives one
 # take per successive placement on a track).
-TAKES = {"*": "c1", "BREAKDOWN": "c1", "BREAKDOWN THEME": "c2", "PEAK 2": ("c3", "c5"), "PEAK 3A": "c6"}
+TAKES = {"*": "c1", "GROOVE B": "c1", "BREAKDOWN": "c1", "BREAKDOWN THEME": "c2", "PEAK 2": ("c3", "c5"), "PEAK 3A": "c6"}
 # Nominal extent of a phrase in beats from the bar line of its bar (vox_prep.py cut points: a line starts an
 # 8th after its bar line, the halves split at 2.5 beats, the last syllable ends 0.6 beat into the next bar).
 VOX_SPAN = {"a": (0.5, 2.5), "b": (2.5, 4.75), "L": (0.5, 4.75), "full": (-0.5, 33.0)}
@@ -172,35 +169,35 @@ VOX_MASK = {"a": (0.0, 2.5), "b": (2.5, 5.25), "L": (0.0, 5.25), "full": (-0.5, 
 # The singers start each syllable about a 32nd ahead of the grid; onsets are rounded up to the next 16th.
 # Entries: (step, note, length in steps[, "p" = soft pick-up]).
 CHORUS_MELODY = [
-    # 1  Ebm | Abm7    Nous on fait l'a-mour, on vit la (vie)
+    # 1  Ebm | Abm7    line 1
     [(0, "Gb3", 2), (2, "Eb3", 2, "p"), (4, "Eb3", 2), (6, "Gb3", 2), (8, "Bb3", 4), (12, "Bb3", 1),
      (13, "Gb3", 1), (14, "Ab3", 2)],
-    # 2  Db | Bb7/D    (vie) Jour a-pres jour, nuit a-pres (nuit)
+    # 2  Db | Bb7/D    line 2
     [(0, "Ab3", 3), (4, "Gb3", 1), (5, "Eb3", 1), (6, "F3", 2), (8, "F3", 2), (10, "Ab3", 2), (12, "Bb3", 2),
      (14, "Cb4", 2)],
-    # 3  Ebm | Abm7    (nuit) A quoi ca sert d'e-tre sur la (ter-re)            HOOK A
+    # 3  Ebm | Abm7    line 3, HOOK A
     [(0, "Bb3", 2), (2, "Gb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 2), (8, "Gb3", 2), (10, "Gb3", 1),
      (11, "Gb3", 1), (12, "Gb3", 2), (14, "Ab3", 2)],
-    # 4  Db | Bb7/D    (ter-re) Si c'est pour faire nos vies   [a genoux: left to the voice]
+    # 4  Db | Bb7/D    line 4
     [(0, "F3", 3), (4, "Gb3", 2), (6, "F3", 2), (8, "F3", 2), (10, "F3", 2), (12, "Bb3", 2)],
-    # 5  Ebm | Abm7    On sait que le temps c'est comme le (vent)
+    # 5  Ebm | Abm7    line 5
     [(2, "Eb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 1), (7, "Gb3", 1), (8, "Gb3", 2), (10, "Gb3", 2),
      (12, "Gb3", 2), (14, "Ab3", 2)],
-    # 6  Db | Bb7/D    (vent) [De] vi-vre y a que ca d'im-por-(tant)
+    # 6  Db | Bb7/D    line 6
     [(0, "F3", 2), (4, "Eb3", 2), (6, "F3", 2), (8, "F3", 1), (9, "F3", 1), (10, "F3", 2), (12, "Bb3", 2),
      (14, "Cb4", 2)],
-    # 7  Ebm | Abm7    (tant) On se fout pas mal de la mo-(ra-le)               HOOK B
+    # 7  Ebm | Abm7    line 7, HOOK B
     [(0, "Bb3", 2), (2, "Gb3", 2, "p"), (4, "Gb3", 2), (6, "Gb3", 2), (8, "Gb3", 2), (10, "Gb3", 1),
      (11, "Gb3", 1), (12, "Gb3", 2), (14, "Ab3", 2)],
-    # 8  Db | Bb7/D    (ra-le) On sait bien qu'on fait pas d'mal
+    # 8  Db | Bb7/D    line 8
     [(0, "F3", 2), (2, "F3", 2, "p"), (4, "F3", 2), (6, "F3", 2), (8, "Ab3", 2), (10, "Ab3", 2),
      (12, "Bb3", 2), (14, "F3", 2)],
 ]
 LEAD_OCTAVE = 12                 # the lead plays the chorus one octave above the voice
 
 # RIFF: 4 bars on grid R (Ebm | Gb | Abm7 | Db), at the pitch of the LEAD. Two cells of the chorus: the leap
-# Gb -> Bb of "l'a-mour" (bars 1-2, pushed onto the 4th 16th of the beat) and the hook cell Gb Gb Gb Ab | F
-# (bar 3 into bar 4, in the rhythm of "d'e-tre sur la ter-re"). Gb is common to the first three chords. A
+# Gb -> Bb of line 1 (bars 1-2, pushed onto the 4th 16th of the beat) and the hook cell Gb Gb Gb Ab | F
+# (bar 3 into bar 4, in the rhythm of the end of line 3). Gb is common to the first three chords. A
 # bar gives way to the hoover where the hoover plays (second half of bar 4 in most phrases).
 RIFF = [
     [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Bb4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Bb4", 3),
@@ -222,7 +219,6 @@ LEAD_THEME = {
     "PEAK 2": (1.0, True), "PEAK 3A": (1.0, True),
 }
 LEAD_RIFF = {
-    "GROOVE B": ".t.......t......",
     "BUILD 1":  "RRR.UUU.",
     "DROP 1A":  "RRRRRRRR",
     "DROP 1B":  "RRR.R.R.",
@@ -238,7 +234,7 @@ LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scal
 # ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
 HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
 HOOVER_BARS = {
-    "GROOVE B": "..HH.H.h..HH.H.h",
+    "GROOVE B": "..........HH.H.h",   # v02: silent under the chorus (41-48)
     "DROP 1B":  "...h.H.h",
     "DROP 1C":  "...h...h.H.h...h",
     "DROP 2A":  "...h...h...h.H.h",
@@ -616,9 +612,9 @@ def p_hoover(pl=None):
         for i, bar in enumerate(range(s.first, s.last + 1)):
             if letters[i] == ".":
                 continue
-            notes = CHORDS[chord_of(bar, 0)]["hoover"]
             for st, idx in HOOVER_MOTIF:
-                if (letters[i] == "h" and st < 8) or masked(beat(bar, st), masks):
+                notes = CHORDS[chord_of(bar, st // 8)]["hoover"]    # per half bar: grid C changes chord there
+                if notes is None or (letters[i] == "h" and st < 8) or masked(beat(bar, st), masks):
                     continue
                 out.append((midi(notes[idx]), beat(bar, st), 0.45, 112 if idx == 2 else 100))
     return out
@@ -846,11 +842,11 @@ def self_checks(parts, pl, key_shift: int):
         bad += [f"unknown section {k!r} in a table" for k in table if k not in SEC]
     for name, row in ARR.items():
         bad += [f"ARR[{name}]: unknown part {k!r}" for k in row if k != "STAB" and k not in MIDI_TRACKS]
-    for table in (LEAD_RIFF, HOOVER_BARS):
+    for table, grids in ((LEAD_RIFF, "R"), (HOOVER_BARS, "RC")):    # the hoover follows the chord of each half bar
         for name, letters in table.items():
             s = SEC[name]
-            if len(letters) != s.last - s.first + 1 or s.grid != "R":
-                bad.append(f"{name}: one letter per bar on a grid R section expected")
+            if len(letters) != s.last - s.first + 1 or s.grid not in grids:
+                bad.append(f"{name}: one letter per bar on a grid {' or '.join(grids)} section expected")
     bad += [f"{name}: the theme needs grid C and a multiple of 8 bars" for name in LEAD_THEME
             if SEC[name].grid != "C" or (SEC[name].last - SEC[name].first + 1) % 8]
 
