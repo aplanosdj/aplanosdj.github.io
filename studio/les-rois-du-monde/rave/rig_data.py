@@ -35,7 +35,7 @@ KIT_DIR = PROJECT / "Samples/Imported/kit"
 REPORT = PROJECT / "Samples/Imported/rig_report.json"
 
 TRACKS = ["KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "BASS OFF", "BASS OCT", "ACID", "LEAD",
-          "STAB m", "STAB M", "HOOVER", "ARP", "PAD", "RISER", "IMPACT", "NOISE",
+          "STAB m", "STAB M", "HOOVER", "ARP", "BELLS", "PAD", "RISER", "IMPACT", "NOISE",
           "VOX REFRAIN", "VOX HOOK A", "VOX HOOK B", "VOX FX"]
 RETURNS = ["HALL", "DELAY", "PLATE"]
 MASTER = "MASTER"
@@ -468,6 +468,25 @@ RIG = {
             PUMP(50),
         ],
         "mix": mix(-16, SYNTH_PEAK_DBFS, HALL=-10, DELAY=-12),   # r 2.3: arp to the ping-pong delay
+    },
+    "BELLS": {   # v02: "des sons de cloches pour le rythme". Names checked against device_catalogue.json (Operator)
+        "chain": [
+            D("Operator", "BELL FM", {
+                "Algorithm": "Alg. 1",               # B modulates A (C and D are off)
+                "Osc-A Wave": "Sine", "A Coarse": 1, "A Fine": 0, "Osc-A Level": "0.0 dB",
+                "Ae Attack": MIN, "Ae Decay": "450 ms", "Ae Sustain": MIN, "Ae Release": "300 ms",
+                "Osc-B On": ON, "Osc-B Wave": "Sine", "B Coarse": 3, "B Fine": 500,   # ratio 3.5: inharmonic partials
+                "Osc-B Level": "-12 dB",             # modulation depth: the metal of the strike
+                "Be Attack": MIN, "Be Decay": "160 ms", "Be Sustain": MIN, "Be Release": "120 ms",
+                "Osc-C On": OFF, "Osc-D On": OFF,
+                "Filter On": ON, "Filter Type": "Lowpass", "Filter Freq": "7.00 kHz", "Filter Res": "10 %",
+                "Tone": "50 %", "Volume": "-12 dB",
+            }, note="two-operator FM bell (carrier 1, modulator 3.5): the brightness of the strike dies in 160 ms, "
+                    "the body rings 450 ms; velocity opens the modulator (Osc-B Lev < Vel 50 %), so the accents ring "
+                    "brighter. Low-pass 7 kHz: the bells must not add to the top-end hiss the producer heard"),
+            EQ("BELLS EQ", hp=350, lp=9000, lp_slope=12, note="out of the kick and bass; no air above 9 kHz"),
+        ],
+        "mix": mix(-14, SYNTH_PEAK_DBFS, HALL=-16, DELAY=-14, PLATE=-20),   # the ping-pong delay carries the rhythm
     },
     "PAD": {
         "chain": [
