@@ -328,13 +328,32 @@ class Live:
 
 
 # ---------------------------------------------------------------------- outside Live's API
-def save_set(wait=4.0):
-    """Cmd+S in Live. Live must be frontmost-able; a set that was never saved opens a file dialog instead."""
-    script = ('tell application "Ableton Live 12 Suite" to activate\n'
-              'delay 0.6\n'
-              'tell application "System Events" to keystroke "s" using command down')
-    subprocess.run(["osascript", "-e", script], check=True)
+def frontmost():
+    """Name of the application process in front (System Events)."""
+    r = subprocess.run(["osascript", "-e", 'tell application "System Events" to get name of first application '
+                        'process whose frontmost is true'], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def save_set(path=None, wait=6.0):
+    """Cmd+S in Live, sent only if Live really is in front after being activated: otherwise the keystroke would
+    go to another application (macOS may refuse to bring Live forward while the person works elsewhere), and
+    LiveError is raised instead. With `path` (the set file), checks that the file was written. A set that was
+    never saved, or lies outside a Live Project, opens a dialog instead: the person answers it."""
+    before = Path(path).stat().st_mtime if path and Path(path).is_file() else None
+    subprocess.run(["osascript", "-e", 'tell application "Ableton Live 12 Suite" to activate'], check=True)
+    time.sleep(1.0)
+    front = frontmost()
+    if front not in ("Live", "Ableton Live 12 Suite"):
+        raise LiveError(f"Live is not in front ({front!r}): nothing sent; press Cmd+S in Live")
+    subprocess.run(["osascript", "-e", 'tell application "System Events" to keystroke "s" using command down'],
+                   check=True)
     time.sleep(wait)
+    if path:
+        after = Path(path).stat().st_mtime if Path(path).is_file() else None
+        if after is None or after == before:
+            raise LiveError(f"Cmd+S sent but {path} was not written (a dialog may be open in Live)")
+    return True
 
 
 def open_set(path):
@@ -359,7 +378,10 @@ def main():
         print(__doc__)
         return 0
     if a[0] == "save":
-        save_set()
+        lv = Live()
+        f = lv.try_({"get": "song.file_path"})[1]
+        save_set(f if isinstance(f, str) and f.endswith(".als") else None)
+        print("saved:", f)
         return 0
     lv = Live()
     if a[0] == "info":
