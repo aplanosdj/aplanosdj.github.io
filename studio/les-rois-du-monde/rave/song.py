@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import importlib.util
 import json
 import os
 import re
@@ -633,6 +634,40 @@ AUTOMATION += [
     ("LEAD", "MIXER", "send DELAY", "lin", "-inf dB", [(At(56, 3.5), At(57, 0.25), "-6 dB", "-6 dB")]),
 ]
 LEAD_LP_MAX = "4.8 kHz"          # check 1: no LEAD Flt 1 Freq ramp goes higher (nothing new in 4-16 kHz)
+# v03 LEAD, its sidechain: PUMP (rig_data.py, Auto Pan-Tremolo) ducks the LEAD on every beat, as deep as the "PUMP dB"
+# column of lead_v3_spec.md section 2.1 (automate.PUMP_DB). The lane is exactly the one resolve_plan.default_pump_lanes()
+# would compute for the LEAD alone: PUMP_SHARE 1.0, LFO Amount = automate.amt(dB) (6 dB = 50 %) shown "%.1f %%", one
+# segment per section, a ramp where PUMP_DB gives two depths, the last segment on through the tail to the end of the set
+# (bar 220, exclusive). Written out here, so song.py stays standard library; check 1 (lead_pump_lane()) compares it with
+# automate.py's arithmetic when automate.py sits next to song.py. resolve_plan.py runs with --no-default-pump: the 16
+# other PUMPs keep the static depth they had in v02, when no PUMP had a lane (the producer approved kick and bass so).
+# The hold is the static LFO Amount of the LEAD's PUMP in rig_data.py; the ramps cover the whole set, so the lane never
+# plays it. v03_pass.py switches PUMP on, and SIDECHAIN off, once this lane is in build/automation_plan.json
+# (NEEDS_LANE). v02: PUMP off (sc_pass.py), SIDECHAIN on.
+AUTOMATION += [
+    ("LEAD", "PUMP", "LFO Amount", "lin", "45 %",
+     [(1, 8, "64.5 %", "64.5 %"),            # INTRO 9 dB
+      (9, 16, "68.4 %", "68.4 %"),           # KICK 10 dB
+      (17, 24, "68.4 %", "68.4 %"),          # HATS 10 dB
+      (25, 40, "68.4 %", "68.4 %"),          # GROOVE A 10 dB
+      (41, 56, "64.5 %", "64.5 %"),          # GROOVE B 9 dB
+      (57, 64, "36.9 %", "36.9 %"),          # BREAK 1 4 dB
+      (65, 72, "36.9 %", "60.2 %"),          # BUILD 1 4 -> 8 dB
+      (73, 80, "49.9 %", "49.9 %"),          # DROP 1A 6 dB
+      (81, 88, "49.9 %", "49.9 %"),          # DROP 1B 6 dB
+      (89, 104, "49.9 %", "49.9 %"),         # DROP 1C 6 dB
+      (105, 112, "36.9 %", "36.9 %"),        # THEME 4 dB
+      (113, 120, "36.9 %", "36.9 %"),        # PEAK 1 4 dB
+      (121, 128, "0.0 %", "0.0 %"),          # BREAKDOWN 0 dB
+      (129, 136, "0.0 %", "0.0 %"),          # BREAKDOWN THEME 0 dB
+      (137, 145, "0.0 %", "60.2 %"),         # BUILD 2 0 -> 8 dB
+      (146, 161, "49.9 %", "49.9 %"),        # DROP 2A 6 dB
+      (162, 177, "36.9 %", "36.9 %"),        # PEAK 2 4 dB
+      (178, 185, "36.9 %", "36.9 %"),        # PEAK 3A 4 dB
+      (186, 193, "43.8 %", "43.8 %"),        # PEAK 3B 5 dB
+      (194, 209, "64.5 %", "64.5 %"),        # OUTRO A 9 dB
+      (210, 219, "64.5 %", "64.5 %")]),      # OUTRO B 9 dB, and the tail: 219 = TOTAL_BARS + TAIL_BARS
+]
 
 # v03, held by check 14: the DJ windows of the review (a.3). DJ_INTRO holds drums only (a DJ cues bar 9). The
 # DJ_WINDOWS (sections KICK and HATS, and 202-217) hold no synth and no transition FX, hence no fill: the review
@@ -1275,6 +1310,7 @@ def self_checks(parts, pl, key_shift: int):
             bad.append(f"{name}: one HOOVER_PLAY letter per bar expected")
     bad += lead_table_problems()
     bad += automation_problems(pl)
+    bad += lead_pump_lane(pl)[0]                        # v03: the LEAD's PUMP lane = automate.py's default pump
 
     # 2. clips: names, one per section and track, no note past the end of its section
     for name in MIDI_TRACKS:
@@ -1710,7 +1746,8 @@ def automation_problems(pl=None):
     """Every lane of automation(), AUTOMATION and the throws. A device lane names a device and parameter of
     rig_data.py's chain for that track and holds its static value outside the ramps. A mixer lane (v03) names a
     track and "volume" or "send <RETURN>", holds the track's mix value in rig_data.py and has every value in dB. The
-    ramps of a lane lie in the song, in order, each with a length, without overlap; one lane per parameter. v03: a
+    ramps of a lane lie in the song, in order, each with a length, without overlap; one lane per parameter (v03: the
+    last ramp may instead run on through the tail to the end of the set, as the LEAD's PUMP lane does). v03: a
     throw on a send to the DELAY (a ramp above the held level) and its THROW_REPEATS echoes end 2 beats before the next
     vocal entry on any vocal track, and keep out of SILENT_BARS unless THROW_SILENT_OK lists the throw (every entry
     there must be such a throw); a THROWS row throws on every placement of its parts on its track, and has at least
@@ -1746,9 +1783,12 @@ def automation_problems(pl=None):
         if curve not in ("lin", "log"):
             bad.append(f"{label}: curve {curve!r}")
         spans = [(bar_pos(a), bar_pos(b, True)) for a, b, *_ in ramps]
-        ends = [1] + [x for s in spans for x in s] + [TOTAL_BARS + 1]
-        if any(y < x for x, y in zip(ends, ends[1:])) or any(b <= a for a, b in spans):
-            bad.append(f"{label}: ramps out of order, overlapping, empty or outside bars 1-{TOTAL_BARS}")
+        tail = bool(spans) and spans[-1][1] == TOTAL_BARS + TAIL_BARS + 1   # v03: the last ramp runs to the set's end
+        ends = [1] + [x for s in spans for x in s] + ([] if tail else [TOTAL_BARS + 1])
+        if any(y < x for x, y in zip(ends, ends[1:])) or any(b <= a for a, b in spans) \
+                or (tail and spans[-1][0] > TOTAL_BARS):
+            bad.append(f"{label}: ramps out of order, overlapping, empty or outside bars 1-{TOTAL_BARS} (only the last "
+                       f"one may run on to the end of the set, bar {TOTAL_BARS + TAIL_BARS})")
         caps = {("ACID", "LP Freq"): ACID_LP_MAX, ("LEAD", "Flt 1 Freq"): LEAD_LP_MAX}   # v03: caps of the ramps
         if (track, param) in caps:
             vals = [hz_of(v) for *_, v0, v1 in ramps for v in (v0, v1)]
@@ -1795,6 +1835,61 @@ def automation_problems(pl=None):
                        f"its split {t['split']} to 0.05 beat before 'te' {t['te']}) and close after its last sample "
                        f"{t['audio_end']} (L3S_TIMING)")
     return bad
+
+
+def lead_pump_lane(pl=None, am=None):
+    """v03, check 1: the AUTOMATION row LEAD / PUMP / LFO Amount, the LEAD's sidechain. Returns (problems, note). The
+    row has one "lin" ramp per section of SECTIONS, in order, the last one on to the end of the set (bar TOTAL_BARS +
+    TAIL_BARS), every value written as "%.1f %%". When automate.py imports from next to song.py (or `am` is that
+    module), the lane that automation_plan() writes for the row must equal the one resolve_plan.default_pump_lanes()
+    would compute for the LEAD: automate.PUMP_DB per section (the sections of rave_song.json, i.e. SECTIONS),
+    PUMP_SHARE for the LEAD, amt(), the "%.1f %%" text, a ramp for a two-value section, the last segment to bar 220.
+    Without automate.py the comparison is not made and the note says why: song.py itself needs only the standard
+    library."""
+    label = "AUTOMATION LEAD / PUMP / LFO Amount"
+    rows = [r for r in AUTOMATION if tuple(r[:3]) == ("LEAD", "PUMP", "LFO Amount")]
+    if len(rows) != 1:
+        return [f"{label}: {len(rows)} rows (one wanted: the LEAD's pump, lead_v3_spec.md section 2.1)"], ""
+    bad, (_, _, _, curve, hold, ramps) = [], rows[0]
+    want = [(s.first, s.last) for s in SECS[:-1]] + [(SECS[-1].first, TOTAL_BARS + TAIL_BARS)]
+    if curve != "lin" or [(a, b) for a, b, *_ in ramps] != want:
+        bad.append(f"{label}: one 'lin' ramp per section of SECTIONS wanted, the last one on to bar "
+                   f"{TOTAL_BARS + TAIL_BARS}, the end of the set")
+    if not all(re.fullmatch(r"\d+\.\d %", str(v)) for *_, v0, v1 in ramps for v in (v0, v1)):
+        bad.append(f"{label}: a value not written as '%.1f %%' (resolve_plan.default_pump_lanes' text)")
+    if am is None:
+        path = HERE / "automate.py"
+        if not path.is_file():
+            return bad, "LEAD PUMP lane: not compared with automate.py's default pump (no automate.py next to song.py)"
+        try:
+            spec = importlib.util.spec_from_file_location("_song_automate", path)
+            am = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(am)
+        except Exception as e:  # noqa: BLE001  (a cross-check only: song.py builds without automate.py)
+            return bad, f"LEAD PUMP lane: not compared: {path} does not import ({type(e).__name__}: {e})"
+    try:                    # resolve_plan.default_pump_lanes(), for the LEAD alone
+        share = am.PUMP_SHARE.get("LEAD", 1.0)
+        segs = []
+        for s in SECS:
+            d = am.PUMP_DB[s.name]
+            a, b = d if isinstance(d, tuple) else (d, d)
+            segs.append({"from_bar": s.first, "to_bar": s.last + 1, "a": "%.1f %%" % (100 * am.amt(a * share)),
+                         "b": "%.1f %%" % (100 * am.amt(b * share))})
+        segs[-1]["to_bar"] = 220                 # as resolve_plan.py: TOTAL_BARS + TAIL_BARS + 1
+    except (AttributeError, KeyError, TypeError, ValueError) as e:
+        return bad + [f"{label}: automate.py's default pump cannot be computed ({type(e).__name__}: {e})"], ""
+    lane = next(x for x in automation_plan(pl)["lanes"] if (x["track"], x["device"], x["param"]) == rows[0][:3])
+    got = {k: lane[k] for k in ("curve", "segments")}
+    if got != {"curve": "lin", "segments": segs}:
+        diff = [f"{x} / automate.py {y}" for x, y in zip(lane["segments"], segs) if x != y][:3]
+        bad.append(f"{label}: differs from resolve_plan.default_pump_lanes() for the LEAD (automate.PUMP_DB x "
+                   f"{share:g}, amt): curve {lane['curve']!r}, {len(lane['segments'])} segments against {len(segs)}; "
+                   f"song.py {'; song.py '.join(diff)}")
+        return bad, ""
+    vals = [float(x[k][:-2]) for x in segs for k in ("a", "b")]
+    return bad, (f"LEAD PUMP lane: equals resolve_plan.default_pump_lanes() for the LEAD (automate.PUMP_DB x {share:g}, "
+                 f"amt, '%.1f %%'): {len(segs)} segments, bars 1-220, {min(vals):.1f} % .. {max(vals):.1f} %, hold "
+                 f"{hold} ({getattr(am, '__file__', am)})")
 
 
 def lead_table_problems():
@@ -1948,6 +2043,7 @@ def automation_plan(pl=None):
     """automation() in the plan format of resolve_plan.py: one lane per row, segments from bar 1 to bar 220 (to_bar
     exclusive, the end of the set with its tail), the static value held between the ramps, values as Live displays
     them ("400 Hz", "-6 dB"). A whole-bar bound stays an int; an At bound (v03: the throws) is a fractional bar.
+    A last ramp that runs on to the end of the set (v03: the LEAD's PUMP lane) is the last segment: no hold after it.
     resolve_plan.py turns it into internal values on the Mac, automate.py writes it into a copy."""
     end = TOTAL_BARS + TAIL_BARS + 1
 
@@ -1959,7 +2055,8 @@ def automation_plan(pl=None):
                 segs.append({"from_bar": at, "to_bar": x0, "a": hold, "b": hold})
             segs.append({"from_bar": x0, "to_bar": x1, "a": v0, "b": v1})
             at = x1
-        segs.append({"from_bar": at, "to_bar": end, "a": hold, "b": hold})
+        if at < end:
+            segs.append({"from_bar": at, "to_bar": end, "a": hold, "b": hold})
         return segs
 
     lanes = []
@@ -2031,6 +2128,7 @@ def build(out_dir=None, key_shift: int = KEY_SHIFT, check_only: bool = False):
         sys.exit(1)
     n_notes = sum(len(v) for v in parts.values())
     n_clips = sum(len(clips_of(n, parts[n])) for n in MIDI_TRACKS)
+    print(lead_pump_lane(pl)[1])                 # v03: compared with automate.py's default pump, or why not
     if check_only:
         print(f"PASS: all self-checks ({TOTAL_BARS} bars, {len(TRACKS)} tracks + {len(RETURNS)} returns, {n_clips} clips, "
               f"{n_notes} notes, {len(pl)} vocal placements, key shift {key_shift:+d})")
