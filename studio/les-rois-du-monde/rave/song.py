@@ -2,7 +2,7 @@
 """Rave Edit: the score. Constants, sections, chord grids, patterns of every MIDI track, vocal placements.
 
     python3 rave/song.py            (from the repo folder studio/les-rois-du-monde)
-        writes build/rave_base.als   (24 tracks, 3 returns, one locator per section, tempo 155, no device)
+        writes build/rave_base.als   (23 tracks, 3 returns, one locator per section, tempo 155, no device)
         and    build/rave_song.json  (sections, chord per half-bar, tracks, vocal placements, who plays where)
     python3 rave/song.py --check    prints the notes per track and section, the arrangement review and
                                     runs every self-check (the set is written to a temporary folder only)
@@ -106,8 +106,7 @@ TRACKS = [
     ("BASS", "ACID", "midi", True, 3),
     ("MUSIC", "LEAD", "midi", True, 24), ("MUSIC", "STAB m", "midi", True, 25),
     ("MUSIC", "STAB M", "midi", True, 25), ("MUSIC", "HOOVER", "midi", True, 26),
-    ("MUSIC", "ARP", "midi", True, 21), ("MUSIC", "BELLS", "midi", True, 13),    # v02: the bells
-    ("MUSIC", "PAD", "midi", True, 22),
+    ("MUSIC", "ARP", "midi", True, 21), ("MUSIC", "PAD", "midi", True, 22),
     ("FX", "RISER", "midi", False, 11), ("FX", "IMPACT", "midi", False, 11),
     ("FX", "NOISE", "midi", False, 11),
     ("VOX", "VOX REFRAIN", "audio", False, 18), ("VOX", "VOX HOOK A", "audio", False, 18),
@@ -263,17 +262,6 @@ ARP_UP = [0, 2, 1, 3, 2, 4, 3, 5]
 ARP_DOWN = [4, 2, 3, 1, 2, 0, 1, 3]
 ARP_VEL = [72, 96, 104, 88]      # per 16th of the beat (the first one sits under the kick)
 
-# BELLS (v02, the producer: "des sons de cloches pour le rythme"): an FM bell on a two-bar syncopated figure
-# (2-3-3 / 2-3-3 sixteenths) that keeps off the four kick steps. "p" = the pedal Bb, a tone or a tension of every
-# chord of both grids; "t" = the top note of the chord in force (BELL_TOP), on the off-beat 8ths of beats 2 and 4.
-BELL_PEDAL = "Bb4"
-BELL_TOP = {"Ebm": "Eb5", "Gb": "Db5", "Abm7": "Eb5", "Db": "F5", "Bb7/D": "F5"}
-BELL_FIGURE = [   # bar A, bar B of the figure: (step, "p" or "t", velocity)
-    [(1, "p", 92), (3, "p", 72), (6, "t", 112), (9, "p", 88), (11, "p", 72), (14, "t", 104)],
-    [(1, "p", 92), (3, "p", 72), (6, "t", 112), (9, "p", 88), (11, "p", 72), (13, "t", 100), (15, "p", 80)],
-]
-BELL_MODES = {"on": (1.0, "pt"), "soft": (0.75, "pt"), "sparse": (0.9, "t")}   # velocity scale, kinds played
-
 # STABS: off-beat 8ths, with a syncopated pair at the end of every second bar.
 STAB_PATTERNS = {
     "full":   ([2, 6, 10, 14], [2, 6, 10, 13, 15], 100),
@@ -303,31 +291,30 @@ ARR = {
     "INTRO":    {"PAD": "full"},
     "KICK":     {"PAD": "full"},
     "HATS":     {"CLAP": "on", "HAT OFF": "on", "ARP": "teaser"},
-    "GROOVE A": {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(33, 40, "on")], "STAB": "sparse",
-                 "BELLS": [(25, 32, "sparse"), (33, 40, "on")]},
-    "GROOVE B": {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "soft", "BELLS": "on"},
+    "GROOVE A": {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(33, 40, "on")], "STAB": "sparse"},
+    "GROOVE B": {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "soft"},
     "BREAK 1":  {"HAT OFF": "soft", "ARP": "on", "PAD": "full"},
     "BUILD 1":  {"HAT OFF": "on", "HAT 16": [(69, 71, "rise")], "ARP": "on", "PAD": "full"},
-    "DROP 1A":  {"BASS OCT": "on", "STAB": "full", "BELLS": "sparse"},
-    "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full", "BELLS": "on"},
+    "DROP 1A":  {"BASS OCT": "on", "STAB": "full"},
+    "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full"},
     "DROP 1C":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "full",
-                 "ACID": "full", "ARP": [(101, 104, "on")], "BELLS": "on"},
-    "THEME":    {"CLAP": "on", "BASS OCT": "on", "ARP": "soft", "PAD": "full", "BELLS": "soft"},
+                 "ACID": "full", "ARP": [(101, 104, "on")]},
+    "THEME":    {"CLAP": "on", "BASS OCT": "on", "ARP": "soft", "PAD": "full"},
     "PEAK 1":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": [(117, 120, "on")], "BASS OCT": "on",
-                 "STAB": "full", "ARP": [(117, 120, "on")], "PAD": "soft", "BELLS": "on"},
+                 "STAB": "full", "ARP": [(117, 120, "on")], "PAD": "soft"},
     "BREAKDOWN": {"PAD": "full"},
     "BREAKDOWN THEME": {"ARP": "on", "PAD": "full"},
     "BUILD 2":  {"HAT OFF": "on", "HAT 16": [(141, 144, "rise")], "ARP": "on", "PAD": "full"},
     "DROP 2A":  {"CLAP": [(154, 161, "on")], "HAT OFF": "low", "BASS OCT": "on", "STAB": "full",
-                 "ACID": "sparse", "BELLS": "on"},
+                 "ACID": "sparse"},
     "PEAK 2":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": [(162, 169, "on")], "ACID": [(170, 177, "full")], "PAD": "soft", "BELLS": "on"},
+                 "ARP": [(162, 169, "on")], "ACID": [(170, 177, "full")], "PAD": "soft"},
     "PEAK 3A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": "on", "ACID": "full", "PAD": "soft", "BELLS": "on"},
+                 "ARP": "on", "ACID": "full", "PAD": "soft"},
     "PEAK 3B":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
-                 "ARP": "on", "ACID": "full", "BELLS": "on"},
+                 "ARP": "on", "ACID": "full"},
     "OUTRO A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(194, 201, "on")], "BASS OCT": [(194, 201, "on")],
-                 "STAB": [(194, 201, "full"), (202, 209, "sparse")], "BELLS": [(194, 201, "on"), (202, 209, "sparse")]},
+                 "STAB": [(194, 201, "full"), (202, 209, "sparse")]},
     "OUTRO B":  {"PAD": "full"},
 }
 
@@ -677,22 +664,6 @@ def p_arp():
     return out
 
 
-def p_bells():
-    out = []
-    for s in SECS:
-        for bar in range(s.first, s.last + 1):
-            m = mode(s.name, "BELLS", bar)
-            if not m or bar in SILENT_BARS:
-                continue
-            scale, kinds = BELL_MODES[m]
-            for st, kind, v in BELL_FIGURE[(bar - s.first) % 2]:
-                if kind not in kinds:
-                    continue
-                pitch = midi(BELL_PEDAL) if kind == "p" else midi(BELL_TOP[chord_of(bar, st // 8)])
-                out.append((pitch, beat(bar, st), 0.2, vel(v * scale)))
-    return out
-
-
 def p_pad():
     v = {"full": 84, "soft": 62}
     out = []
@@ -710,8 +681,7 @@ def p_pad():
 GENERATORS = {
     "KICK": p_kick, "CLAP": p_clap, "HAT OFF": p_hat_off, "HAT 16": p_hat_16, "RIDE": p_ride, "CRASH": p_crash,
     "ROLL": p_roll, "BASS OFF": p_bass_off, "BASS OCT": p_bass_oct, "ACID": p_acid, "LEAD": p_lead,
-    "STAB m": p_stab_minor, "STAB M": p_stab_major, "HOOVER": p_hoover, "ARP": p_arp, "BELLS": p_bells,
-    "PAD": p_pad,
+    "STAB m": p_stab_minor, "STAB M": p_stab_major, "HOOVER": p_hoover, "ARP": p_arp, "PAD": p_pad,
     "RISER": p_riser, "IMPACT": p_impact, "NOISE": p_noise,
 }
 
@@ -822,7 +792,7 @@ def review(parts, pl):
 # =============================================================================================== checks
 SPEC_TRACK_ORDER = [
     "KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "BASS OFF", "BASS OCT", "ACID", "LEAD",
-    "STAB m", "STAB M", "HOOVER", "ARP", "BELLS", "PAD", "RISER", "IMPACT", "NOISE", "VOX REFRAIN", "VOX HOOK A",
+    "STAB m", "STAB M", "HOOVER", "ARP", "PAD", "RISER", "IMPACT", "NOISE", "VOX REFRAIN", "VOX HOOK A",
     "VOX HOOK B", "VOX FX"]
 SPEC_RETURNS = ["HALL", "DELAY", "PLATE"]
 
@@ -1012,7 +982,7 @@ def self_checks(parts, pl, key_shift: int):
 
     # 9. hats, ride, bass and stabs run on through a kick-out bar (the fill of the ROLL sits on top)
     for bar in FILL_BARS:
-        for names in (["HAT OFF"], ["HAT 16"], ["RIDE"], ["BELLS"], ["BASS OCT"], ["ACID"], ["STAB m", "STAB M"]):
+        for names in (["HAT OFF"], ["HAT 16"], ["RIDE"], ["BASS OCT"], ["ACID"], ["STAB m", "STAB M"]):
             n0, n1 = (sum(1 for name in names for _, t, _, _ in parts[name] if beat(b) <= t < beat(b + 1))
                       for b in (bar - 1, bar))
             if bool(n0) != bool(n1) and bar not in BASS_REST_BARS:
@@ -1036,7 +1006,7 @@ def self_checks(parts, pl, key_shift: int):
 
 
 def als_checks(path):
-    """The written set: gzip XML, the 24 tracks of SPEC in order with exact names, 3 returns, tempo 155, one
+    """The written set: gzip XML, the 23 tracks of SPEC in order with exact names, 3 returns, tempo 155, one
     locator per section, clips named '<SECTION> <TRACK>' with every note inside. Returns problems."""
     bad = []
     try:

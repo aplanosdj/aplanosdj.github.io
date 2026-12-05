@@ -90,7 +90,7 @@ DUCK_VOX = {"Attack": "10 ms"}     # the voice keeps its consonants
 DEPTH = {   # Dry/Wet of SIDECHAIN. With about 25 dB of reduction at the floor, dip = -20*log10(1 - w):
             # 70 % = 10.5 dB, 66 % = 9.4 dB, 60 % = 8 dB, 55 % = 6.9 dB, 40 % = 4.4 dB
     "LEAD": "70 %", "PAD": "70 %", "STAB m": "66 %", "STAB M": "66 %", "HOOVER": "66 %", "ARP": "66 %",
-    "ACID": "55 %", "NOISE": "60 %", "RISER": "40 %", "IMPACT": "40 %", "BELLS": "40 %",
+    "ACID": "55 %", "NOISE": "60 %", "RISER": "40 %", "IMPACT": "40 %",
     "VOX REFRAIN": "40 %", "VOX HOOK A": "40 %", "VOX HOOK B": "40 %", "VOX FX": "50 %",
     "HALL": "70 %", "DELAY": "66 %", "PLATE": "66 %",
 }
@@ -211,11 +211,8 @@ class Pass:
     def sidechain(self):
         for track, depth in DEPTH.items():
             try:
-                dev = self.device(track, "SIDECHAIN")
+                self.device(track, "SIDECHAIN")
             except LiveError as e:
-                if "no track named" in str(e) and track == "BELLS":
-                    print("SIDECHAIN BELLS: no track yet (rig.py --only BELLS, then sc_pass.py --only BELLS)")
-                    continue
                 self.errs.append(str(e))
                 continue
             duck = dict(DUCK, **(DUCK_VOX if track.startswith("VOX") else {}))

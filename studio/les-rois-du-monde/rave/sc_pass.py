@@ -27,9 +27,9 @@ DUCK = {
     "S/C EQ On": "On", "S/C EQ Type": "Low pass", "S/C EQ Freq": "150 Hz", "S/C Gain": "0 dB", "S/C Mix": "100 %",
     "S/C On": "On",
 }
-DEPTH = {   # Dry/Wet of SIDECHAIN: the 17 tracks that carried a PUMP, and BELLS (v02)
+DEPTH = {   # Dry/Wet of SIDECHAIN: the 17 tracks that carried a PUMP
     "LEAD": "80 %", "PAD": "90 %", "STAB m": "70 %", "STAB M": "70 %", "HOOVER": "70 %", "ARP": "70 %",
-    "ACID": "55 %", "NOISE": "70 %", "RISER": "50 %", "IMPACT": "60 %", "BELLS": "40 %",   # v02: BELLS
+    "ACID": "55 %", "NOISE": "70 %", "RISER": "50 %", "IMPACT": "60 %",
     "VOX REFRAIN": "40 %", "VOX HOOK A": "40 %", "VOX HOOK B": "40 %", "VOX FX": "50 %",
     "HALL": "90 %", "DELAY": "80 %", "PLATE": "80 %",
 }
