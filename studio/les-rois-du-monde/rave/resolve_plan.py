@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Rave Edit: turn the automation plan (values as Live displays them) into stored values, with Live's help.
 
-    python3 resolve_plan.py automation_plan.json automation_resolved.json
+    python3 resolve_plan.py automation_plan.json automation_resolved.json [--no-default-pump]
 
-Runs on the Mac while Live has the set open. For each lane it finds the parameter in Live (track, device display
+Runs on the Mac while Live has the set open. Every track or return with a device named PUMP that has no lane for
+its "LFO Amount" in the plan gets the default pump depth per section (automate.PUMP_DB, PUMP_SHARE), unless
+--no-default-pump. For each lane it finds the parameter in Live (track, device display
 name, parameter name; "MIXER" for volume and sends), converts every displayed value ("900 Hz", "-6 dB", "45 %")
 to the parameter's internal value by searching Live's own display function, and writes the lanes with internal
 values. Only reads from Live. Errors are collected; exit status 2 when a lane could not be resolved.
@@ -12,12 +14,42 @@ import json
 import sys
 
 from live import Live, LiveError, number
+from automate import PROJECT, PUMP_DB, PUMP_SHARE, amt
+
+
+def default_pump_lanes(lv, plan):
+    """Plan lanes (displayed values) for the PUMP devices the plan leaves out."""
+    song = json.loads((PROJECT / "build/rave_song.json").read_text(encoding="utf-8"))
+    have = {l["track"] for l in plan["lanes"] if l["device"] == "PUMP" and l["param"] == "LFO Amount"}
+    names = lv.names("song.tracks") + lv.names("song.return_tracks")
+    lanes = []
+    for name in names:
+        bare = name[2:] if len(name) > 2 and name[1] == "-" and name[0] in "ABCDEFGHIJKL" else name
+        if name in have or bare in have:
+            continue
+        if not any(d["name"] == "PUMP" for d in lv.devices(lv.track(bare))):
+            continue
+        share = PUMP_SHARE.get(bare, 1.0)
+        segs = []
+        for sec in song["sections"]:
+            d = PUMP_DB[sec["name"]]
+            a, b = d if isinstance(d, tuple) else (d, d)
+            segs.append({"from_bar": sec["first_bar"], "to_bar": sec["last_bar"] + 1,
+                         "a": "%.1f %%" % (100 * amt(a * share)), "b": "%.1f %%" % (100 * amt(b * share))})
+        segs[-1]["to_bar"] = 220
+        lanes.append({"track": bare, "device": "PUMP", "param": "LFO Amount", "curve": "lin", "segments": segs,
+                      "why": "default pump depth per section x%.2f" % share})
+    return lanes
 
 
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     plan = json.load(open(src, encoding="utf-8"))
     lv = Live()
+    if "--no-default-pump" not in sys.argv:
+        extra = default_pump_lanes(lv, plan)
+        print(f"{len(extra)} default pump lanes added: {[l['track'] for l in extra]}", flush=True)
+        plan["lanes"] = plan["lanes"] + extra
     returns = [n[2:] if len(n) > 2 and n[1] == "-" else n for n in lv.names("song.return_tracks")]
     out, errors, cache = [], [], {}
     for lane in plan["lanes"]:

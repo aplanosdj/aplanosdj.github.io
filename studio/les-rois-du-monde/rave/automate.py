@@ -10,7 +10,6 @@ RESOLVED.json comes from resolve_plan.py: lanes {track, device, param, device_cl
 segments [{from_bar, to_bar, a, b, interp}]} with values already in Live's internal units. A lane is found in the
 set by track name, device display name and TAGS[(device XML tag, parameter name)]; the stored value and range in
 the file must agree with what Live reported, otherwise the lane is refused (wrong tag or another scale).
-Tracks with a device named PUMP and no pump lane in the plan get the default depth per section (PUMP_DB).
 Envelope format as Live writes it: first event at Time -63072000, FloatEvent in stored units, a sudden change
 as two events at the same time. Standard library only.
 """
@@ -218,16 +217,15 @@ def main():
     dst = None if dry else rest[0]
     if dst and (os.path.abspath(dst) == os.path.abspath(src) or os.path.exists(dst)):
         sys.exit(f"refuse to write {dst}: same as the source or already exists")
-    song = json.loads((PROJECT / "build/rave_song.json").read_text(encoding="utf-8"))
-    lanes = json.load(open(plan_path, encoding="utf-8"))["lanes"] if plan_path else []
-    have_pump = {l["track"] for l in lanes if l["device"] == "PUMP" and l["param"] == "LFO Amount"}
-    for name, tr in T.items():
-        if name in have_pump or (len(name) > 2 and name[1] == "-") or name == "MASTER":
-            continue
-        if any(dev_name(d) == "PUMP" for d in devices(tr)):
-            share = PUMP_SHARE.get(name, 1.0)
-            lanes.append({"track": name, "device": "PUMP", "param": "LFO Amount", "default": True,
-                          "segments": default_pump(song["sections"], share), "why": f"default pump depth x{share}"})
+    if not plan_path:
+        sys.exit("--plan RESOLVED.json is needed (made by resolve_plan.py, which also adds the default pump lanes)")
+    lanes = json.load(open(plan_path, encoding="utf-8"))["lanes"]
+    seen = set()
+    for lane in lanes:
+        key = (lane["track"], lane["device"], lane["param"])
+        if key in seen:
+            sys.exit(f"two lanes for {key}")
+        seen.add(key)
     sends = return_ids(ls)
     errors, n = [], 0
     for lane in lanes:
