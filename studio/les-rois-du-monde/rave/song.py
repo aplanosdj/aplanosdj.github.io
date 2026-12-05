@@ -2043,7 +2043,8 @@ def automation_plan(pl=None):
     """automation() in the plan format of resolve_plan.py: one lane per row, segments from bar 1 to bar 220 (to_bar
     exclusive, the end of the set with its tail), the static value held between the ramps, values as Live displays
     them ("400 Hz", "-6 dB"). A whole-bar bound stays an int; an At bound (v03: the throws) is a fractional bar.
-    A last ramp that runs on to the end of the set (v03: the LEAD's PUMP lane) is the last segment: no hold after it.
+    A last ramp that runs on to the end of the set (v03: the LEAD's PUMP lane) is the last segment: no hold after it,
+    and a lane whose ramps leave no bar to the hold says so in its "why" ("hold 45 %, unused").
     resolve_plan.py turns it into internal values on the Mac, automate.py writes it into a copy."""
     end = TOTAL_BARS + TAIL_BARS + 1
 
@@ -2062,9 +2063,10 @@ def automation_plan(pl=None):
     lanes = []
     for track, device, param, curve, hold, ramps in AUTOMATION:
         why = "; ".join(f"{v0} -> {v1} over bars {bound_text(a)}-{bound_text(b)}" for a, b, v0, v1 in ramps)
-        lanes.append({"track": track, "device": device, "param": param, "curve": curve,
-                      "segments": segments(hold, ramps),
-                      "why": f"song.py AUTOMATION (v03 review c.2, e.17): {why}; {hold} elsewhere"})
+        segs = segments(hold, ramps)
+        rest = f"{hold} elsewhere" if len(segs) > len(ramps) else f"hold {hold}, unused: the ramps cover the whole set"
+        lanes.append({"track": track, "device": device, "param": param, "curve": curve, "segments": segs,
+                      "why": f"song.py AUTOMATION (v03 review c.2, e.17): {why}; {rest}"})
     for (track, ret, hold, level, (w0, w1), parts), row in zip(THROWS, throw_rows(pl)):    # v03: the throws
         _, device, param, curve, _, ramps = row
         bars = ", ".join(str(a.bar) for a, *_ in ramps)

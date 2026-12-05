@@ -37,7 +37,8 @@ Groups (--only takes group names; default: all but the optional ones, in this or
            Detune 0 ct, Unison 32 %), Flt 1 4.8 kHz / 10 %, Amp 12 ms / 300 ms / -8 dB / 60 ms, Volume -16 dB; LEAD EQ
            400 Hz -3 dB, 750 Hz -4 dB, 1.3 kHz +8 dB, low-pass 48 dB at 9 kHz; LEAD CHORUS off; PUMP on (its LFO
            Amount gets a lane, song.py AUTOMATION: NEEDS_LANE, written only when that lane is in the set or in
-           the plan); SIDECHAIN off (SET_ONLY: sc_pass.py's device); sends HALL -6 -> -12 dB, DELAY -12 dB -> off
+           the plan); SIDECHAIN off (SET_ONLY: sc_pass.py's device), written only once PUMP reads On in the same
+           run (NEEDS_ON: else it stays on and still ducks the lead); sends HALL -6 -> -12 dB, DELAY -12 dB -> off
            (the throws are lanes). Env 2 0 ms / 300 ms / 0 % / 60 ms (Live's default so far); properties unison_mode 1
            (Classic, restated) and unison_voice_count 8 -> 6. Every value with a v02 value is GUARDED, the sends
            too (GUARDED_SENDS); so are the frequencies, gains and Qs of EQ bands 3, 4 and 8, which v02 never set,
@@ -67,11 +68,17 @@ are absolute); a parameter v02 never set (LEAD SUPERSAW Env 2; LEAD EQ bands 3, 
 types, which are quantized and have no default value) is guarded against Live's own default value for it (DEFAULT,
 read from the set).
   A switch that needs a lane (NEEDS_LANE: LEAD PUMP Device On, whose depth per section is the lane of its LFO
-Amount, song.py AUTOMATION) is written when the set holds that lane (automation state not 0) or, failing that, when
-the plan carries it (--plan: build/automation_plan.json as song.py writes it, which resolve_plan.py turns into the
-lanes that automate.py writes into the copy; the run sheet). Without either, the device would work at its static
-value all through the song: the switch is reported (a PROBLEM in --check) and not written. --check prints which of
-the two cases holds under the switch; --dry-run and a write add a NOTE when the lane is only in the plan.
+Amount, song.py AUTOMATION) is written when the set holds that lane, playing (automation state 1), or, failing that,
+when the plan carries it (--plan: build/automation_plan.json as song.py writes it, which resolve_plan.py turns into
+the lanes that automate.py writes into the copy; the run sheet): exactly one such lane, in whole bars from bar 1 to
+the end of the set (PLAN_END), joined, every value a percentage. Without either, the device would work at its static
+value all through the song: the switch is reported (a PROBLEM in --check) and not written. So is a lane that the set
+holds but Live overrides (automation state 2: it does not play). --check prints which case holds under the switch;
+--dry-run, and a write once the switch reads back On, add a NOTE when the lane is only in the plan.
+  A switch turned off for another that takes over its job (NEEDS_ON: LEAD SIDECHAIN Device On Off, for LEAD PUMP
+Device On On) is written only when that other switch reads back On in the same run; in --check and --dry-run, only
+when that other switch's row has no PROBLEM, so that a write would switch it on. Otherwise it is reported (exit 2)
+and left as it is: the LEAD's compressor keeps ducking it while its PUMP is not on.
   Device properties (PROPS: unison_mode, unison_voice_count, the RISER start marker) are not parameters: each is
 read (get), checked, written only while it reads its v02 or already its v03 value (all GUARDED), and read back. A
 start marker is a fraction of the loaded sample (rig_data.StartFrac), written in frames as rig.py does
@@ -190,6 +197,7 @@ PARAMS = {"ROLL": ROLL, "NOISE": NOISE, "RISER": RISER, "IMPACT": IMPACT, "CRASH
 # Rows on devices that rig_data.py does not hold: sc_pass.py (v01) added a Compressor named SIDECHAIN to 17 tracks.
 # static_problems() cannot check them against rig_data.py; --check and --dry-run resolve them as any other row.
 SET_ONLY = {"LEAD": [("LEAD", "SIDECHAIN", {"Device On": OFF})]}   # v03: the PUMP ducks the lead, not the compressor
+                                                                   # (only once PUMP reads On: NEEDS_ON)
 # Device properties (not parameters), absolute, as rig_data.py's props (static_problems() checks that they agree):
 # {group: [(track, device, {property path: value})]}. A StartFrac becomes frames of the loaded sample (Rig.prop_value).
 PROPS = {
@@ -286,14 +294,27 @@ GUARDED = {("ROLL", "ROLL SMP", "Transpose")} | {k for k in V02 if k[0] in ("LEA
 # section 2.1, automate.PUMP_DB: the AUTOMATION row LEAD / PUMP / LFO Amount of song.py). No set has held that lane so
 # far (the producer's saved v03a set holds no automation envelope at all): song.py writes it into the plan,
 # resolve_plan.py (--no-default-pump) resolves it and automate.py writes it into a copy of the set saved after this
-# pass. So the switch is written when the set holds the lane (automation state not 0) OR the plan carries it
+# pass. So the switch is written when the set holds the lane, playing (automation state 1), OR the plan carries it
 # (plan_lane(): --plan, default PLAN). The plan file and not song.py's AUTOMATION: it is the very file that
 # resolve_plan.py turns into the lanes that automate.py writes, so a build not made yet (v03a's plan holds no LEAD
 # lane) holds the switch back; and song.py, of which the Mac has two copies, is not imported here. Neither: the LEAD
 # would pump at the static 45 % (about 5 dB) all through the song, BREAKDOWN THEME (0 dB there) included, so the switch
-# is reported and not written.
+# is reported and not written. lead_final fixes (verify_pump 3): a lane the set holds but Live overrides (automation
+# state 2, after a hand move: it does not play) is refused as well, with what to do in Live.
 NEEDS_LANE = {("LEAD", "PUMP", "Device On"): "LFO Amount"}
 PLAN = rig_data.PROJECT / "build" / "automation_plan.json"   # song.py --out build (run sheet A); resolve_plan.py (C)
+# plan_lane(), lead_final fixes (verify_pump 2): the lane must run to the end of the set, to_bar exclusive: song.py
+# TOTAL_BARS + TAIL_BARS + 1, where automation_plan(), resolve_plan.default_pump_lanes() and automate.py end a lane.
+PLAN_END = 220
+# lead_final fixes (verify_pump 1, verify_score-sheet D3): {switch: the switch it waits on}. The switch (set Off by
+# SET_ONLY) is written only when the one it waits on reads back On in the same run, after its own row; in --check and
+# --dry-run, only when that row has no PROBLEM (a write would switch it on). The LEAD's SIDECHAIN, sc_pass.py's
+# KICK-keyed compressor (v02's duck, approved with the kick and the bass), goes off only once the PUMP that replaces
+# it is on: a PUMP that is refused (no lane in the set or the plan, no 'LFO Amount', automated, a device missing or
+# doubled) or that does not take the write (read back Off) leaves SIDECHAIN as it is, and the pass says so (exit 2).
+# Without this the LEAD would neither pump nor duck. static_problems() checks that the row waited on comes first.
+NEEDS_ON = {("LEAD", "SIDECHAIN", "Device On"): ("LEAD", "PUMP", "Device On")}
+WAITED = set(NEEDS_ON.values())
 
 # Not reachable by this pass (lead_v3_spec.md section 4.3): Wavetable's modulation matrix (see the top of the file).
 # Printed in every mode as clicks for the producer, from Live 12's manual (Wavetable: the Matrix tab holds the
@@ -353,6 +374,11 @@ def generic(name):
     return re.sub(r"^\d ", "N ", name)        # EQ Eight band number, as rig_data.SEEN writes it
 
 
+def brief(problems):
+    """The first sentence of each problem: the reason quoted by another row (NEEDS_ON)."""
+    return "; ".join(re.split(r"\.\s", str(p), maxsplit=1)[0] for p in problems)
+
+
 def static_problems():
     """Names of the tables that rig_data.py lacks (no Live needed): tracks, devices on those tracks, parameter
     names that rig_data.py never sets on that kind of device and rig_data.SEEN does not list, returns."""
@@ -403,6 +429,17 @@ def static_problems():
             out.append(f"NEEDS_LANE: {track} / {name} / {k} is in no table")
         elif d is None or not any(lane in rig.alts(x) for x in d["params"]):
             out.append(f"NEEDS_LANE: rig_data.py sets no {lane!r} on {track} / {name}")
+    values = {(t, n, k): v for g in GROUPS for t, n, settings in PARAMS[g] + SET_ONLY.get(g, []) for k, v in
+              settings.items()}
+    for key, dep in NEEDS_ON.items():       # the row waited on runs first, in the same group, on another device
+        at = [(i, j) for g in GROUPS for rows in [PARAMS[g] + SET_ONLY.get(g, [])]
+              for i, (t, n, settings) in enumerate(rows) if (t, n) == key[:2] and key[2] in settings
+              for j, (u, m, other) in enumerate(rows) if (u, m) == dep[:2] and dep[2] in other]
+        if len(at) != 1 or not at[0][1] < at[0][0]:
+            out.append(f"NEEDS_ON: {' / '.join(key)} must be in a row after the row of {' / '.join(dep)}, in one "
+                       "group")
+        elif values.get(key) is not OFF or values.get(dep) is not ON:
+            out.append(f"NEEDS_ON: {' / '.join(key)} must be set Off and {' / '.join(dep)} On")
     sends = {(t, r) for g in GROUPS for t, rows in SENDS.get(g, {}).items() for r in rows}
     out += [f"GUARDED_SENDS: {t} / {r} is in no SENDS row" for t, r in sorted(GUARDED_SENDS - sends)]
     return out
@@ -418,8 +455,10 @@ def plan_lane(path, track, device, param):
     """NEEDS_LANE, the lane in the plan: the lane for track / device / param in an automation plan as song.py writes
     it (build/automation_plan.json: {"lanes": [{track, device, param, curve, segments: [{from_bar, to_bar, a, b}]}]},
     values as Live displays them). Returns (summary, "") when the plan carries exactly one such lane whose segments run
-    from bar 1 on, in order and joined, every value a percentage of 0-100 % (summary: "21 segments, bars 1-220,
-    0 % .. 68.4 %"); ("", why not) otherwise."""
+    in whole bars (JSON integers, as song.py writes this lane: not text, not true / false) from bar 1 to PLAN_END, the
+    end of the set, in order and joined, every value a percentage of 0-100 % (summary: "21 segments, bars 1-220,
+    0 % .. 68.4 %"); ("", why not) otherwise. A form check: the values are song.py's check 1 (run sheet A2) and the
+    plan's sha1 (A3)."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -437,13 +476,20 @@ def plan_lane(path, track, device, param):
                     f"{have or 'none'}; a plan built before the v03 lead holds none)")
     segs = hits[0].get("segments")
     try:
-        spans = [(float(x["from_bar"]), float(x["to_bar"])) for x in segs]
+        spans = [(x["from_bar"], x["to_bar"]) for x in segs]
         vals = [str(x[k]) for x in segs for k in ("a", "b")]
     except (TypeError, KeyError, ValueError) as e:
         return "", f"the {label} lane of the plan {path} has a malformed segment ({type(e).__name__}: {e})"
+    loose = [b for s in spans for b in s if isinstance(b, bool) or not isinstance(b, int)]
+    if loose:                # lead_final fixes (verify_pump 2): float("1") passed here; resolve_plan / automate fail
+        return "", (f"the {label} lane of the plan {path} has the bound {loose[0]!r}, not a whole bar number (song.py "
+                    "writes this lane in whole bars, and resolve_plan.py and automate.py compute with them)")
     if not spans or spans[0][0] != 1 or any(b <= a for a, b in spans) \
             or any(x[1] != y[0] for x, y in zip(spans, spans[1:])):
         return "", f"the {label} lane of the plan {path} does not run from bar 1 on in joined segments, in order"
+    if spans[-1][1] != PLAN_END:     # lead_final fixes (verify_pump 2): a lane of bars 1-9 passed here
+        return "", (f"the {label} lane of the plan {path} ends at bar {spans[-1][1]}, not at bar {PLAN_END}, the end "
+                    "of the set (to_bar exclusive): it does not cover the whole song")
     pct = [number(v) if v.strip().endswith("%") else None for v in vals]
     bad = [v for v, x in zip(vals, pct) if x is None or not 0 <= x <= 100]
     if bad:
@@ -522,6 +568,8 @@ class Pass:
         self.rets = None
         self.plan = Path(plan) if plan else PLAN             # NEEDS_LANE: the automation plan (plan_lane)
         self.lanes = {}                     # NEEDS_LANE key -> (case "set", "plan" or "", --check text, NOTE text)
+        self.switched = {}                  # NEEDS_ON: a switch waited on -> (it reads On after this run's write, or
+                                            # a write would switch it on; why not; it shows On now: True, False, None)
 
     def device(self, track, name):
         tpath = self.lv.track(track)
@@ -544,6 +592,9 @@ class Pass:
             except LiveError as e:
                 self.errs.append(f"{track} {name}: {e}")
                 print(f"{head} ERROR {e}", flush=True)
+                for k in settings:            # NEEDS_ON: a device missing or doubled is not switched on
+                    if (track, name, k) in WAITED and (track, name, k) not in self.switched:
+                        self.switched[(track, name, k)] = (False, str(e), None)
 
     def problems(self, dev, key, want, row):
         """Why `want` cannot or must not be written to this parameter now (empty: it can). The same checks run in
@@ -565,6 +616,8 @@ class Pass:
             out.append(f"automated (state {state}): the pass does not override automation")
         if key in NEEDS_LANE:      # v03 review of the lead (verify_devices D3); lead_final: or in the plan
             out += self.lane_problems(dev, key, NEEDS_LANE[key])
+        if key in NEEDS_ON:        # lead_final fixes: only once the switch it waits on is on
+            out += self.on_problems(key, want, row)
         if key in GUARDED:
             v02 = self.v02_value(dev, key, row)
             if not holds(row, want) and not holds(row, v02):
@@ -573,16 +626,23 @@ class Pass:
 
     def lane_problems(self, dev, key, lane):
         """NEEDS_LANE: the switch `key` relies on a lane of the parameter `lane` of its device. It may be written when
-        the set holds that lane (automation state not 0) or, failing that, when the plan carries it (plan_lane()).
-        The case goes to self.lanes, for --check and the NOTE; returns the problems (none: it may be written)."""
+        the set holds that lane, playing (automation state 1), or, failing that, when the plan carries it
+        (plan_lane()). A lane that Live overrides (state 2: it does not play) refuses the switch. The case goes to
+        self.lanes, for --check and the NOTE; returns the problems (none: it may be written)."""
         other = find_row(self.lv.params(dev), lane)
         if other is None:
             self.lanes[key] = ("", f"this device has no parameter {lane!r}: the switch is refused", "")
             return [f"this device has no parameter {lane!r}, whose lane the switch relies on"]
         state = self.lv.get(f"{dev}.parameters[{other['index']}].automation_state")
-        if state:
+        if state == 1:
             self.lanes[key] = ("set", f"in this set (automation state {state}): the switch may be written", "")
             return []
+        if state:                  # lead_final fixes (verify_pump 3): Live's AutomationState 2, overridden
+            self.lanes[key] = ("", f"in this set but overridden (automation state {state}): the switch is refused",
+                               "")
+            return [f"the {lane} lane is overridden (automation state {state}): it does not play, and the device "
+                    f"works at {other['display']} all through the song. Not written: Re-Enable Automation in Live "
+                    "(its button lights up in the Control Bar), then run again"]
         summary, why = plan_lane(self.plan, key[0], key[1], lane)
         if summary:
             self.lanes[key] = ("plan", f"not in this set (state 0), in the plan {self.plan} ({summary}): the switch "
@@ -595,6 +655,28 @@ class Pass:
         return [f"{lane} has no automation lane (state 0), and the plan does not carry one: {why}. Without the lane "
                 f"(song.py AUTOMATION: the depth per section) the device works at {other['display']} all through the "
                 "song. Not written: the build first (song.py writes the plan), then this switch"]
+
+    def on_problems(self, key, want, row):
+        """NEEDS_ON: the switch `key` (set to `want`, Off) waits on the switch NEEDS_ON[key], whose row ran before in
+        this run. It may be written when that switch read back On after this run's write; in --check and --dry-run,
+        when that switch's row had no problem, so a write would switch it on. Returns the problems (none: it may be
+        written); they say what the set has now."""
+        dep = NEEDS_ON[key]
+        ok, why, dep_on = self.switched.get(dep, (False, "its row did not run before this one", None))
+        if ok:
+            return []
+        now, other = item_now(row) or str(row.get("display")), dep[1] if dep[2] == "Device On" else " ".join(dep[1:])
+        will = self.mode != "write"
+        not_on = f"{other} would not be switched on" if will else f"{other} was not switched on in this run"
+        if not holds(row, want):                 # the usual case: SIDECHAIN still on, and it stays on
+            lead = f"would keep {key[1]} {now}" if self.mode == "dry" else f"would be kept {now}" if will \
+                else f"kept {now}"
+            return [f"{lead}: {not_on} ({why})"]
+        if dep_on:                               # both already at their v03 values, from an earlier run
+            return [f"{'would not be' if will else 'not'} written ({key[1]} shows {now} and {other} shows On "
+                    f"already): {not_on} ({why})"]
+        return [f"shows {now} while {other} is not on ({why}): the {key[0]} neither pumps nor ducks. Switch {key[1]} "
+                f"{key[2]} back on by hand (this pass writes only v03 values), then run again"]
 
     def v02_value(self, dev, key, row):
         """V02[key]; DEFAULT becomes Live's default value of that parameter, read from the set, as
@@ -634,8 +716,12 @@ class Pass:
                 near = rig.nearest(k, names)
                 self.errs.append(f"{track} {name}: no parameter {k!r} (nearest: {near}){q_hint(k, names)}")
                 print(f"    {k:16s} NOT FOUND; nearest {near}{q_hint(k, names)}", flush=True)
+                if (track, name, k) in WAITED:                         # NEEDS_ON
+                    self.switched[(track, name, k)] = (False, f"no parameter {k!r}", None)
                 continue
             problems = self.problems(dev, (track, name, k), want, row)
+            if (track, name, k) in WAITED:      # NEEDS_ON: a write would switch it on when its row has no problem
+                self.switched[(track, name, k)] = (not problems, brief(problems), holds(row, ON))
             v02 = self.v02_value(dev, (track, name, k), row)
             at = "= v03" if holds(row, want) else "v02 ?" if v02 is None else "= v02" if holds(row, v02) else "OTHER"
             print(f"    {k:16s} now {str(row['display']):12s} v02 {fmt(v02) if v02 is not None else '?':9s} "
@@ -654,33 +740,42 @@ class Pass:
         read back."""
         rows = self.lv.params(dev)
         names = [r["name"] for r in rows]
-        plan, bad = [], []
+        plan, bad, why = [], [], {}
+        waited = [k for k in settings if (track, name, k) in WAITED]      # NEEDS_ON: recorded below
         for k, want in settings.items():
             row = find_row(rows, k)
             if row is None:
                 bad.append(f"{k}: no parameter {k!r} (nearest: {rig.nearest(k, names)}){q_hint(k, names)}")
+                why[k] = f"no parameter {k!r}"
                 continue
             found = self.problems(dev, (track, name, k), want, row)
             bad += [f"{k}: {p}" for p in found]
-            if not found:
+            if found:
+                why[k] = brief(found)
+            else:
                 plan.append((k, want, {"raw": float(row["min"]) + item_index(row, want)} if named(want) else
                              {"raw": float(row[want.value] if want.value in ("min", "max") else want.value)}
                              if isinstance(want, rig_data.Raw) else want))
         if bad:
+            for k in waited:
+                row = find_row(rows, k)
+                self.switched[(track, name, k)] = (False, why.get(k) or "nothing is written on its device: "
+                                                   + brief(bad[:1]), None if row is None else holds(row, ON))
             self.errs += [f"{track} {name} {b}" for b in bad]
             print(f"{head} " + ("would write nothing on this device" if self.mode == "dry" else
                                 "NOT WRITTEN (nothing on this device)") + ": " + "; ".join(bad), flush=True)
             return
         plan.sort(key=lambda x: write_rank(x[1]))
-        for k, want, _ in plan:                     # NEEDS_LANE: the lane is only in the plan
-            case = self.lanes.get((track, name, k), ("", "", ""))
-            if case[0] == "plan":
-                self.notes.append(f"{track} {name} {k} = {fmt(want)}: {case[2]}")
+        noted = [(k, want) for k, want, _ in plan if self.lanes.get((track, name, k), ("",))[0] == "plan"]
         if self.mode == "dry":
+            for k, want in noted:                   # NEEDS_LANE: the lane is only in the plan
+                self.notes.append(f"{track} {name} {k} = {fmt(want)}: {self.lanes[(track, name, k)][2]}")
+            for k in waited:                        # NEEDS_ON: a write would switch it on
+                self.switched[(track, name, k)] = (True, "", holds(find_row(rows, k), ON))
             print(f"{head} would set " + ", ".join(f"{k} {fmt(want)}" for k, want, _ in plan), flush=True)
             return
         before = {r["name"]: r["display"] for r in rows}
-        tried, left = [], []
+        tried, left, failed = [], [], {}
         for i, (k, want, value) in enumerate(plan):
             tried.append((k, want))
             try:
@@ -689,6 +784,7 @@ class Pass:
                 left = [x[0] for x in plan[i + 1:]]
                 self.errs.append(f"{track} {name} {k}: {e}" + (f" (so not written: {', '.join(left)})" if left else ""))
                 tried[-1] = (k, None)
+                failed[k] = str(e)
                 break
         rows = self.lv.params(dev)           # read back once all are set: a value moved by a later one shows too
         done = []
@@ -700,6 +796,17 @@ class Pass:
             done.append(f"{k} {before.get(row['name'])} -> {row['display']}" + (" (FAILED)" if want is None else ""))
             if want is not None and not holds(row, want):
                 self.errs.append(f"{track} {name} {k}: reads back {row['display']!r}, wanted {fmt(want)}")
+            elif want is not None and (k, want) in noted:      # NEEDS_LANE: the lane is only in the plan; the NOTE
+                self.notes.append(f"{track} {name} {k} = {fmt(want)}: {self.lanes[(track, name, k)][2]}")  # once set
+        for k in waited:                     # NEEDS_ON: written in this run, and read back On
+            row, wrote = find_row(rows, k), dict(tried).get(k, "not tried")
+            shows = None if row is None else holds(row, ON)
+            self.switched[(track, name, k)] = (
+                (True, "", True) if shows and wrote is ON else
+                (False, "not found on reading back", None) if row is None else
+                (False, f"its write failed: {failed.get(k, '')}", shows) if wrote is None else
+                (False, "not written: an earlier write on its device failed", shows) if wrote == "not tried" else
+                (False, f"it reads back {item_now(row) or row['display']!r}", shows))
         print(f"{head} " + (", ".join(done) or "nothing set") + (f"; NOT WRITTEN: {', '.join(left)}" if left else ""),
               flush=True)
 
