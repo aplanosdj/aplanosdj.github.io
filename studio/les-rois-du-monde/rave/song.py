@@ -70,7 +70,8 @@ NO_BASS = [(1, 24), (57, 64), (121, 140), (145, 145)]
 # Not in SPEC (see the report): bar 72 is the near-silent bar, and in bar 161 the low end drops out
 # completely before PEAK 2, as in the reference track (ref_profile.md, section 3, "Drop 2a").
 BASS_REST_BARS = [72, 161]
-SILENT_BARS = [72, 145]          # nothing but the riser, the noise (145) and the bare vocal
+SILENT_BARS = [72, 145]          # nothing but the riser, the noise (145) and the bare vocal (in 72 the echo of the
+#                                  "terre" thrown at 71: THROW_SILENT_OK)
 
 # Chord grids; they restart at the first bar of each section.
 GRIDS = {
@@ -164,8 +165,9 @@ TAKES = {"*": "c1", "GROOVE B": "c1", "BREAKDOWN": "c1", "BREAKDOWN THEME": "c2"
 # Nominal extent of a phrase in beats from the bar line of its bar (vox_prep.py cut points: a line starts an
 # 8th after its bar line, the halves split at 2.5 beats, the last syllable ends 0.6 beat into the next bar).
 VOX_SPAN = {"a": (0.5, 2.5), "b": (2.5, 4.75), "L": (0.5, 4.75), "full": (-0.5, 33.0)}
-# Where the riff of the LEAD and the HOOVER keep quiet around a phrase, in beats from the bar line of its
-# bar (the theme of the LEAD on grid C is never masked: there it doubles the voice).
+# Where the LEAD (all but its counter-line, LEAD_COUNTER) and the HOOVER keep quiet around a phrase, in beats from
+# the bar line of its bar. v03: on both grids (v02: the theme of the LEAD on grid C was never masked: it doubled the
+# voice).
 # v03: "a" and "L" start half a beat earlier (v02: 0.0), so the last attack before a line comes at least one beat
 # before its first syllable (0.5 beat after the bar line): the lead answers in the gaps.
 VOX_MASK = {"a": (-0.5, 2.5), "b": (2.5, 5.25), "L": (-0.5, 5.25), "full": (-0.5, 33.0)}
@@ -190,8 +192,8 @@ VOX_CLEAR = {"a": (-1.5, 3.0), "b": (0.5, 5.25), "L": (-1.5, 5.25), "full": (-2.
 L3S_TIMING = {"split": 3.841, "te": 3.912, "rr_end": 4.622, "audio_end": 4.788, "file_end": 5.0}
 
 # =============================================================================================== melodies
-# CHORUS_MELODY: the sung chorus, 8 bars on grid C, at the pitch of the voice (the LEAD plays it one octave
-# higher). Derived from the vocal pitch analysis of the six chorus takes (scratchpad rave/vocal:
+# CHORUS_MELODY: the sung chorus, 8 bars on grid C, at the pitch of the voice (v03: the LEAD no longer doubles
+# it; check 12 keeps the counter-line in its breaths). Derived from the vocal pitch analysis of the six chorus takes (scratchpad rave/vocal:
 # vocal_phrases.md section 6, melody_meas_c*.json, ridges3.txt, ridges_avg.txt), quantised to 16ths.
 # The singers start each syllable about a 32nd ahead of the grid; onsets are rounded up to the next 16th.
 # Entries: (step, note, length in steps[, "p" = soft pick-up]).
@@ -220,61 +222,274 @@ CHORUS_MELODY = [
     [(0, "F3", 2), (2, "F3", 2, "p"), (4, "F3", 2), (6, "F3", 2), (8, "Ab3", 2), (10, "Ab3", 2),
      (12, "Bb3", 2), (14, "F3", 2)],
 ]
-LEAD_OCTAVE = 12                 # the lead plays the chorus one octave above the voice
-
-# RIFF: 4 bars on grid R (Ebm | Gb | Abm7 | Db), at the pitch of the LEAD. Two cells of the chorus: the leap
-# Gb -> Bb of line 1 (bars 1-2, pushed onto the 4th 16th of the beat) and the hook cell Gb Gb Gb Ab | F
-# (bar 3 into bar 4, in the rhythm of the end of line 3). Gb is common to the first three chords. A
-# bar gives way to the hoover where the hoover plays (second half of bar 4 in most phrases).
-RIFF = [
-    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Bb4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Bb4", 3),
-     (14, "Gb4", 2)],
-    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Bb4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Db5", 3),
-     (14, "Bb4", 2)],
-    [(0, "Gb4", 2), (2, "Gb4", 1), (3, "Ab4", 3), (6, "Gb4", 2), (8, "Gb4", 2), (10, "Gb4", 1), (11, "Gb4", 1),
-     (12, "Gb4", 2), (14, "Ab4", 2)],
-    [(0, "F4", 2), (2, "F4", 1), (3, "Ab4", 3), (6, "F4", 2), (8, "F4", 2), (10, "F4", 1), (11, "Db5", 3),
-     (14, "Ab4", 2)],
+# v03 review of the lead (verify_score D2): every sung syllable of the chorus, as vocal_phrases.md section 6 lists
+# them (take A, chorus 1; the same grid as melody_meas.py's SYL): (start in 16ths from the chorus downbeat, note,
+# length in 16ths, syllable). CHORUS_MELODY is the melody to sing along and leaves out "re" (16th 49), "vies a-ge
+# noux" (61-63), "De" (82) and "le" (113); check 12 holds the counter-line against this table, and checks that every
+# onset of CHORUS_MELODY is one of these (within a 16th). Pitches of low confidence in vocal_phrases.md ("on" 12: Bb3,
+# Eb3 possible; "A" 34: Eb3-Gb3; "De" 82: Gb3, Bb3 or Db) are its first reading.
+CHORUS_SYLLABLES = [
+    # line 1
+    (0, "Gb3", 2, "Nous"), (2, "Eb3", 2, "on"), (4, "Eb3", 2, "fait"), (6, "Gb3", 2, "l'a"), (8, "Bb3", 4, "mour"),
+    (12, "Bb3", 1, "on"), (13, "Gb3", 1, "vit"), (14, "Ab3", 2, "la"), (16, "Ab3", 3, "vie"),
+    # line 2
+    (20, "Gb3", 1, "Jour"), (21, "Eb3", 1, "a"), (22, "F3", 2, "pres"), (24, "F3", 2, "jour"), (26, "Ab3", 2, "nuit"),
+    (28, "Bb3", 2, "a"), (30, "Cb4", 2, "pres"), (32, "Bb3", 2, "nuit"),
+    # line 3, HOOK A
+    (34, "Eb3", 1, "A"), (36, "Gb3", 2, "quoi"), (38, "Gb3", 2, "ca"), (40, "Gb3", 2, "sert"), (42, "Gb3", 1, "d'e"),
+    (43, "Gb3", 1, "tre"), (44, "Gb3", 2, "sur"), (46, "Ab3", 2, "la"), (48, "F3", 1, "ter"), (49, "F3", 1.4, "re"),
+    # line 4
+    (52, "Gb3", 2, "Si"), (54, "F3", 2, "c'est"), (56, "F3", 2, "pour"), (58, "F3", 2, "faire"), (60, "Bb3", 1, "nos"),
+    (61, "F3", 1, "vies"), (62, "F3", 1, "a-ge"), (63, "Bb3", 0.4, "noux"),
+    # line 5
+    (66.2, "Eb3", 1.8, "On"), (68, "Gb3", 2, "sait"), (70, "Gb3", 1, "que"), (71, "Gb3", 1, "le"),
+    (72, "Gb3", 2, "temps"), (74, "Gb3", 2, "c'est"), (76, "Gb3", 2, "comme"), (78, "Ab3", 2, "le"),
+    (80, "F3", 1.6, "vent"),
+    # line 6
+    (82, "Gb3", 2, "De"), (84, "Eb3", 2, "vi"), (86, "F3", 2, "vre"), (88, "F3", 1, "ya"), (89, "F3", 1, "que"),
+    (90, "F3", 2, "ca"), (92, "Bb3", 2, "d'im"), (94, "Cb4", 2, "por"), (96, "Bb3", 2, "tant"),
+    # line 7, HOOK B
+    (98.3, "Gb3", 1.7, "On"), (100, "Gb3", 2, "se"), (102, "Gb3", 2, "fout"), (104, "Gb3", 2, "pas"),
+    (106, "Gb3", 1, "mal"), (107, "Gb3", 1, "de"), (108, "Gb3", 2, "la"), (110, "Ab3", 2, "mo"), (112, "F3", 1, "ra"),
+    (113, "F3", 1.3, "le"),
+    # line 8
+    (114.5, "F3", 1.5, "On"), (116, "F3", 2, "sait"), (118, "F3", 2, "bien"), (120, "F3", 2, "qu'on"),
+    (122, "Ab3", 2, "fait"), (124, "Bb3", 1.4, "pas"), (125.4, "F3", 2.4, "d'mal"),
 ]
-
-# LEAD per section. Grid C: (mode, velocity scale, octave doubling). Grid R: one letter per bar:
-#   R = the riff bar of that grid bar, U = the same one octave up (second phrase of a build),
-#   t = teaser (first half of the bar only, soft), . = silent.
-# Around every vocal phrase the riff is masked (VOX_MASK), so that lead, hoover and voice alternate.
-LEAD_THEME = {
-    "THEME": (1.0, False), "PEAK 1": (1.0, True), "BREAKDOWN THEME": (0.76, False),
-    "PEAK 2": (1.0, True), "PEAK 3A": (1.0, True),
+# LEAD (v03): the producer's fragment "anna" (scratchpad rave/v03/anna, motifs M1, M2 and M3, +5 st into Eb minor),
+# one mono, dry, plucked line that answers the voice in its gaps and echoes itself. No chord, no octave layer, no
+# doubling of the chorus. Cells are at the pitch of the LEAD (Eb4-Ab5; Bb5-Db6 only in LEAD_SUMMIT). Sources:
+# rave/v03/lead/lead_v3_spec.md (design A of the three lead designs, with the judges' fixes and grafts from B and C).
+#   M1 (legato hook Bb Ab Gb ... F): cells a, aC, M1C, M1p, E (plucked, with written dotted-8th echoes, 290 ms).
+#   M2 (8th riff, bar 3 alternating Db5 and F4): cells A, A1, A3, AU, AE, AC, AUC; AP is M2 in 16th pairs on the
+#   '&' and the 'a', accent on the 'a' (A' of the review, outside the closed half of the PUMP).
+#   M3 (Eb5-Bb4, then 16th pairs, then Gb-Eb syncopes): cells B, BJ, BUC, BH.
+#   Counter-line (LEAD_COUNTER): one held note in each of the two breaths of the voice, under the three choruses.
+# After a line 3 (L3s), whose last word VOX HOOK A throws into the DELAY (THROWS), the LEAD enters at step 10 of the
+# next bar, over the echo's 3rd repeat (-19.8 dB): the thrown word is heard alone for its first two repeats.
+# Line 7 is answered 0.75 beat after its end, except where a full chorus follows one bar later (39, 119, 160): the
+# voice hands over to the chorus alone, since the 2 beats before its pick-up (step 14 of that bar) begin at step 6,
+# right where line 7's mask ends. No LEAD note starts in the 2 beats before a vocal entry (check 7): the bar before
+# a line plays steps 0-9 at most ([:10]). v03 review of the lead (verify_score D1): the hand-offs H1 (40:6-8), HC
+# (120:6-8) and H2 (161:6-8) and the steps 10-12 of 13 bars before a line ([:14]) were 31 attacks in those 2 beats.
+# Velocities: 104 on the beat 16ths (88-92 where the PUMP is at 4 dB or the '&' carries the line: A1 bar 0, AU, AUC,
+# AU3B, AC, ACt, BUC), 116 on the '&', accents 120-124 on the '&' or the 'a', at most 100 on the 'e' (the PUMP
+# closes the first 8th of every beat: the 2nd 8th sounds >= 6 dB over the 1st), echoes and ghosts 64-84.
+LEAD_GATE = 0.06                 # a note sounds len x 0.25 - LEAD_GATE beat: an 8th 0.44 beat (170 ms, 88 % of the 8th)
+LEAD_RANGE = ("Eb4", "Ab5")      # every LEAD note, outside the summit
+LEAD_SUMMIT = (178, 185, "Db6")  # PEAK 3A: the only bars above Ab5, never above Db6
+LEAD_CELLS = {   # name: (grid, bars); bar k of a cell sits on grid bar k; a note is (step, name, 16ths, velocity)
+    # ------------------------------------------------------------------------------------------- grid R
+    "a": ("R", [   # M1's head on the 2nd 8th, echoed a dotted 8th later (GROOVE A, OUTRO A)
+        [(2, "Bb4", 2, 116), (7, "Ab4", 1, 100), (8, "Gb4", 2, 104), (11, "Gb5", 1, 80), (14, "Gb4", 1, 64)],
+        [(2, "Bb4", 2, 116), (7, "Ab4", 1, 100), (8, "Gb4", 2, 104), (11, "Gb4", 1, 76)],
+        [(2, "Cb5", 2, 116), (7, "Bb4", 1, 100), (8, "Ab4", 2, 104), (11, "Gb4", 1, 84), (14, "Gb5", 1, 64)],
+        [(2, "Bb4", 2, 116), (7, "Ab4", 1, 100), (8, "F4", 2, 104), (11, "F5", 1, 80), (14, "F4", 1, 64)],
+    ]),
+    "a2": ("R", [   # the head twice per bar (GROOVE A 37-38)
+        [(2, "Bb4", 2, 116), (7, "Ab4", 1, 100), (8, "Gb4", 2, 104), (10, "Bb4", 2, 116), (15, "Ab4", 1, 100)],
+        [(0, "Gb4", 2, 104), (2, "Bb4", 2, 116), (7, "Ab4", 1, 100), (8, "Gb4", 2, 104)],
+    ]),
+    "a6": ("R", [   # the head an 8th later (BUILD 2)
+        [(6, "Bb4", 2, 116), (11, "Ab4", 1, 100), (12, "Gb4", 2, 104), (15, "Gb5", 1, 80)],
+    ]),
+    "aH": ("R", [[], [], [],   # the head's Ab/F an octave up, last call of BUILD 2 (144)
+        [(6, "Bb4", 2, 116), (10, "Ab5", 1, 96), (11, "F5", 1, 124), (14, "F5", 2, 112)],
+    ]),
+    "A": ("R", [   # M2, the producer's riff (bar 3 mono: the Ab4 second voice is left out)
+        [(0, "Bb4", 2, 104), (2, "Bb4", 2, 116), (4, "Bb4", 2, 104), (6, "Bb4", 2, 116), (8, "Bb4", 1, 104),
+         (9, "Ab4", 1, 96), (10, "Bb4", 2, 116), (12, "Bb4", 1, 104), (13, "Ab4", 1, 96), (14, "Bb4", 2, 116)],
+        [(0, "Gb4", 2, 104), (4, "Gb4", 2, 104), (6, "Bb4", 2, 116), (8, "Gb4", 2, 104), (12, "Gb4", 2, 104),
+         (14, "Bb4", 2, 116)],
+        [(0, "Cb5", 2, 104), (2, "Eb5", 2, 116), (4, "Cb5", 2, 104), (6, "Eb5", 2, 116), (8, "Gb4", 2, 104),
+         (12, "Gb4", 2, 104), (14, "Cb5", 2, 116)],
+        [(0, "Db5", 2, 104), (2, "F4", 2, 116), (4, "Db5", 2, 104), (6, "F4", 2, 116), (8, "Db5", 2, 104),
+         (10, "F4", 2, 116), (12, "Db5", 2, 104), (14, "F4", 2, 116)],
+    ]),
+    "A1": ("R", [   # M2 sparse: the first cycle (BUILD 1, DROP 1B)
+        [(0, "Gb4", 2, 88), (2, "Bb4", 2, 116), (4, "Eb4", 2, 88), (6, "Bb4", 2, 116), (8, "Bb4", 2, 88),
+         (10, "Ab4", 1, 100), (11, "Gb4", 1, 116), (12, "Bb4", 2, 88), (14, "Eb5", 2, 116)],
+        [(0, "Gb4", 2, 104), (4, "Gb4", 2, 104), (7, "Ab4", 1, 100), (8, "Gb4", 2, 104), (12, "Gb4", 2, 104),
+         (15, "Ab4", 1, 100)],
+        [],
+        [(0, "Ab4", 2, 104), (2, "F4", 2, 116), (4, "Ab4", 2, 104), (6, "F4", 2, 116), (8, "Ab4", 2, 104),
+         (10, "F4", 2, 116), (12, "Ab4", 2, 104), (14, "F4", 2, 116)],
+    ]),
+    "A3": ("R", [   # M2, third cycle: the '&' 8ths jump up (DROP 1A, DROP 2A)
+        [(0, "Bb4", 2, 104), (2, "Bb4", 2, 116), (4, "Bb4", 2, 104), (6, "Bb4", 2, 116), (8, "Bb4", 1, 104),
+         (9, "Ab4", 1, 96), (10, "Eb5", 2, 124), (12, "Bb4", 1, 104), (13, "Ab4", 1, 96), (14, "Eb5", 2, 124)],
+        [(0, "Gb4", 2, 104), (2, "Bb4", 2, 116), (4, "Gb4", 2, 104), (6, "Eb5", 2, 124), (8, "Gb4", 2, 104),
+         (10, "Bb4", 2, 116), (12, "Gb4", 2, 104), (14, "Eb5", 2, 124)],
+        [(0, "Cb5", 2, 104), (2, "Eb5", 2, 116), (4, "Cb5", 2, 104), (6, "Eb5", 2, 116), (8, "Gb4", 2, 104),
+         (12, "Gb4", 2, 104)],
+        [(0, "Db5", 2, 104), (2, "F5", 2, 124), (4, "Db5", 2, 104), (6, "F5", 2, 124), (8, "Db5", 2, 104),
+         (10, "F5", 2, 124), (12, "Db5", 2, 104), (14, "F5", 2, 124)],
+    ]),
+    "AU": ("R", [   # M2 up: every '&' a 4th or a 5th up (DROP 1C, DROP 2A)
+        [(0, "Bb4", 2, 88), (2, "Eb5", 2, 124), (4, "Bb4", 2, 88), (6, "Eb5", 2, 124), (8, "Bb4", 1, 88),
+         (9, "Ab4", 1, 84), (10, "Eb5", 2, 124), (12, "Bb4", 1, 88), (13, "Ab4", 1, 84), (14, "Eb5", 2, 124)],
+        [(0, "Gb4", 2, 88), (2, "Db5", 2, 124), (4, "Gb4", 2, 88), (6, "Eb5", 2, 124), (8, "Gb4", 2, 88),
+         (10, "Db5", 2, 124), (12, "Gb4", 2, 88)],
+        [],
+        [(0, "Db5", 2, 88), (2, "F5", 2, 124), (4, "Db5", 2, 88), (6, "F5", 2, 124), (8, "Db5", 2, 88),
+         (10, "F5", 2, 124), (12, "Db5", 2, 88), (14, "Ab5", 2, 124)],
+    ]),
+    "AE": ("R", [   # M2 with an echo pedal (Gb5, F5 on Db) on the 'a' of beats 2 and 4 (DROP 2A 146-149)
+        [(0, "Bb4", 2, 104), (2, "Bb4", 2, 116), (4, "Bb4", 2, 104), (6, "Bb4", 1, 116), (7, "Gb5", 1, 76),
+         (8, "Gb4", 2, 104), (10, "Bb4", 2, 116), (12, "Gb4", 2, 104), (14, "Bb4", 1, 116), (15, "Gb5", 1, 76)],
+        [(0, "Gb4", 2, 104), (4, "Gb4", 2, 104), (6, "Bb4", 1, 116), (7, "Gb5", 1, 76), (8, "Gb4", 2, 104),
+         (12, "Gb4", 2, 104), (14, "Bb4", 1, 116), (15, "Gb5", 1, 76)],
+        [(0, "Cb5", 2, 104), (2, "Eb5", 2, 116), (4, "Cb5", 2, 104), (6, "Eb5", 1, 116), (7, "Gb5", 1, 76),
+         (8, "Gb4", 2, 104), (12, "Gb4", 2, 104), (14, "Cb5", 1, 116), (15, "Gb5", 1, 76)],
+        [(0, "Db5", 2, 104), (2, "F4", 2, 116), (4, "Db5", 2, 104), (6, "F4", 1, 116), (7, "F5", 1, 76),
+         (8, "Db5", 2, 104), (10, "F4", 2, 116), (12, "Db5", 2, 104), (14, "F4", 1, 116), (15, "F5", 1, 76)],
+    ]),
+    "AP": ("R", [   # A': M2 as 16th pairs on the '&' and the 'a', accent on the 'a' (BUILD 1, DROP 1C, BUILD 2)
+        [(2, "Ab4", 1, 96), (3, "Bb4", 1, 124), (6, "Gb4", 1, 96), (7, "Bb4", 1, 124), (10, "Ab4", 1, 96),
+         (11, "Bb4", 1, 124), (14, "Gb4", 1, 96), (15, "Ab4", 1, 124)],
+        [(2, "Ab4", 1, 96), (3, "Gb4", 1, 124), (6, "Ab4", 1, 96), (7, "Bb4", 1, 124), (10, "Ab4", 1, 96),
+         (11, "Gb4", 1, 124), (14, "Ab4", 1, 96), (15, "Bb4", 1, 124)],
+        [(2, "Cb5", 1, 96), (3, "Eb5", 1, 124), (6, "Cb5", 1, 96), (7, "Eb5", 1, 124), (10, "Ab4", 1, 96),
+         (11, "Gb4", 1, 124), (14, "Ab4", 1, 96), (15, "Cb5", 1, 124)],
+        [(2, "F4", 1, 96), (3, "Ab4", 1, 124), (6, "F4", 1, 96), (7, "Ab4", 1, 124), (10, "F4", 1, 96),
+         (11, "Db5", 1, 124), (14, "F4", 1, 96), (15, "Ab4", 1, 124)],
+    ]),
+    "AP2": ("R", [   # A' a register up, stepwise (DROP 1C 93-94)
+        [(2, "Eb5", 1, 96), (3, "F5", 1, 124), (6, "Eb5", 1, 96), (7, "Gb5", 1, 124), (10, "F5", 1, 96),
+         (11, "Gb5", 1, 124), (14, "Eb5", 1, 96), (15, "F5", 1, 124)],
+        [(2, "Eb5", 1, 96), (3, "Db5", 1, 124), (6, "Eb5", 1, 96), (7, "Gb5", 1, 124), (10, "Eb5", 1, 96),
+         (11, "Db5", 1, 124)],
+    ]),
+    "M1p": ("R", [[], [], [],   # the A-end cadence: M1's suspended F, plucked and echoed (DROP 1A 80)
+        [(2, "F4", 2, 116), (5, "F5", 1, 88), (8, "F4", 1, 80), (11, "F5", 1, 68), (14, "F4", 1, 56)],
+    ]),
+    "B": ("R", [   # M3: Eb5-Bb4 8ths and Gb4 dotted 8ths, its 16th pairs on the '&' and the 'a', the Gb-Eb syncopes
+        [(0, "Eb5", 2, 104), (2, "Bb4", 2, 116), (4, "Eb5", 2, 104), (6, "Bb4", 2, 116), (8, "Gb4", 3, 104),
+         (12, "Gb4", 3, 104)],
+        [(2, "Eb5", 1, 80), (3, "Gb4", 1, 120), (6, "Eb5", 1, 80), (7, "Gb4", 1, 120), (10, "Eb5", 1, 80),
+         (11, "Gb4", 1, 120), (14, "Eb5", 1, 80), (15, "Gb4", 1, 120)],
+        [(1, "Gb4", 2, 100), (3, "Eb4", 1, 116), (5, "Gb4", 2, 100), (7, "Eb4", 1, 116), (9, "Gb4", 2, 100),
+         (11, "Eb4", 1, 116), (13, "Gb4", 2, 100)],
+    ]),
+    "BJ": ("R", [   # M3 with octave jumps (DROP 1C 101-102)
+        [(0, "Eb4", 2, 104), (2, "Bb4", 2, 116), (4, "Eb5", 2, 104), (6, "Bb4", 2, 116), (8, "Gb4", 3, 104),
+         (12, "Gb5", 3, 104)],
+        [(2, "Eb5", 1, 80), (3, "Gb5", 1, 120), (6, "Eb5", 1, 80), (7, "Db5", 1, 120), (10, "Eb5", 1, 80),
+         (11, "Gb5", 1, 120)],
+    ]),
+    "E": ("R", [   # M1 a quarter note late, the canon (DROP 2A 158-159)
+        [(6, "Bb4", 2, 116), (11, "Ab4", 1, 108), (14, "Gb4", 2, 112)],
+        [(3, "Gb4", 1, 116), (6, "Gb4", 2, 104), (11, "Db5", 1, 116)],
+    ]),
+    "AU3B": ("R", [   # the motif's own climax statement (PEAK 3B 186-187)
+        [(4, "Bb4", 2, 88), (6, "Eb5", 2, 124), (8, "Bb4", 2, 88), (10, "Eb5", 2, 124), (12, "Bb4", 2, 88),
+         (14, "Eb5", 2, 124)],
+        [(0, "Gb4", 2, 88), (2, "Gb5", 2, 124), (4, "Gb4", 2, 88), (6, "Eb5", 2, 124), (8, "Gb4", 2, 88),
+         (10, "Gb5", 2, 124), (12, "Gb4", 2, 88)],
+    ]),
+    "BH": ("R", [   # M3 high: Ab5-Gb5 descents, then the 16th pairs (PEAK 3B 190-191)
+        [(2, "Bb4", 2, 116), (4, "Eb5", 2, 104), (6, "Bb4", 2, 116), (8, "Bb4", 2, 104), (10, "Ab5", 1, 100),
+         (11, "Gb5", 1, 124), (12, "Bb4", 2, 104), (14, "Ab5", 1, 100), (15, "Gb5", 1, 124)],
+        [(2, "Eb5", 1, 84), (3, "Gb5", 1, 124), (6, "Eb5", 1, 84), (7, "Gb5", 1, 124), (10, "Eb5", 1, 84),
+         (11, "Gb5", 1, 124)],
+    ]),
+    "E3": ("R", [[], [], [],   # answer to line 3 at 188 after its echo, where the v02 hoover answered (C's E line)
+        [(10, "F5", 1, 104), (11, "Eb5", 1, 120), (14, "F5", 2, 116)],
+    ]),
+    "SX": ("R", [[], [], [],   # answer to line 7 at 192, before the fill (C's send figure, mono)
+        [(6, "Db5", 1, 116), (7, "Ab4", 1, 100), (10, "Bb4", 1, 116), (11, "Eb5", 1, 120)],
+    ]),
+    "R1": ("R", [[], [], [], [(10, "Bb4", 2, 116), (12, "Ab4", 2, 92), (14, "F4", 2, 116)]]),      # BREAK 1, 60
+    "R2": ("R", [[], [], [], [(6, "Ab4", 2, 116), (10, "Bb4", 2, 116), (14, "Db5", 2, 124)]]),      # BREAK 1, 64
+    "R3": ("R", [[], [], [], [(6, "F4", 2, 116), (8, "Ab4", 2, 104), (10, "Db5", 2, 124)]]),        # DROP 1B, 88
+    "R4": ("R", [[], [], [], [(6, "Ab4", 2, 116), (8, "Bb4", 2, 104), (10, "F5", 2, 124)]]),        # DROP 1C, 104
+    # ------------------------------------------------------------------------------------------- grid C
+    "AC": ("C", [   # M2 with anna's own fit to grid C (GROOVE B, THEME)
+        [(0, "Bb4", 2, 92), (2, "Bb4", 2, 116), (4, "Bb4", 2, 92), (6, "Bb4", 2, 116), (8, "Ab4", 2, 92),
+         (10, "Bb4", 2, 116), (12, "Ab4", 2, 92), (14, "Bb4", 2, 116)],
+        [(0, "F4", 2, 92), (4, "F4", 2, 92), (6, "Bb4", 2, 116), (8, "F4", 2, 92), (12, "F4", 2, 92),
+         (14, "Bb4", 2, 116)],
+        [(0, "Bb4", 2, 92), (2, "Eb5", 2, 116), (4, "Bb4", 2, 92), (6, "Eb5", 2, 116), (8, "Gb4", 2, 92),
+         (12, "Gb4", 2, 92), (14, "Cb5", 2, 116)],
+        [(0, "Db5", 2, 92), (2, "F4", 2, 116), (4, "Db5", 2, 92), (6, "F4", 2, 116), (8, "D5", 2, 92),
+         (10, "F4", 2, 116), (12, "D5", 2, 92), (14, "F4", 2, 116)],
+    ]),
+    "ACt": ("C", [   # AC bar 0 over the pad: Gb4 in place of Bb4 on Abm7 (the pad holds Cb5)
+        [(0, "Bb4", 2, 92), (2, "Bb4", 2, 116), (4, "Bb4", 2, 92), (6, "Bb4", 2, 116), (8, "Ab4", 2, 92),
+         (10, "Gb4", 2, 116), (12, "Ab4", 2, 92), (14, "Gb4", 2, 116)],
+    ]),
+    "M1C": ("C", [   # the A-end cadence on grid C: M1's Eb Gb | F, the F thrown into the DELAY (GROOVE B 55-56)
+        [(2, "Eb4", 2, 116), (5, "Eb5", 1, 80), (8, "Gb4", 2, 104), (11, "Gb5", 1, 80), (14, "Gb4", 1, 64)],
+        [(2, "F4", 3, 116), (8, "F4", 2, 96), (11, "F5", 1, 80), (14, "F5", 2, 104)],
+    ]),
+    "aC": ("C", [   # M1 bars 0-1 on grid C, plucked, echoes between registers (THEME 105-106)
+        [(2, "Bb4", 2, 116), (5, "Eb5", 1, 80), (8, "Ab4", 2, 104), (11, "Gb5", 1, 80), (14, "Gb4", 1, 64)],
+        [(0, "F4", 2, 104), (3, "F5", 1, 80), (6, "F4", 1, 64), (8, "F4", 2, 104), (11, "F5", 1, 80),
+         (12, "F4", 2, 104)],
+    ]),
+    "ans": ("C", [[], [(6, "F4", 2, 116), (10, "Ab4", 2, 116), (14, "Bb4", 2, 116)]]),   # THEME 112, into PEAK 1
+    "AUC": ("C", [   # M2 up on grid C (PEAK 1)
+        [(0, "Bb4", 2, 88), (2, "Eb5", 2, 124), (4, "Bb4", 2, 88), (6, "Eb5", 2, 124), (8, "Ab5", 2, 88),
+         (10, "Eb5", 2, 124), (12, "Ab5", 2, 88), (14, "Eb5", 2, 124)],
+        [(0, "F5", 2, 88), (2, "Bb4", 2, 116), (4, "F5", 2, 88), (6, "Eb5", 2, 124), (8, "F5", 2, 88),
+         (10, "Bb4", 2, 116), (12, "F5", 2, 88), (14, "D5", 2, 124)],
+        [],
+        [(0, "Db5", 2, 88), (2, "F5", 2, 124), (4, "Db5", 2, 88), (6, "F5", 2, 124), (8, "D5", 2, 88),
+         (10, "F5", 2, 124), (12, "D5", 2, 88), (14, "F5", 2, 124)],
+    ]),
+    "BUC": ("C", [   # M3 up on grid C (PEAK 1 117-118)
+        [(0, "Eb5", 2, 92), (2, "Bb4", 2, 116), (4, "Eb5", 2, 92), (6, "Bb4", 2, 116), (8, "Ab5", 3, 92),
+         (11, "Eb5", 1, 116), (12, "Ab5", 3, 92), (15, "Gb5", 1, 116)],
+        [(2, "Eb5", 1, 84), (3, "F5", 1, 120), (6, "Eb5", 1, 84), (7, "F5", 1, 120), (10, "D5", 1, 84),
+         (11, "F5", 1, 120)],
+    ]),
+    # counter-line: one held note in each breath of the voice that lies 2 16ths or more from every sung syllable
+    # (CHORUS_SYLLABLES): chorus bar 1 step 10 and bar 2 step 2, nowhere else. Eb over Abm7 then Db over Db, at least
+    # an octave above the voice and never a semitone from it. CB under the choruses at 129 and 170; C3 at the summit
+    # (178), where the Db leaps to Db6. v03 review of the lead (verify_score D2), v03 spec: CB Eb5 Db5 | Bb4 (133:0),
+    # C2 Cb5 Db5 | Eb5 (173:2) | Ab5 (175:2), C3 Cb6 Db6 | Bb5 Ab5 (181:2, 181:14) | Db6 (183:2): the notes of chorus
+    # bars 4-6 started on or a 16th from syllables that CHORUS_MELODY leaves out ("re", "vies a-ge noux", "De"), and
+    # the Cb was a minor 9th over the sung Bb3 "mour", a minor 2nd over its octave double (vocal_phrases.md).
+    "CB": ("C", [[(10, "Eb5", 6, 116)], [(2, "Db5", 6, 116)]]),
+    "C3": ("C", [[(10, "Eb5", 6, 120)], [(2, "Db6", 6, 120)]]),
 }
-LEAD_RIFF = {
-    "BUILD 1":  "RRR.UUU.",
-    "DROP 1A":  "RRRRRRRR",
-    "DROP 1B":  "RRR.R.R.",
-    "DROP 1C":  "RRRRRRR.R.R.RRR.",
-    "BUILD 2":  "RRR.UUU..",
-    "DROP 2A":  "RRRRRRR.RRRRR.R.",
-    "PEAK 3B":  "RRR.R.R.",
+LEAD_COUNTER = ("CB", "C3")   # under a full chorus: exempt from VOX_MASK, held by check 12
+LEAD_PLAN = {    # section: (one token per bar, velocity scale, (first, last) scale ramp or None).
+    # Token: '.', or '<cell>/<bar of the cell>' with an optional step range '[a:b]' (a <= step < b)
+    "GROOVE A": (". . . . . . . . a/0 a/1 a/2 a/3 a2/0 a2/1[:10] . .", 0.85, None),
+    "GROOVE B": (". . . . . . . . AC/2[8:] AC/3 AC/0 AC/1 AC/2 AC/3 M1C/0 M1C/1", 0.9, None),
+    "BREAK 1": (". . . R1/3 . . . R2/3", 0.75, None),
+    "BUILD 1": ("A1/0 A1/1[:10] . AP/3[6:] AP/0 AP/1[:10] . .", 1.0, (0.72, 1.0)),
+    "DROP 1A": ("A/0 A/1 A/2 A/3 A3/0 A3/1 A3/2 M1p/3", 1.0, None),
+    "DROP 1B": ("A1/0 A1/1[:10] . A1/3[10:] A/0 A/1[:10] . R3/3", 0.95, None),
+    "DROP 1C": ("AP/0 AP/1 AP/2 AP/3 AP2/0 AP2/1[:10] . A/3[6:] B/0 B/1[:10] . AU/3[10:] BJ/0 BJ/1[:10] . R4/3",
+                1.0, None),
+    "THEME": ("aC/0 aC/1[:10] . AC/3[10:] ACt/0 AC/1[:10] . ans/1", 0.95, None),
+    "PEAK 1": ("AUC/0 AUC/1[:10] . AUC/3[10:] BUC/0 BUC/1[:10] . .", 1.0, None),
+    "BREAKDOWN THEME": ("CB/0 CB/1 . . . . . .", 0.75, None),
+    "BUILD 2": ("a6/0 a/1[:10] . AP/3[10:] AP/0 AP/1[:10] . aH/3 .", 1.0, (0.72, 1.05)),
+    "DROP 2A": ("AE/0 AE/1 AE/2 AE/3 AU/0 AU/1[:10] . A3/3[10:] B/0 B/1 B/2 AU/3 E/0 E/1[:10] . .", 1.0, None),
+    "PEAK 2": (". . . . . . . . CB/0 CB/1 . . . . . .", 0.8, None),
+    "PEAK 3A": ("C3/0 C3/1 . . . . . .", 0.85, None),
+    "PEAK 3B": ("AU3B/0[4:] AU3B/1[:10] . E3/3 BH/0[2:] BH/1[:10] . SX/3", 1.0, None),
+    "OUTRO A": ("A/0 A/1 A/2 A/3 a/0 a/1[:10] . . . . . . . . . .", 0.9, None),
 }
-LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scale, first to last bar
+LEAD_COUNTER_MAX = 2             # counter-line notes per full chorus (check 12): the voice leaves two breaths
+LEAD_CADENCE = (("M1C", 1), ("M1p", 3))   # anna's A-end (Eb Gb | F, suspended): twice at most (check 13, rec. 6)
+LEAD_TOKEN = re.compile(r"([A-Za-z0-9]+)/(\d+)(?:\[(\d*):(\d*)\])?")
 
 # HOOVER: the user's motif in 8ths, "1 . 1 . b3 . 1 / 5 . 1 . b3 . 1" (16th grid), on the degrees of the chord
 # in force (the third follows the chord). One letter per bar: H = the whole bar, h = second half only
 # ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
 HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
-# Where the riff of the LEAD gives way to the hoover: lead_riff() reads this table for its gaps. It keeps its v02
-# value (the v02 hoover answers) while the LEAD is redesigned elsewhere: until then the lead changes only through
-# VOX_MASK. What the hoover plays is HOOVER_PLAY below.
-HOOVER_BARS = {
-    "GROOVE B": "..........HH.H.h",   # v02: silent under the chorus (41-48)
-    "DROP 1B":  "...h.H.h",
-    "DROP 1C":  "...h...h.H.h...h",
-    "DROP 2A":  "...h...h...h.H.h",
-    "PEAK 3B":  "...h.H.h",
-}
-# v03: what the HOOVER plays (v02: HOOVER_BARS, which the riff still reads). The arrangement review kept two
-# half-bar accents in PEAK 3B (95 notes -> 8); the producer's listening test removed the hoover entirely.
+# v03: what the HOOVER plays (v02: HOOVER_BARS: GROOVE B "..........HH.H.h", DROP 1B "...h.H.h", DROP 1C
+# "...h...h.H.h...h", DROP 2A "...h...h...h.H.h", PEAK 3B "...h.H.h"; the riff of the LEAD left it those gaps). The
+# arrangement review kept two half-bar accents in PEAK 3B (95 notes -> 8); the producer's listening test removed
+# the hoover entirely.
 HOOVER_PLAY = {}     # v03: no hoover at all. The producer heard it as the parasitic noise before the words
                      # (listening test on the v02 set, bars 84-88: muting HOOVER removed it). Review value:
-                     # {"PEAK 3B": "...h...h"}; v02: HOOVER_BARS.
+                     # {"PEAK 3B": "...h...h"}; v02: HOOVER_BARS. If it comes back, the LEAD rests in 189
+                     # and 193, where it now answers lines 3 and 7 (lead_v3_spec.md).
 
 # ACID: (step, L = bass octave / H = one octave up[, a = accent 127, s = slide: overlaps the next note by a
 # 32nd]). Never on the beat (the kick), never below the bass root.
@@ -390,9 +605,34 @@ At = namedtuple("At", "bar beats")
 # (L3S_TIMING) both jumps fall in near silence: the window opens in the closure of the t, 11 ms before the split and
 # 38 ms before "te", and closes 34 ms after the last sample, so the echo carries "terre" alone. finding.md gave 3.9-4.6
 # for L3, whose "terre" ends 0.19 beat earlier. A throw's echoes (THROW_REPEATS of 0.75 beat after its end; the 5th is
-# 27.7 dB under the first) end 2 beats before the next vocal entry (automation_problems()).
+# 27.7 dB under the first) end 2 beats before the next vocal entry and keep out of SILENT_BARS, but for THROW_SILENT_OK
+# (automation_problems(): it also wants a throw on every placement of a listed part, and at least one).
 THROWS = [("VOX HOOK A", "DELAY", "-24 dB", "-6 dB", (3.8125, 4.875), ("L3s",))]
 THROW_REPEATS = 5
+# v03 review of the vocal fix (verify_vox D1): the throw on the L3s at 71 echoes into the silent bar 72 (repeats 1 and 2,
+# -6 and -12.9 dB re the word, at beats 284.7-286.3, over the end of the dry line; the riser starts at 286; the 5th
+# repeat, about -34 dB, ends half a beat into 73). The producer chose option D on every line 3, and this echo is
+# "terre" alone before the drop: kept as the only exception, to be heard at the Mac pass (bars 70-73). A throw (track,
+# bar of its placement) whose window or echo reaches a silent bar must be listed here, and every entry must be one.
+THROW_SILENT_OK = [("VOX HOOK A", 71)]
+
+# v03 LEAD (scratchpad rave/v03/lead/lead_v3_spec.md). Flt 1 Freq opens over the teaser of GROOVE A and through both
+# builds (Anetha rec. 8: "filtre lead 1 -> 4.8 kHz") and closes over the last statement of OUTRO A, never above the
+# static 4.8 kHz (LEAD_LP_MAX). Under the counter-line the 1.3 kHz bell of LEAD EQ drops from +8 to +4 dB: the voice
+# keeps its presence band (with the velocity scale of LEAD_PLAN, the counter-line sits about 3 dB down: rec. 1). The
+# F5 that ends anna's A-end cadence (56:14) goes alone into the DELAY (rec. 11): -6 dB for that 8th and its release
+# (until 57 + 0.25 beat: v03 review of the lead, verify_score D5, the send closed at 57 under the last 0.1 beat of the
+# release), -inf dB (the LEAD's mix in rig_data.py) elsewhere; dotted 8th at the return's 45 % feedback, line 3 at 59
+# starts 8.25 beats after the send closes. No LEAD throw at 144: bar 145 is silent but for the NOISE sweep
+# (automation_problems()).
+AUTOMATION += [
+    ("LEAD", "LEAD SUPERSAW", "Flt 1 Freq", "log", "4.8 kHz",
+     [(33, 38, "1.5 kHz", "3 kHz"), (65, 70, "1 kHz", "4.8 kHz"), (137, 144, "1 kHz", "4.8 kHz"),
+      (194, 199, "4.8 kHz", "1.2 kHz")]),
+    ("LEAD", "LEAD EQ", "4 Gain A", "lin", "+8 dB", [(129, 136, "+4 dB", "+4 dB"), (170, 185, "+4 dB", "+4 dB")]),
+    ("LEAD", "MIXER", "send DELAY", "lin", "-inf dB", [(At(56, 3.5), At(57, 0.25), "-6 dB", "-6 dB")]),
+]
+LEAD_LP_MAX = "4.8 kHz"          # check 1: no LEAD Flt 1 Freq ramp goes higher (nothing new in 4-16 kHz)
 
 # v03, held by check 14: the DJ windows of the review (a.3). DJ_INTRO holds drums only (a DJ cues bar 9). The
 # DJ_WINDOWS (sections KICK and HATS, and 202-217) hold no synth and no transition FX, hence no fill: the review
@@ -574,7 +814,7 @@ def placements():
 
 
 def vox_masks(pl):
-    """Spans in beats where the riff of the LEAD and the HOOVER keep quiet."""
+    """Spans in beats where the LEAD (all but its counter-line) and the HOOVER keep quiet."""
     return [(beat(p["bar"]) + p["shift_beats"] + VOX_MASK[p["kind"]][0],
              beat(p["bar"]) + p["shift_beats"] + VOX_MASK[p["kind"]][1]) for p in pl]
 
@@ -747,55 +987,55 @@ def p_acid(pl=None):
     return out
 
 
-def lead_theme(s: Sec, scale: float, double: bool):
+def lead_tokens(name: str):
+    """The bars of LEAD_PLAN[name] that play: (bar, cell, bar of the cell, first step, end step)."""
+    s = SEC[name]
     out = []
-    for bar in range(s.first, s.last + 1):
-        for st, name, length, *flag in CHORUS_MELODY[(bar - s.first) % 8]:
-            p = midi(name) + LEAD_OCTAVE
-            v = (78 if flag else 104) * scale
-            d = length * 0.25 - 0.02
-            out.append((p, beat(bar, st), d, vel(v)))
-            if double:
-                out.append((p + 12, beat(bar, st), d, vel(v * 0.8)))
+    for i, tok in enumerate(LEAD_PLAN[name][0].split()):
+        if tok == ".":
+            continue
+        m = LEAD_TOKEN.fullmatch(tok)
+        if not m or m.group(1) not in LEAD_CELLS:
+            raise ValueError(f"LEAD_PLAN[{name!r}]: bad token {tok!r}")
+        out.append((s.first + i, m.group(1), int(m.group(2)), int(m.group(3) or 0), int(m.group(4) or 16)))
     return out
 
 
-def lead_riff(s: Sec, letters: str, masks):
+def lead_cell_of_bar(bar: int):
+    """The LEAD cell that plays in a bar, None where LEAD_PLAN has no token."""
+    s = sec_of_bar(bar)
+    hit = [cell for b, cell, *_ in lead_tokens(s.name) if b == bar] if s.name in LEAD_PLAN else []
+    return hit[0] if hit else None
+
+
+def lead_notes(pl=None):
+    """Every LEAD note and where it comes from: (pitch, start, duration, velocity, bar, step, cell). Bar k of a cell
+    plays on grid bar k, the steps of its token's range. Velocity: the cell's, times the section's scale, times its
+    ramp (first bar to last bar of the section). Every note of LEAD_PLAN sounds: since the v03 review of the lead
+    (verify_score D3) a note in a vocal mask is no longer left out here, silently, but refused by check 7. `pl` is not
+    read; it stays for the generators' signature and older callers."""
     out = []
-    n = s.last - s.first + 1
-    lo, hi = LEAD_RISE.get(s.name, (1.0, 1.0))
-    hoover = HOOVER_BARS.get(s.name, "." * n)
-    for i, bar in enumerate(range(s.first, s.last + 1)):
-        tok = letters[i]
-        if tok == "." or hoover[i] == "H":
+    for s in SECS:
+        if s.name not in LEAD_PLAN:
             continue
-        k = lo + (hi - lo) * i / max(1, n - 2)
-        for st, name, length in RIFF[i % 4]:
-            if st >= 8 and (tok == "t" or hoover[i] == "h"):
-                continue
-            t = beat(bar, st)
-            if masked(t, masks):
-                continue
-            v = (116 if length == 3 else 104) * k * (0.8 if tok == "t" else 1.0)
-            out.append((midi(name) + (12 if tok == "U" else 0), t, length * 0.25 - 0.04, vel(v)))
+        _, scale, ramp = LEAD_PLAN[s.name]
+        lo, hi = ramp or (1.0, 1.0)
+        for bar, cell, k, a, b in lead_tokens(s.name):
+            f = scale * (lo + (hi - lo) * (bar - s.first) / max(1, s.last - s.first))
+            for st, name, length, v in LEAD_CELLS[cell][1][k]:
+                if a <= st < b:
+                    out.append((midi(name), beat(bar, st), length * 0.25 - LEAD_GATE, vel(v * f), bar, st, cell))
     return out
 
 
 def p_lead(pl=None):
-    masks = vox_masks(pl if pl is not None else placements())
-    out = []
-    for s in SECS:
-        if s.name in LEAD_THEME:
-            out += lead_theme(s, *LEAD_THEME[s.name])
-        if s.name in LEAD_RIFF:
-            out += lead_riff(s, LEAD_RIFF[s.name], masks)
-    return out
+    return [n[:4] for n in lead_notes(pl)]
 
 
 def p_hoover(pl=None):
     masks = vox_masks(pl if pl is not None else placements())
     out = []
-    for name, letters in HOOVER_PLAY.items():    # v03: HOOVER_PLAY (v02: HOOVER_BARS, which the riff still reads)
+    for name, letters in HOOVER_PLAY.items():    # v03: HOOVER_PLAY (v02: HOOVER_BARS)
         s = SEC[name]
         for i, bar in enumerate(range(s.first, s.last + 1)):
             if letters[i] == ".":
@@ -1026,17 +1266,14 @@ def self_checks(parts, pl, key_shift: int):
             bad.append(f"gap or overlap between {x.name} and {y.name}")
     if TRACK_NAMES != SPEC_TRACK_ORDER or [r[0] for r in RETURNS] != SPEC_RETURNS:
         bad.append("track list differs from SPEC section 4")
-    for table in (ARR, LEAD_THEME, LEAD_RIFF, HOOVER_BARS, HOOVER_PLAY, VOCALS_SPEC, VOCALS_EXTRA, ROLLS):
+    for table in (ARR, LEAD_PLAN, HOOVER_PLAY, VOCALS_SPEC, VOCALS_EXTRA, ROLLS):
         bad += [f"unknown section {k!r} in a table" for k in table if k not in SEC]
     for name, row in ARR.items():
         bad += [f"ARR[{name}]: unknown part {k!r}" for k in row if k != "STAB" and k not in MIDI_TRACKS]
-    for table, grids in ((LEAD_RIFF, "R"), (HOOVER_BARS, "RC"), (HOOVER_PLAY, "RC")):   # the hoover: chord per half bar
-        for name, letters in table.items():
-            s = SEC[name]
-            if len(letters) != s.last - s.first + 1 or s.grid not in grids:
-                bad.append(f"{name}: one letter per bar on a grid {' or '.join(grids)} section expected")
-    bad += [f"{name}: the theme needs grid C and a multiple of 8 bars" for name in LEAD_THEME
-            if SEC[name].grid != "C" or (SEC[name].last - SEC[name].first + 1) % 8]
+    for name, letters in HOOVER_PLAY.items():           # the hoover: chord per half bar, either grid
+        if len(letters) != SEC[name].last - SEC[name].first + 1:
+            bad.append(f"{name}: one HOOVER_PLAY letter per bar expected")
+    bad += lead_table_problems()
     bad += automation_problems(pl)
 
     # 2. clips: names, one per section and track, no note past the end of its section
@@ -1114,7 +1351,8 @@ def self_checks(parts, pl, key_shift: int):
             if (trk, p - key_shift) != (CHORDS[chord_at(t)]["stab"][0], midi(CHORDS[chord_at(t)]["stab"][1])):
                 bad.append(f"{name}: {note_name(p)} at beat {t} is not the stab of {chord_at(t)}")
     bad += melody_fit(CHORUS_MELODY, "C", "CHORUS_MELODY")
-    bad += melody_fit(RIFF, "R", "RIFF")
+    for name, (grid, bars) in LEAD_CELLS.items():      # v03: every LEAD cell on its own grid (v02: RIFF)
+        bad += melody_fit(bars, grid, f"LEAD_CELLS {name}")
     lo, hi = min(midi(n) for b in CHORUS_MELODY for _, n, *_ in b), max(midi(n) for b in CHORUS_MELODY for _, n, *_ in b)
     if (lo, hi) != (midi("Eb3"), midi("Cb4")):
         bad.append(f"CHORUS_MELODY spans {note_name(lo)} to {note_name(hi)}, Eb3 to Cb4 expected")
@@ -1160,22 +1398,38 @@ def self_checks(parts, pl, key_shift: int):
         bad.append(f"L3s: its syllables must end inside VOX_SPAN 'L' {VOX_SPAN['L']} and its file inside VOX_MASK and "
                    f"VOX_CLEAR 'L' (L3S_TIMING {t})")
 
-    # 7. lead, hoover and voice alternate on grid R; lead and hoover never together
-    riff_secs = [SEC[n] for n in LEAD_RIFF]
-    for name in ("LEAD", "HOOVER"):
-        for p, t, d, v in parts[name]:
-            s = sec_of_bar(int(t // 4) + 1)
-            if s.grid != "R":
-                continue
-            for q in pl:
-                if q["nominal_start_beat"] - EPS <= t < q["nominal_end_beat"] - EPS:
-                    bad.append(f"{name}: note at bar {int(t // 4) + 1} starts inside {q['phrase_id']} (bar {q['bar']})")
+    # 7. v03: the LEAD answers the voice in its gaps (LEAD_PLAN), on both grids. No LEAD note, the counter-line
+    #    included, starts in the 2 beats before a vocal entry (its first syllable, the pick-up of a full chorus).
+    #    Outside the counter-line (LEAD_COUNTER), no LEAD note starts inside a vocal mask (VOX_MASK) or sounds in a
+    #    line or in the beat before its first syllable. No HOOVER note starts inside a line on grid R; LEAD and HOOVER
+    #    never overlap; the LEAD plays in exactly the sections where LEAD_PLAN has a token. v02: the riff alternated
+    #    with the voice on grid R only, the theme doubled it on grid C. v03 review of the lead (verify_score D1): the
+    #    2 beats (31 attacks at 16 entries; the masks held only the last one) and D3 (lead_notes() dropped a masked
+    #    note without a word: it now plays it, and this check refuses it)
+    masks = vox_masks(pl)
+    for p, t, d, v in parts["LEAD"]:
+        bar = int(t // 4 + EPS) + 1
+        where = f"LEAD: {note_name(p)} at {bar}:{int(round((t % 4) * 4))}"
+        bad += [f"{where} starts in the 2 beats before {q['phrase_id']} (bar {q['bar']})" for q in pl
+                if q["nominal_start_beat"] - 2.0 - EPS <= t < q["nominal_start_beat"] - EPS]
+        if lead_cell_of_bar(bar) in LEAD_COUNTER:
+            continue
+        if masked(t, masks):
+            bad.append(f"{where} starts inside a vocal mask")
+        bad += [f"{where} sounds in {q['phrase_id']} (bar {q['bar']}) or in the beat before it" for q in pl
+                if t < q["nominal_end_beat"] - EPS and t + d > q["nominal_start_beat"] - 1.0 + EPS]
+    for p, t, d, v in parts["HOOVER"]:
+        if sec_of_bar(int(t // 4) + 1).grid != "R":
+            continue
+        for q in pl:
+            if q["nominal_start_beat"] - EPS <= t < q["nominal_end_beat"] - EPS:
+                bad.append(f"HOOVER: note at bar {int(t // 4) + 1} starts inside {q['phrase_id']} (bar {q['bar']})")
     for p, t, d, v in parts["HOOVER"]:
         if any(t2 < t + d - EPS and t2 + d2 > t + EPS for _, t2, d2, _ in parts["LEAD"]):
             bad.append(f"HOOVER and LEAD overlap at bar {int(t // 4) + 1}")
     for s in SECS:
         got = any(beat(s.first) - EPS <= t < beat(s.last + 1) for _, t, _, _ in parts["LEAD"])
-        if got != (s.name in LEAD_THEME or s in riff_secs):
+        if got != (s.name in LEAD_PLAN and any(x != "." for x in LEAD_PLAN[s.name][0].split())):
             bad.append(f"LEAD in {s.name}: {'unexpected' if got else 'missing'}")
 
     # 8. the silent bars hold nothing but the riser and, in bar 145, the noise
@@ -1279,7 +1533,84 @@ def self_checks(parts, pl, key_shift: int):
     bad += [f"NOISE into bar {bar} missing (inside a clear window?)" for bar, n in NOISE_SWEEPS.items()
             if (round(beat(bar) - n, 4), float(n)) not in noise]
 
-    # 14. v03: the DJ windows (review a.3; checks 12 and 13 are left to the LEAD). DJ_INTRO: drums only, no voice.
+    # 12. v03: the counter-line (LEAD_COUNTER, the only LEAD notes under a full chorus) breathes with the voice. Per
+    #     chorus at most LEAD_COUNTER_MAX notes, each inside the chorus's mask, starting 2 16ths or more from every
+    #     sung syllable (CHORUS_SYLLABLES; the strict reading of review b.4), none in lines 3, 7 and 8, an octave or
+    #     more above every sung note it sounds with, never on its pitch class nor a semitone (or a major 7th) from it:
+    #     with the voices that double the line an octave higher (vocal_phrases.md), a minor 9th over the voice is a
+    #     minor 2nd. Every LEAD note lies in LEAD_RANGE, but in the bars of LEAD_SUMMIT, which go up to its top note
+    #     (Anetha rec. 8: the excess at the summit only). v03 review of the lead (verify_score D2): the check read
+    #     CHORUS_MELODY, which leaves out 6 syllables, and let a minor 9th over the voice pass
+    if [s16 for s16, *_ in CHORUS_SYLLABLES] != sorted(s16 for s16, *_ in CHORUS_SYLLABLES) or \
+            any(not 0 <= s16 < 128 or length <= 0 for s16, n, length, syl in CHORUS_SYLLABLES):
+        bad.append("CHORUS_SYLLABLES: onsets in order, inside the 8 bars of the chorus, each with a length")
+    bad += [f"CHORUS_MELODY bar {k + 1} step {st}: no syllable of CHORUS_SYLLABLES starts within a 16th of it"
+            for k, notes in enumerate(CHORUS_MELODY) for st, *_ in notes
+            if not any(abs(16 * k + st - s16) < 1 for s16, *_ in CHORUS_SYLLABLES)]
+    full = [q for q in pl if q["kind"] == "full"]
+    sung = [(beat(q["bar"]) + q["shift_beats"] + s16 * 0.25, length * 0.25, midi(n) + key_shift, syl)
+            for q in full for s16, n, length, syl in CHORUS_SYLLABLES]
+    per_chorus = {}
+    for p, t, d, v in parts["LEAD"]:
+        bar = int(t // 4 + EPS) + 1
+        if lead_cell_of_bar(bar) not in LEAD_COUNTER:
+            continue
+        where = f"LEAD counter-line {note_name(p)} at {bar}:{int(round((t % 4) * 4))}"
+        q = next((q for q in full if beat(q["bar"]) + q["shift_beats"] + VOX_MASK["full"][0] - EPS <= t
+                  < beat(q["bar"]) + q["shift_beats"] + VOX_MASK["full"][1] - EPS), None)
+        if q is None:
+            bad.append(f"{where}: not under a full chorus")
+            continue
+        per_chorus[q["bar"]] = per_chorus.get(q["bar"], 0) + 1
+        if bar - q["bar"] in (2, 6, 7):
+            bad.append(f"{where}: in line {bar - q['bar'] + 1} (lines 3, 7 and 8 stay bare)")
+        near = [syl for ts, _, _, syl in sung if abs(ts - t) < 0.5 - EPS]
+        if near:
+            bad.append(f"{where}: less than 2 16ths from a sung onset ({', '.join(near)})")
+        bad += [f"{where}: sounds with the sung {note_name(ps)} '{syl}' (same pitch class, a semitone or a major 7th "
+                f"from it, or less than an octave above it)" for ts, ds, ps, syl in sung
+                if ts < t + d - EPS and ts + ds > t + EPS and ((p - ps) % 12 in (0, 1, 11) or p - ps < 12)]
+    bad += [f"LEAD: {n} counter-line notes under the chorus at bar {b}, at most {LEAD_COUNTER_MAX}"
+            for b, n in per_chorus.items() if n > LEAD_COUNTER_MAX]
+    lo, hi = (midi(x) + key_shift for x in LEAD_RANGE)
+    s0, s1, top = LEAD_SUMMIT
+    for p, t, d, v in parts["LEAD"]:
+        bar = int(t // 4 + EPS) + 1
+        cap = midi(top) + key_shift if s0 <= bar <= s1 else hi
+        if not lo <= p <= cap:
+            bad.append(f"LEAD: {note_name(p)} at bar {bar} outside {note_name(lo)}-{note_name(cap)} (LEAD_RANGE, "
+                       "LEAD_SUMMIT)")
+
+    # 13. v03: the LEAD does not loop (review b.2, the producer: "moins redondant"): no 4 bars of it (step, pitch and
+    #     length of every note, from any bar) twice in a row, anna's A-end cadence (LEAD_CADENCE) twice at most
+    #     (Anetha rec. 6). A LEAD throw (its send DELAY lane above the held level) catches a LEAD note;
+    #     automation_problems() keeps its echo, as every throw's, out of the silent bars and off the 2 beats before the
+    #     next vocal entry. v03 review of the lead (verify_score D4): three times in a row, which let two identical
+    #     blocks in a row pass
+    sig = {}
+    for p, t, d, v in parts["LEAD"]:
+        bar = int(t // 4 + EPS) + 1
+        sig.setdefault(bar, []).append((int(round((t - beat(bar)) * 4)), p, round(d, 3)))
+    sig = {k: tuple(sorted(x)) for k, x in sig.items()}
+    for b0 in range(1, TOTAL_BARS + 1):
+        blk = [sig.get(b0 + i) for i in range(4)]
+        if any(blk) and [sig.get(b0 + 4 + i) for i in range(4)] == blk:
+            bad.append(f"LEAD: bars {b0}-{b0 + 3} come twice in a row (the same 4 bars at {b0 + 4}-{b0 + 7})")
+    cadences = [bar for name in LEAD_PLAN for bar, cell, k, *_ in lead_tokens(name) if (cell, k) in LEAD_CADENCE]
+    if len(cadences) > 2:
+        bad.append(f"LEAD: anna's A-end cadence {len(cadences)} times (bars {cadences}), twice at most")
+    for track, device, param, curve, hold, ramps in automation(pl):
+        if (track, device, param) != ("LEAD", "MIXER", "send DELAY"):
+            continue
+        for a, b, v0, v1 in ramps:
+            x0, x1 = bar_pos(a), bar_pos(b, True)
+            if None in (db_of(v0), db_of(v1), db_of(hold)) or max(db_of(v0), db_of(v1)) <= db_of(hold):
+                continue                                 # not a throw (or not in dB: automation_problems says so)
+            t0, t1 = (x0 - 1) * 4.0, (x1 - 1) * 4.0
+            if not any(t0 - EPS <= t < t1 - EPS for _, t, _, _ in parts["LEAD"]):
+                bad.append(f"LEAD throw at {bound_text(a)}: no LEAD note starts while the send is open")
+
+    # 14. v03: the DJ windows (review a.3). DJ_INTRO: drums only, no voice.
     #     DJ_WINDOWS: no synth, no transition FX (so no fill). OUTRO_BARE: kick, bass and crash only
     def sounding(name, a, b):
         lo, hi = beat(a), beat(b + 1)
@@ -1363,14 +1694,17 @@ def automation_problems(pl=None):
     """Every lane of automation(), AUTOMATION and the throws. A device lane names a device and parameter of
     rig_data.py's chain for that track and holds its static value outside the ramps. A mixer lane (v03) names a
     track and "volume" or "send <RETURN>", holds the track's mix value in rig_data.py and has every value in dB. The
-    ramps of a lane lie in the song, in order, each with a length, without overlap. v03: a throw on a send to the DELAY
-    (a ramp above the held level) and its THROW_REPEATS echoes end 2 beats before the next vocal entry on any vocal
-    track; a THROWS window on L3s opens in the closure of its t and closes after its last sample (L3S_TIMING)."""
+    ramps of a lane lie in the song, in order, each with a length, without overlap; one lane per parameter. v03: a
+    throw on a send to the DELAY (a ramp above the held level) and its THROW_REPEATS echoes end 2 beats before the next
+    vocal entry on any vocal track, and keep out of SILENT_BARS unless THROW_SILENT_OK lists the throw (every entry
+    there must be such a throw); a THROWS row throws on every placement of its parts on its track, and has at least
+    one; a THROWS window on L3s opens in the closure of its t and closes after its last sample (L3S_TIMING)."""
     bad = []
     rig = rig_data().RIG
     pl = pl if pl is not None else placements()
     entries = sorted(p["nominal_start_beat"] for p in pl)
     repeat = delay_repeat_beats()
+    excused = set()                                      # THROW_SILENT_OK entries that a throw uses
     for track, device, param, curve, hold, ramps in automation(pl):
         label = f"AUTOMATION {track} / {device} / {param}"
         if device == "MIXER":                            # v03: mixer lanes
@@ -1399,10 +1733,11 @@ def automation_problems(pl=None):
         ends = [1] + [x for s in spans for x in s] + [TOTAL_BARS + 1]
         if any(y < x for x, y in zip(ends, ends[1:])) or any(b <= a for a, b in spans):
             bad.append(f"{label}: ramps out of order, overlapping, empty or outside bars 1-{TOTAL_BARS}")
-        if (track, param) == ("ACID", "LP Freq"):        # v03: the cap of the build ramps
+        caps = {("ACID", "LP Freq"): ACID_LP_MAX, ("LEAD", "Flt 1 Freq"): LEAD_LP_MAX}   # v03: caps of the ramps
+        if (track, param) in caps:
             vals = [hz_of(v) for *_, v0, v1 in ramps for v in (v0, v1)]
-            if None in vals or max(vals, default=0) > hz_of(ACID_LP_MAX):
-                bad.append(f"{label}: a ramp value is not a frequency or goes above {ACID_LP_MAX}")
+            if None in vals or max(vals, default=0) > hz_of(caps[track, param]):
+                bad.append(f"{label}: a ramp value is not a frequency or goes above {caps[track, param]}")
         if device == "MIXER" and param == "send DELAY":  # v03: a throw's echoes keep off the next vocal entry
             for (a, b, v0, v1), (x0, x1) in zip(ramps, spans):
                 vals = [db_of(v) for v in (v0, v1, hold)]
@@ -1416,15 +1751,71 @@ def automation_problems(pl=None):
                 if nxt is not None and echo > nxt - 2.0 + EPS:
                     bad.append(f"{label}: the throw at {bound_text(a)} echoes until beat {echo:g}, into the 2 beats "
                                f"before the vocal entry at beat {nxt:g}")
+                silent = [s for s in SILENT_BARS if beat(s) < echo - EPS and beat(s + 1) > t0 + EPS]
+                if silent and (track, int(x0 + EPS)) in THROW_SILENT_OK:
+                    excused.add((track, int(x0 + EPS)))
+                elif silent:                             # v03 review of the vocal fix (verify_vox D1)
+                    bad.append(f"{label}: the throw at {bound_text(a)} or its echo (until beat {echo:g}) sounds in "
+                               f"the silent bar {silent[0]} (THROW_SILENT_OK lists the throws kept there)")
+    bad += [f"THROW_SILENT_OK: no throw of {track} at bar {bar} reaches a silent bar (stale entry)"
+            for track, bar in THROW_SILENT_OK if (track, bar) not in excused]
+    lanes = [(track, device, param) for track, device, param, *_ in automation(pl)]
+    bad += [f"AUTOMATION {' / '.join(k)}: {lanes.count(k)} lanes for one parameter" for k in sorted(set(lanes))
+            if lanes.count(k) > 1]
     t = L3S_TIMING
     for track, ret, hold, level, (w0, w1), parts in THROWS:
         label = f"THROWS {track} / send {ret}"
         if db_of(level) is None or db_of(hold) is None or db_of(level) <= db_of(hold):
             bad.append(f"{label}: a throw ({level}) must raise the send above its held level ({hold})")
+        on = [p for p in pl if p["track"] == track and p["part"] in parts]     # v03 review (verify_vox D2)
+        bad += [f"{label}: no placement of {part} on {track}, so no throw on it (the lane would only hold {hold})"
+                for part in parts if not any(p["part"] == part for p in on)]
+        got = sum(len(ramps) for tr, dev, prm, _, _, ramps in automation(pl) if (tr, dev, prm) == (track, "MIXER",
+                                                                                                    f"send {ret}"))
+        if got != len(on):
+            bad.append(f"{label}: {got} throws for the {len(on)} placements of {', '.join(parts)} on {track}")
         if "L3s" in parts and not (t["split"] - 0.1 <= w0 <= t["te"] - 0.05 and w1 >= t["audio_end"]):
             bad.append(f"{label}: the window {w0}-{w1} must open in the closure of the t of L3s (from 0.1 beat before "
                        f"its split {t['split']} to 0.05 beat before 'te' {t['te']}) and close after its last sample "
                        f"{t['audio_end']} (L3S_TIMING)")
+    return bad
+
+
+def lead_table_problems():
+    """LEAD_CELLS and LEAD_PLAN (check 1): a grid per cell, every note inside its bar, between LEAD_RANGE's bottom
+    and LEAD_SUMMIT's top, with a velocity; one token per bar; a token names a bar of a cell of the section's grid
+    that sits on the same grid bar, with a step range inside the bar; counter-line cells on grid C only."""
+    bad = []
+    lo, top = midi(LEAD_RANGE[0]), midi(LEAD_SUMMIT[2])
+    for name, (grid, bars) in LEAD_CELLS.items():
+        if grid not in GRIDS:
+            bad.append(f"LEAD_CELLS {name}: unknown grid {grid!r}")
+        for k, bar in enumerate(bars):
+            for st, note, length, v in bar:
+                if not (0 <= st and length >= 1 and st + length <= 16 and lo <= midi(note) <= top and 1 <= v <= 127):
+                    bad.append(f"LEAD_CELLS {name} bar {k} step {st}: {note} outside its bar, the register or 1-127")
+            steps = [st for st, *_ in bar]
+            if len(set(steps)) != len(steps) or any(st + ln > nst for (st, _, ln, _), (nst, *_) in
+                                                    zip(sorted(bar), sorted(bar)[1:])):
+                bad.append(f"LEAD_CELLS {name} bar {k}: two notes at once (the LEAD is mono)")
+    bad += [f"LEAD_COUNTER: {c} is not a grid C cell" for c in LEAD_COUNTER if LEAD_CELLS.get(c, ("",))[0] != "C"]
+    for name, (tokens, scale, ramp) in LEAD_PLAN.items():
+        s = SEC.get(name)
+        if s is None:
+            continue
+        toks, n = tokens.split(), len(GRIDS[s.grid])
+        if len(toks) != s.last - s.first + 1:
+            bad.append(f"LEAD_PLAN[{name}]: {len(toks)} tokens for {s.last - s.first + 1} bars")
+        for i, tok in enumerate(toks):
+            if tok == ".":
+                continue
+            m = LEAD_TOKEN.fullmatch(tok)
+            cell = LEAD_CELLS.get(m.group(1)) if m else None
+            a, b = (int(m.group(3) or 0), int(m.group(4) or 16)) if m else (0, 0)
+            if cell is None or cell[0] != s.grid or int(m.group(2)) >= len(cell[1]) or int(m.group(2)) % n != i % n \
+                    or not 0 <= a < b <= 16:
+                bad.append(f"LEAD_PLAN[{name}] bar {s.first + i}: {tok!r} is not a bar of a grid {s.grid} cell on "
+                           "its own grid bar, with a step range inside the bar")
     return bad
 
 
@@ -1484,10 +1875,8 @@ def song_json(parts, pl, key_shift: int):
     arrangement = {}
     for s in SECS:
         row = dict(ARR[s.name])
-        if s.name in LEAD_THEME:
-            row["LEAD"] = "theme+octave" if LEAD_THEME[s.name][1] else ("theme soft" if LEAD_THEME[s.name][0] < 1 else "theme")
-        if s.name in LEAD_RIFF:
-            row["LEAD"] = "riff " + LEAD_RIFF[s.name]
+        if s.name in LEAD_PLAN:                  # v03: one token per bar (v02: "theme" or "riff" letters)
+            row["LEAD"] = LEAD_PLAN[s.name][0]
         if s.name in HOOVER_PLAY:                # v03: what the hoover plays (v02: HOOVER_BARS)
             row["HOOVER"] = HOOVER_PLAY[s.name]
         if s.name in ROLLS:
@@ -1522,13 +1911,20 @@ def song_json(parts, pl, key_shift: int):
         "section_tracks": {name: dict(plays=list(row), notes=row) for name, row in counts.items()},
         "arrangement": arrangement,
         "review": review(parts, pl),
-        "chorus_melody": dict(grid="C", pitch="voice; LEAD plays it %d semitones higher" % LEAD_OCTAVE,
+        "chorus_melody": dict(grid="C", pitch="voice (v03: the LEAD does not double it)",
                               bars=[[dict(step=st, note=note_name(midi(n) + key_shift), midi=midi(n) + key_shift,
                                           steps=length, pickup=bool(f)) for st, n, length, *f in bar]
                                     for bar in CHORUS_MELODY]),
-        "riff": dict(grid="R", pitch="LEAD",
-                     bars=[[dict(step=st, note=note_name(midi(n) + key_shift), midi=midi(n) + key_shift, steps=length)
-                            for st, n, length in bar] for bar in RIFF]),
+        "lead": dict(pitch="LEAD", gate_beats=LEAD_GATE, counter_cells=list(LEAD_COUNTER),
+                     plan={name: dict(tokens=tokens.split(), velocity_scale=scale, ramp=list(ramp) if ramp else None)
+                           for name, (tokens, scale, ramp) in LEAD_PLAN.items()},
+                     cells={name: dict(grid=grid, bars=[[dict(step=st, note=note_name(midi(n) + key_shift),
+                                                              midi=midi(n) + key_shift, steps=length, velocity=v)
+                                                         for st, n, length, v in bar] for bar in bars])
+                            for name, (grid, bars) in LEAD_CELLS.items()},
+                     throws=[dict(send=param[5:], start=bound_text(a), end=bound_text(b), level=v0, held=hold)
+                             for track, device, param, curve, hold, ramps in AUTOMATION
+                             if track == "LEAD" and device == "MIXER" for a, b, v0, v1 in ramps]),
     }
 
 

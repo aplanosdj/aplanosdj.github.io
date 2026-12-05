@@ -118,6 +118,8 @@ SEEN = {
     "Auto Filter": ["Filter Type", "Frequency", "Resonance"],
     "Reverb": ["Decay Time", "Predelay", "Dry/Wet"],
     "Delay": ["L 16th", "R 16th", "Ping Pong", "Feedback", "Dry/Wet"],
+    # v03: "Device On", set through the same remote script by sc_pass.py (PUMP off on 17 tracks)
+    "Auto Pan-Tremolo": ["Device On"],
 }
 SEEN_ITEMS = {   # (device, parameter): items seen working
     ("EQ Eight", "N Filter Type A"): ["High Pass 48dB", "Bell", "High Shelf", "Low Pass 48dB"],
@@ -256,9 +258,11 @@ def SAT(name, kind, drive, out=None, wet=None, note=""):
     return D("Saturator", name, p, note=note)
 
 
-def CHORUS(name, mode, rate, amount, width, wet, feedback=None, hpf=None, note=""):
+def CHORUS(name, mode, rate, amount, width, wet, feedback=None, hpf=None, on=True, note=""):
     p = {"Mode": mode, "Rate": "%g Hz" % rate, "Amount": "%g %%" % amount, "Width": "%g %%" % width,
          "Dry/Wet": "%g %%" % wet}
+    if not on:
+        p["Device On"] = OFF                 # v03: kept in the chain (the chains are fixed), switched off
     if feedback is not None:
         p["Feedback"] = "%g %%" % feedback
     if hpf:
@@ -446,28 +450,31 @@ RIG = {
         "mix": mix(-13, SYNTH_PEAK_DBFS, HALL=-18, DELAY=-18),
     },
     # ============================================================== MUSIC
-    "LEAD": {
+    "LEAD": {   # v03: one saw, dry and plucked (scratchpad rave/v03/lead/lead_v3_spec.md; track B's lead, lead_b.md
+                # 7.1; Anetha rec. 3). v02: two saws x 8 voices at 45 %, 6.5 kHz, chorus on, SIDECHAIN (sc_pass.py)
         "chain": [
             D("Wavetable", "LEAD SUPERSAW", {
                 "Osc 1 Pos": Raw(0.667),             # Basic Shapes at the sawtooth
-                "Osc 2 On": ON, "Osc 2 Pos": Raw(0.667),
-                "Osc 2 Transp": Raw(12, expect="12 st"),   # second saw one octave up, 6 dB under (r 1.2)
-                "Osc 2 Gain": "-6 dB", "Osc 2 Detune": 7,
-                "Unison Amount": "30 %",             # r 1.1: fast beating, the third of the chord still readable
-                "Flt 1 Slope": "24", "Flt 1 Freq": "8 kHz", "Flt 1 Res": "10 %",
-                "Amp Attack": "3 ms", "Amp Decay": "600 ms", "Amp Sustain": "-4 dB", "Amp Release": "220 ms",
-                "Volume": "-12 dB",
+                "Osc 1 Detune": "0 ct",              # v02 -6 ct (sc_pass.py, against Osc 2)
+                "Osc 2 On": OFF,                     # v03: one oscillator (v02: a second saw +12 st, -4 dB)
+                "Unison Amount": "32 %",             # rec. 3; track B: 33-38 ct wide at -10 dB, 5 lines (measure it)
+                "Flt 1 Slope": "24", "Flt 1 Freq": "4.8 kHz", "Flt 1 Res": "10 %",   # Flt 1 Freq: song.AUTOMATION
+                "Env 2 Attack": MIN, "Env 2 Decay": "300 ms", "Env 2 Sustain": MIN, "Env 2 Release": "60 ms",
+                "Amp Attack": "12 ms", "Amp Decay": "300 ms", "Amp Sustain": "-8 dB", "Amp Release": "60 ms",
+                "Volume": "-16 dB",                  # v02 -12 dB: the +8 dB bell of LEAD EQ (lead_b 7.1: about +4 dB)
             }, props={"unison_mode": 1,              # 0 None, 1 Classic: voices panned to alternating sides
-                      "unison_voice_count": 4},      # two oscillators x 4 = 8 saws per note
-                note="supersaw: the rejected version had its unison off. Poly, because the score doubles the "
-                     "theme at the octave"),
-            EQ("LEAD EQ", hp=220, bells=[(2800, +2, 0.9)], shelf=(10000, +1.5), note="r 1.2"),
-            SAT("LEAD SAT", "Analog Clip", 4),
-            CHORUS("LEAD CHORUS", "Chorus", 0.6, 30, 150, 25, feedback=10,
-                   note="r 1.2; the vocal DOUBLER runs the same chorus"),
-            PUMP(45, "3 to 5 dB with the theme, about 6 dB in the first drop"),
+                      "unison_voice_count": 6},      # v03: one saw x 6 voices (v02: two x 8)
+                note="mono line: the score never plays two LEAD notes at once. Matrix, by hand: Env 2 -> Filter 1 "
+                     "Freq +10 % (about +1 octave), Velocity -> Amp 100 %, Velocity -> Filter 1 Freq 0 %"),
+            EQ("LEAD EQ", hp=220, bells=[(400, -3, 1.0), (750, -4, 1.5), (1300, +8, 1.0)], shelf=(10000, 0), lp=9000,
+               note="lead_b.md 7.1: track B's riff (strong h3, steep above 5 kHz); band 4 automated (song.AUTOMATION)"),
+            SAT("LEAD SAT", "Analog Clip", 2),       # the v02 pass value (v01 4 dB); one note at a time
+            CHORUS("LEAD CHORUS", "Chorus", 0.6, 30, 150, 25, feedback=10, on=False,
+                   note="v03 off: a dry lead (rec. 3); the vocal DOUBLER runs the same chorus"),
+            PUMP(45, "on again in v03 (sc_pass.py switched it off); its LFO Amount carries the default lane"),
         ],
-        "mix": mix(-9, SYNTH_PEAK_DBFS, HALL=-10, DELAY=-16),
+        "mix": mix(-9, SYNTH_PEAK_DBFS, HALL=-12),  # v03: DELAY only in its throw (song.AUTOMATION, MIXER lane);
+                                                     # v02 (sc_pass.py) HALL -6, DELAY -12
     },
     "STAB m": {"chain": stab("stab_minor"), "mix": mix(-9, "stab_minor", HALL=-16, DELAY=-20, PLATE=-10)},
     "STAB M": {"chain": stab("stab_major"), "mix": mix(-9, "stab_major", HALL=-16, DELAY=-20, PLATE=-10)},

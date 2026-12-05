@@ -176,13 +176,18 @@ ONE_SHOT = lambda d: d._props.get("playback_mode") == 1      # noqa: E731  Simpl
 CLASSIC = lambda d: d._props.get("playback_mode") == 0       # noqa: E731
 
 
+# Name of EQ Eight's Q in "N <EQ_Q> A". The mock's own guess is "Resonance"; Live 12.4.16 shows "N Q A"
+# (scratchpad rave/auto/params_live_12_4.md). A test sets mock_live.EQ_Q = "Q" before the devices are inserted.
+EQ_Q = "Resonance"
+
+
 def eq_band(n):
     types = ["High Pass 48dB", "High Pass 12dB", "Low Shelf", "Bell", "Notch", "High Shelf", "Low Pass 12dB",
              "Low Pass 48dB"]
     freq = [80, 120, 400, 1000, 2500, 5000, 7500, 12000][n - 1]
     return [sw("%d Filter On A" % n, n <= 4), enum("%d Filter Type A" % n, types, 3),
             hz("%d Frequency A" % n, 10, 22000, freq), lin("%d Gain A" % n, -15, 15, 0, "dB", 2),
-            lin("%d Resonance A" % n, 0.1, 18, 0.71, "", 2)]
+            lambda: lin("%d %s A" % (n, EQ_Q), 0.1, 18, 0.71, "", 2)()]     # EQ_Q read when the device is made
 
 
 WAVES = ["Sine", "Triangle", "Shark Tooth", "Saw Up", "Saw Down", "Square", "Random", "Wander", "S&H"]

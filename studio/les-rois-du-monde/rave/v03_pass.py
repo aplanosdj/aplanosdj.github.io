@@ -22,13 +22,22 @@ Groups (--only takes group names; default: all but the optional ones, in this or
   NOISE    the sweeps: NOISE EQ low-pass 12 dB at 6 kHz (band 8, unused so far), NOISE WIDTH 140 -> 100 %, send
            HALL -10 dB -> off. The peak level "rel -12 -> -22" is the fader: rig.py derives the fader from
            rig_data.mix(rel, ...), here -6.0 -> -16.0 dB
-  RISER    send HALL -12 dB -> off
+  RISER    the drop risers play the end of the file (song.RISERS, 2 and 6 beats): RISER SMP sample.start_marker
+           0 -> rig_data.RISER_START of the sample's length, in frames as rig.py writes it (0.6471: 6 beats before
+           the end of the 17-beat file), Ve Attack min -> 5 ms (rig_data.py, v03), both GUARDED; send HALL -12 dB
+           -> off
   IMPACT   send HALL -8 -> -24 dB, IMPACT WIDTH 140 -> 100 %
   CRASH    send HALL -10 dB -> off (the sample decays on its own)
   HALL     HALL VERB Decay Time 3 -> 2 s, HALL EQ low-pass (48 dB) 6 -> 5 kHz
   PAD      PAD WIDTH 140 -> 110 % (review: 100-120 %)
   HOOVER   fader 3 dB under its v02 value (rel -9 -> -12): the hoover is now two accents
-  LEAD     nothing yet: the lead is redesigned from the producer's fragment; its values come with that work
+  LEAD     the v03 lead (scratchpad rave/v03/lead/lead_v3_spec.md): LEAD SUPERSAW one saw (Osc 2 off, Osc 1
+           Detune 0 ct, Unison 32 %), Flt 1 4.8 kHz / 10 %, Amp 12 ms / 300 ms / -8 dB / 60 ms, Volume -16 dB; LEAD EQ
+           400 Hz -3 dB, 750 Hz -4 dB, 1.3 kHz +8 dB, low-pass 48 dB at 9 kHz; LEAD CHORUS off; PUMP on (its LFO
+           Amount keeps the v02 lane); SIDECHAIN off (SET_ONLY: sc_pass.py's device); sends HALL -6 -> -12 dB,
+           DELAY -12 dB -> off (the throws are lanes). Env 2 0 ms / 300 ms / 0 % / 60 ms (Live's default until
+           now); properties unison_mode 1 (Classic, restated) and unison_voice_count 8 -> 6. Every value with a
+           v02 value is GUARDED. By hand: the modulation matrix (BY_HAND: the pass prints the clicks)
   optional, run only when named in --only:
   ACID     the review wants an Auto Filter resonance of about 40 %. The ACID chain has no Auto Filter (rig_data:
            ACID 303 > ACID EQ > ACID SAT > PUMP, plus SIDECHAIN) and the chains are fixed, so this sets the
@@ -48,7 +57,20 @@ writes the item's index in Live's list itself.
 device, so a band is never left switched on at another type.
   Changes from v02: the review gives the faders and the ROLL transpose as changes from v02, so each one has its v02
 value here (FADERS, GUARDED). One that shows neither its v02 nor its v03 value was changed since v02: it is reported,
-with the value the change gives from there, and not written.
+with the value the change gives from there, and not written. v03 lead and riser: every value of the LEAD and RISER
+groups that has a v02 value is GUARDED the same way; a parameter v02 never set (LEAD SUPERSAW Env 2) is guarded
+against Live's own default value for it (DEFAULT, read from the set).
+  Device properties (PROPS: unison_mode, unison_voice_count, the RISER start marker) are not parameters: each is
+read (get), checked, written only while it reads its v02 or already its v03 value (all GUARDED), and read back. A
+start marker is a fraction of the loaded sample (rig_data.StartFrac), written in frames as rig.py does
+(Rig.prop_value: round(fraction x sample.length), at least 1, at most the length).
+  By hand (BY_HAND, printed in every mode, not an error): Wavetable's modulation matrix. The LOM can write it
+(WavetableDevice.set_modulation_value(target_index, source, value)), but neither docs.cycling74.com nor Live's API
+dump gives the order of the sources or the scale of the value, so a value written there could land on another
+source or another amount: the pass writes nothing in the matrix and prints where to click.
+  EQ Eight's Q: Live 12.4.16 names it "N Q A" (scratchpad rave/auto/params_live_12_4.md, read from Live), as
+rig_data.py and v02_pass.py do; mock_live.py (by default) names it "N Resonance A". A Q missing under one name and
+present under the other is named as such by --check, and nothing is written on that device.
   Nothing automated is overridden: an automated parameter, fader or send is reported, not written. No device, track
 or clip is added or deleted. The set is not saved (the producer presses Cmd+S).
   Exit 0; 2 if anything failed, did not resolve or would not be written (in every mode, --check and --dry-run too).
@@ -70,6 +92,8 @@ import rig_data  # noqa: E402
 SEND_OFF = "-inf dB"     # a send that goes: Live's lowest value
 ON = rig_data.ON         # a switch, as rig_data.py writes it: True sets the parameter's maximum (live.py set_param),
                          # whatever names Live gives its two states
+OFF = rig_data.OFF       # False: the parameter's minimum
+MIN = rig_data.MIN       # the parameter's lowest internal value (rig_data.Raw("min"))
 DB_TOL = 0.15            # faders and sends, as v02_pass.py and rig.py
 # A number with an optional unit ("4 kHz", "-5 st", "2 s", "-inf dB"): any other text with a letter is an item name.
 QUANTITY = re.compile(r"\s*[-+]?\s*(?:\d*\.?\d+(?:e[-+]?\d+)?|inf)\s*(?:khz|hz|ms|sec|s|db|%|st|ct|cents?|°|deg)?\s*",
@@ -85,6 +109,17 @@ class Rel:
 
     def __repr__(self):
         return "Rel(%g, %r)" % (self.rel, self.src)
+
+
+class Default:
+    """The v02 value of a parameter that v02 never set: Live's default value for it (DeviceParameter.default_value,
+    which Live gives for every non-quantized parameter), read from the set at run time."""
+
+    def __repr__(self):
+        return "default"
+
+
+DEFAULT = Default()
 
 
 # (track, device display name, {parameter as Live shows it: value as Live displays it}); {"raw": x, "expect": text}
@@ -109,11 +144,46 @@ HALL = [
                          "8 Frequency A": "5 kHz"}),                                  # v02 6 kHz (v02_pass.py)
 ]
 PAD = [("PAD", "PAD WIDTH", {"Stereo Width": "110 %"})]                   # v02 140 %
-LEAD = []          # the lead's values: designed elsewhere, from the producer's fragment (lead_b section 7.1)
+# v03 lead (scratchpad rave/v03/lead/lead_v3_spec.md; track B's lead, lead_b.md 7.1; Anetha rec. 3): one saw, dry,
+# plucked; rig_data.py holds the same values. Not here: the LFO Amount of PUMP (its v02 lane stays: the depth per
+# section of automate.PUMP_DB) and the modulation matrix (by hand: BY_HAND). The unison properties are in PROPS. The
+# switches and types of EQ bands 3, 4 and 8 are restated (absolute values). Flt 1 Freq and 4 Gain A get lanes
+# afterwards (song.AUTOMATION): run this pass before automate.py, not on its copy. LEAD SUPERSAW has two rows, each
+# checked as a whole before its first write: the sound, then Env 2 (lead_v3_spec.md section 4.3), which acts only
+# through the matrix (Env 2 -> Filter 1 Freq), so a doubt about it does not hold the sound back.
+LEAD = [
+    ("LEAD", "LEAD SUPERSAW", {"Osc 1 Detune": "0 ct", "Osc 2 On": OFF, "Unison Amount": "32 %",
+                               "Flt 1 Slope": "24", "Flt 1 Freq": "4.8 kHz", "Flt 1 Res": "10 %",
+                               "Amp Attack": "12 ms", "Amp Decay": "300 ms", "Amp Sustain": "-8 dB",
+                               "Amp Release": "60 ms", "Volume": "-16 dB"}),
+    ("LEAD", "LEAD SUPERSAW", {"Env 2 Attack": MIN, "Env 2 Decay": "300 ms", "Env 2 Sustain": MIN,
+                               "Env 2 Release": "60 ms"}),             # the pluck of the filter: 0 ms / 300 ms / 0 %
+    ("LEAD", "LEAD EQ", {"2 Frequency A": "400 Hz", "2 Gain A": "-3 dB", "2 Q A": 1.0,
+                         "3 Filter On A": ON, "3 Filter Type A": "Bell", "3 Frequency A": "750 Hz",
+                         "3 Gain A": "-4 dB", "3 Q A": 1.5,
+                         "4 Filter On A": ON, "4 Filter Type A": "Bell", "4 Frequency A": "1.3 kHz",
+                         "4 Gain A": "8 dB", "4 Q A": 1.0,
+                         "8 Filter On A": ON, "8 Filter Type A": "Low Pass 48dB", "8 Frequency A": "9 kHz"}),
+    ("LEAD", "LEAD CHORUS", {"Device On": OFF}),                            # v02 on: a dry lead
+    ("LEAD", "PUMP", {"Device On": ON}),                                   # off since sc_pass.py
+]
+# v03 riser (rig_data.py): the 2- and 6-beat drop risers play the loud end of the file; a 5 ms attack instead of the
+# minimum, so the late start in the file does not click. The start marker is a property (PROPS).
+RISER = [("RISER", "RISER SMP", {"Ve Attack": "5 ms"})]                   # v02 min (GUARDED)
 ACID = [("ACID", "ACID 303", {"LP Res": 0.40})]                            # v02 0.55; nearest to "resonance 40 %"
 VOXFX = [("VOX FX", "VOX EQ", {"1 Frequency A": "300 Hz", "8 Frequency A": "3 kHz"})]   # v02 400 Hz, 3.5 kHz
-PARAMS = {"ROLL": ROLL, "NOISE": NOISE, "RISER": [], "IMPACT": IMPACT, "CRASH": [], "HALL": HALL, "PAD": PAD,
+PARAMS = {"ROLL": ROLL, "NOISE": NOISE, "RISER": RISER, "IMPACT": IMPACT, "CRASH": [], "HALL": HALL, "PAD": PAD,
           "HOOVER": [], "LEAD": LEAD, "ACID": ACID, "VOXFX": VOXFX}
+# Rows on devices that rig_data.py does not hold: sc_pass.py (v01) added a Compressor named SIDECHAIN to 17 tracks.
+# static_problems() cannot check them against rig_data.py; --check and --dry-run resolve them as any other row.
+SET_ONLY = {"LEAD": [("LEAD", "SIDECHAIN", {"Device On": OFF})]}   # v03: the PUMP ducks the lead, not the compressor
+# Device properties (not parameters), absolute, as rig_data.py's props (static_problems() checks that they agree):
+# {group: [(track, device, {property path: value})]}. A StartFrac becomes frames of the loaded sample (Rig.prop_value).
+PROPS = {
+    "RISER": [("RISER", "RISER SMP", {"sample.start_marker": rig_data.RISER_START})],
+    "LEAD": [("LEAD", "LEAD SUPERSAW", {"unison_mode": 1,           # 1 Classic (restated: v02 already 1)
+                                        "unison_voice_count": 6})],  # one saw x 6 voices (track B's lead)
+}
 
 # Sends, absolute: {group: {track: {return: (v02, v03)}}}. v02: rig_data.mix (no later pass changed these sends).
 SENDS = {
@@ -122,6 +192,7 @@ SENDS = {
     "RISER": {"RISER": {"HALL": ("-12 dB", SEND_OFF)}},
     "IMPACT": {"IMPACT": {"HALL": ("-8 dB", "-24 dB")}},
     "CRASH": {"CRASH": {"HALL": ("-10 dB", SEND_OFF)}},
+    "LEAD": {"LEAD": {"HALL": ("-6 dB", "-12 dB"), "DELAY": ("-12 dB", SEND_OFF)}},   # v02: sc_pass.py
 }
 # Faders: {group: {track: (v02, change in dB)}}, v03 = v02 + change. v02 in dB, or Rel = what rig.py set.
 FADERS = {
@@ -147,11 +218,58 @@ V02 = {
     ("ACID", "ACID 303", "LP Res"): 0.55,
     ("VOX FX", "VOX EQ", "1 Frequency A"): "400 Hz",
     ("VOX FX", "VOX EQ", "8 Frequency A"): "3.5 kHz",
+    # LEAD: rig_data.py, then sc_pass.py (unison, detune, Osc 2 gain, sustain, release, sends, PUMP off, SIDECHAIN)
+    # and v02_pass.py (Flt 1 Freq, band 7, saturator)
+    ("LEAD", "LEAD SUPERSAW", "Osc 1 Detune"): "-6 ct",
+    ("LEAD", "LEAD SUPERSAW", "Osc 2 On"): ON,
+    ("LEAD", "LEAD SUPERSAW", "Unison Amount"): "45 %",
+    ("LEAD", "LEAD SUPERSAW", "Flt 1 Slope"): "24",
+    ("LEAD", "LEAD SUPERSAW", "Flt 1 Freq"): "6.5 kHz",
+    ("LEAD", "LEAD SUPERSAW", "Flt 1 Res"): "8 %",
+    ("LEAD", "LEAD SUPERSAW", "Amp Attack"): "3 ms",
+    ("LEAD", "LEAD SUPERSAW", "Amp Decay"): "600 ms",
+    ("LEAD", "LEAD SUPERSAW", "Amp Sustain"): "0 dB",
+    ("LEAD", "LEAD SUPERSAW", "Amp Release"): "350 ms",
+    ("LEAD", "LEAD SUPERSAW", "Volume"): "-12 dB",
+    ("LEAD", "LEAD EQ", "2 Frequency A"): "2.8 kHz",
+    ("LEAD", "LEAD EQ", "2 Gain A"): "2 dB",
+    ("LEAD", "LEAD EQ", "2 Q A"): 0.9,
+    ("LEAD", "LEAD CHORUS", "Device On"): ON,
+    ("LEAD", "PUMP", "Device On"): OFF,
+    ("LEAD", "SIDECHAIN", "Device On"): ON,
+    # LEAD SUPERSAW Env 2: no table set it before v03 (rig_data.py v02, sc_pass.py, v02_pass.py), so Live's default
+    ("LEAD", "LEAD SUPERSAW", "Env 2 Attack"): DEFAULT,
+    ("LEAD", "LEAD SUPERSAW", "Env 2 Decay"): DEFAULT,
+    ("LEAD", "LEAD SUPERSAW", "Env 2 Sustain"): DEFAULT,
+    ("LEAD", "LEAD SUPERSAW", "Env 2 Release"): DEFAULT,
+    # properties (PROPS): rig_data.py v02 props, unison_voice_count then 8 by sc_pass.py
+    ("LEAD", "LEAD SUPERSAW", "unison_mode"): 1,
+    ("LEAD", "LEAD SUPERSAW", "unison_voice_count"): 8,
+    # RISER: rig_data.py v02 (git show f05d4bc): SMP env (MIN, "1 s", MAX, "30 ms") and no start marker
+    ("RISER", "RISER SMP", "Ve Attack"): MIN,
+    ("RISER", "RISER SMP", "sample.start_marker"): 0,
 }
 # Parameters whose change the review gives relative to v02 ("Simpler transpose -5 st", a 4th lower). As the faders,
 # each is written only while it shows its v02 value (V02) or already its v03 value. Any other value was changed
-# since v02: it is reported, with the value the change gives from it, and not written (exit 2).
-GUARDED = {("ROLL", "ROLL SMP", "Transpose")}
+# since v02: it is reported, with the value the change gives from it, and not written (exit 2). v03 lead and riser:
+# every value of theirs that has a v02 value above (parameters of PARAMS and SET_ONLY, properties of PROPS).
+GUARDED = {("ROLL", "ROLL SMP", "Transpose")} | {k for k in V02 if k[0] in ("LEAD", "RISER")}
+
+# Not reachable by this pass (lead_v3_spec.md section 4.3): Wavetable's modulation matrix (see the top of the file).
+# Printed in every mode as clicks for the producer, from Live 12's manual (Wavetable: the Matrix tab holds the
+# envelopes and LFOs as columns, the MIDI tab holds Velocity, Note, Pitch Bend, Aftertouch, Mod Wheel and Random;
+# both tabs share the same rows; a parameter clicked in the device shows as a row and stays once it holds an amount).
+BY_HAND = {
+    "LEAD": [
+        "LEAD SUPERSAW (Wavetable on LEAD), modulation section, tab Matrix: click Filter 1's Freq knob, so that "
+        "its row shows; in that row, column Env 2: drag to 10 (%) (about +1 octave at each attack, 4.8 -> "
+        "9.6 kHz, back to 4.8 kHz within 0.3 s)",
+        "LEAD SUPERSAW, tab MIDI, the same Filter 1 Freq row, column Velocity: 0 (empty; set it to 0 if it holds "
+        "anything)",
+        "LEAD SUPERSAW, tab MIDI, the amplitude row (Amp; if no such row shows, click the Volume knob of the "
+        "global section and use its row), column Velocity: 100 (%) (gain = velocity / 127)",
+    ],
+}
 
 GROUPS = ["ROLL", "NOISE", "RISER", "IMPACT", "CRASH", "HALL", "PAD", "HOOVER", "LEAD", "ACID", "VOXFX"]
 OPTIONAL = ["ACID", "VOXFX"]
@@ -161,9 +279,34 @@ OPTIONAL = ["ACID", "VOXFX"]
 def fmt(v):
     if isinstance(v, bool):
         return "On" if v else "Off"
+    if isinstance(v, rig_data.Raw):
+        return str(v.value) if v.value in ("min", "max") else "raw %g (%s)" % (v.value, v.expect or "?")
+    if isinstance(v, rig_data.EndFrac):
+        return "%g of the file" % float(v.fraction)
     if isinstance(v, dict):
+        if v.get("label"):                    # DEFAULT, read from the set: "default 600 ms"
+            return "%s %s" % (v["label"], v.get("expect", "?"))
         return "raw %g (%s)" % (v["raw"], v.get("expect", "?"))
     return str(v)
+
+
+def q_hint(key, names):
+    """For a missing EQ Eight Q: the name Live uses here instead ("N Q A" in Live 12.4.16, "N Resonance A" in
+    mock_live.py), so that --check says why nothing is written on the device."""
+    m = re.fullmatch(r"(\d) (Q|Resonance) A", key)
+    if not m:
+        return ""
+    other = "%s %s A" % (m.group(1), "Resonance" if m.group(2) == "Q" else "Q")
+    if other not in names:
+        return ""
+    return (f"; this set names the band's Q {other!r}, not {key!r} (Live 12.4.16 names it 'N Q A': "
+            "scratchpad rave/auto/params_live_12_4.md): nothing is written on this device until the name in "
+            "v03_pass.py and rig_data.py is the one Live shows")
+
+
+def prop_same(a, b):
+    return a == b or (isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool)
+                      and not isinstance(b, bool) and abs(float(a) - float(b)) < 1e-6)
 
 
 def generic(name):
@@ -194,7 +337,21 @@ def static_problems():
                 out.append(f"{g}: {track!r} is not a track of rig_data.py")
             out += [f"{g}: {track}: no return {r!r} in rig_data.py" for r in rows if r not in rig_data.RETURNS]
         out += [f"{g}: {t!r} is not a track of rig_data.py" for t in FADERS.get(g, {}) if t not in rig_data.TRACKS]
-    keys = {(t, n, k) for g in GROUPS for t, n, settings in PARAMS[g] for k in settings}
+        out += [f"{g}: SET_ONLY names {t!r}, not a track of rig_data.py" for t, _, _ in SET_ONLY.get(g, [])
+                if t not in rig_data.TRACKS]
+        for track, name, settings in PROPS.get(g, []):   # a property must be the one rig_data.py writes
+            d = next((x for x in rig_data.RIG.get(track, {}).get("chain", []) if x["name"] == name), None)
+            if d is None:
+                out.append(f"{g}: rig_data.py has no device {name!r} on {track!r}")
+                continue
+            for k, v in settings.items():
+                have = d["props"].get(k, "missing")
+                same = (type(have) is type(v) and float(have.fraction) == float(v.fraction)) \
+                    if isinstance(v, rig_data.EndFrac) else prop_same(have, v) and type(have) is type(v)
+                if not same:
+                    out.append(f"{g}: {track} / {name}: property {k} = {v!r} here, {have!r} in rig_data.py")
+    keys = {(t, n, k) for g in GROUPS for t, n, settings in PARAMS[g] + SET_ONLY.get(g, []) + PROPS.get(g, [])
+            for k in settings}
     for key in sorted(GUARDED):
         if key not in keys:
             out.append(f"GUARDED: {' / '.join(key)} is in no table")
@@ -239,6 +396,11 @@ def holds(row, want):
     name: the parameter must show that item, compared by name (case-insensitive), never by the number in it."""
     if isinstance(want, bool):          # a switch: live.py sets True as the maximum, False as the minimum
         return abs(float(row["value"]) - float(row["max"] if want else row["min"])) < 1e-6
+    if isinstance(want, rig_data.Raw):  # MIN / MAX: the lowest / highest internal value; else as {"raw": x}
+        if want.value in ("min", "max"):
+            return abs(float(row["value"]) - float(row[want.value])) <= \
+                1e-6 * max(1.0, abs(float(row["max"]) - float(row["min"])))
+        want = {"raw": want.value, "expect": want.expect}
     if isinstance(want, dict):
         if abs(float(row["value"]) - float(want["raw"])) > 1e-6 * max(1.0, abs(float(row["max"]) - float(row["min"]))):
             return False
@@ -271,7 +433,7 @@ def near_db(shown, want):
 class Pass:
     def __init__(self, lv, mode, kit):
         self.lv, self.mode, self.kit = lv, mode, kit         # mode: "write", "dry" or "check"
-        self.errs, self.notes = [], []
+        self.errs, self.notes, self.hand = [], [], []
         self.rets = None
 
     def device(self, track, name):
@@ -314,17 +476,33 @@ class Pass:
         state = self.lv.get(f"{dev}.parameters[{row['index']}].automation_state")
         if state:
             out.append(f"automated (state {state}): the pass does not override automation")
-        if key in GUARDED and not holds(row, want) and not holds(row, V02[key]):
-            out.append(self.guard_text(row, want, V02[key]))
+        if key in GUARDED:
+            v02 = self.v02_value(dev, key, row)
+            if not holds(row, want) and not holds(row, v02):
+                out.append(self.guard_text(row, want, v02))
         return out
+
+    def v02_value(self, dev, key, row):
+        """V02[key]; DEFAULT becomes Live's default value of that parameter, read from the set, as
+        {"raw": default_value, "expect": its display, "label": "default"}."""
+        v = V02.get(key)
+        if not isinstance(v, Default):
+            return v
+        p = f"{dev}.parameters[{row['index']}]"
+        d = self.lv.get(p + ".default_value")
+        if isinstance(d, bool) or not isinstance(d, (int, float)):
+            raise LiveError(f"{key[2]}: Live gives no default value ({d!r}) to guard it against")
+        return {"raw": float(d), "expect": str(self.lv.call(p + ".str_for_value", d)), "label": "default"}
 
     @staticmethod
     def guard_text(row, want, v02):
         """A GUARDED parameter shows neither its v02 nor its v03 value: what it shows and what the review's change,
         made from there, would give (for units that live.number does not scale: st, dB, %, ct, none)."""
-        now, v03 = str(row["display"]), str(want.get("expect") if isinstance(want, dict) else want)
+        now, v03 = str(row["display"]), str(want.get("expect")) if isinstance(want, dict) else fmt(want)
         text = (f"shows {now}, neither its v02 value {fmt(v02)} nor the v03 value {v03}: changed since v02? "
                 "Not written")
+        if isinstance(v02, bool) or not isinstance(v02, (str, int, float)):
+            return text                       # a switch, MIN / MAX or Live's default: no relative change to give
         a, b, c, m = number(now), number(v02), number(v03), live.NUM.search(v03)
         if None not in (a, b, c) and m and rig.unit_of(v03) in ("st", "dB", "%", "ct", ""):
             unit, x = v03[m.end():], a + c - b
@@ -338,12 +516,13 @@ class Pass:
         for k, want in settings.items():
             row = find_row(rows, k)
             if row is None:
-                near = rig.nearest(k, [r["name"] for r in rows])
-                self.errs.append(f"{track} {name}: no parameter {k!r} (nearest: {near})")
-                print(f"    {k:16s} NOT FOUND; nearest {near}", flush=True)
+                names = [r["name"] for r in rows]
+                near = rig.nearest(k, names)
+                self.errs.append(f"{track} {name}: no parameter {k!r} (nearest: {near}){q_hint(k, names)}")
+                print(f"    {k:16s} NOT FOUND; nearest {near}{q_hint(k, names)}", flush=True)
                 continue
             problems = self.problems(dev, (track, name, k), want, row)
-            v02 = V02.get((track, name, k))
+            v02 = self.v02_value(dev, (track, name, k), row)
             at = "= v03" if holds(row, want) else "v02 ?" if v02 is None else "= v02" if holds(row, v02) else "OTHER"
             print(f"    {k:16s} now {str(row['display']):12s} v02 {fmt(v02) if v02 is not None else '?':9s} "
                   f"v03 {fmt(want):18s} {at}" + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""), flush=True)
@@ -358,16 +537,19 @@ class Pass:
         rest of its band (write_rank), and the first failed write stops the device. Then every value written is
         read back."""
         rows = self.lv.params(dev)
+        names = [r["name"] for r in rows]
         plan, bad = [], []
         for k, want in settings.items():
             row = find_row(rows, k)
             if row is None:
-                bad.append(f"{k}: no parameter {k!r} (nearest: {rig.nearest(k, [r['name'] for r in rows])})")
+                bad.append(f"{k}: no parameter {k!r} (nearest: {rig.nearest(k, names)}){q_hint(k, names)}")
                 continue
             found = self.problems(dev, (track, name, k), want, row)
             bad += [f"{k}: {p}" for p in found]
             if not found:
-                plan.append((k, want, {"raw": float(row["min"]) + item_index(row, want)} if named(want) else want))
+                plan.append((k, want, {"raw": float(row["min"]) + item_index(row, want)} if named(want) else
+                             {"raw": float(row[want.value] if want.value in ("min", "max") else want.value)}
+                             if isinstance(want, rig_data.Raw) else want))
         if bad:
             self.errs += [f"{track} {name} {b}" for b in bad]
             print(f"{head} " + ("would write nothing on this device" if self.mode == "dry" else
@@ -400,6 +582,82 @@ class Pass:
                 self.errs.append(f"{track} {name} {k}: reads back {row['display']!r}, wanted {fmt(want)}")
         print(f"{head} " + (", ".join(done) or "nothing set") + (f"; NOT WRITTEN: {', '.join(left)}" if left else ""),
               flush=True)
+
+    # ------------------------------------------------------------------ device properties
+    def props(self, rows, label):
+        for track, name, settings in rows:
+            head = f"{label:7s} {track:12s} {name:14s}"
+            try:
+                dev, cls = self.device(track, name)
+                self.one_props(head, track, name, dev, cls, settings)
+            except LiveError as e:
+                self.errs.append(f"{track} {name}: {e}")
+                print(f"{head} ERROR {e}", flush=True)
+
+    def prop_target(self, track, name, dev, value):
+        """The value written: a StartFrac / EndFrac in frames of the loaded sample, exactly as rig.py writes it
+        (Rig.prop_value: round(fraction x sample.length), at least 1, at most the length); anything else as is."""
+        d = next(x for x in rig_data.RIG[track]["chain"] if x["name"] == name)
+        try:
+            return rig.Rig.prop_value(SimpleNamespace(kit=self.kit, lv=self.lv), dev, d, value)
+        except rig.Missing as e:
+            raise LiveError(f"{fmt(value)}: {e}") from None
+
+    def one_props(self, head, track, name, dev, cls, settings):
+        """--check, --dry-run or write of the properties of one device. Every property is read and checked first
+        (it exists, the guard); if one fails, none is written on the device. Then each is written and read back."""
+        if self.mode == "check":
+            print(f"{head} {dev} ({cls}), properties", flush=True)
+        plan, bad = [], []
+        for k, value in settings.items():
+            ok, now = self.lv.try_({"get": f"{dev}.{k}"})
+            if not ok:
+                bad.append(f"{k}: cannot be read ({now})")
+                if self.mode == "check":
+                    print(f"    {k:16s} NOT READABLE: {now}", flush=True)
+                continue
+            want = self.prop_target(track, name, dev, value)
+            how = (f"   ({float(value.fraction):g} x {self.lv.get(dev + '.sample.length')} frames)"
+                   if isinstance(value, rig_data.EndFrac) else "")
+            key, v02 = (track, name, k), V02.get((track, name, k))
+            at = "= v03" if prop_same(now, want) else "v02 ?" if v02 is None else "= v02" if prop_same(now, v02) \
+                else "OTHER"
+            problems = []
+            if key in GUARDED and at == "OTHER":
+                problems.append(f"reads {now!r}, neither its v02 value {v02!r} nor the v03 value {want!r}: changed "
+                                "since v02? Not written")
+            if self.mode == "check":
+                print(f"    {k:16s} now {str(now):12s} v02 {str(v02) if v02 is not None else '?':9s} "
+                      f"v03 {str(want):18s} {at}{how}" + (f"  PROBLEM: {'; '.join(problems)}" if problems else ""),
+                      flush=True)
+                if at == "OTHER" and key not in GUARDED:
+                    self.notes.append(f"{track} {name} {k} reads {now!r}, not its v02 value {v02!r}; the pass sets "
+                                      f"{want!r}")
+            bad += [f"{k}: {p}" for p in problems]
+            plan.append((k, now, want, how))
+        if self.mode == "check":
+            self.errs += [f"{track} {name} {b}" for b in bad]
+            return
+        if bad:
+            self.errs += [f"{track} {name} {b}" for b in bad]
+            print(f"{head} " + ("would write nothing on this device" if self.mode == "dry" else
+                                "NOT WRITTEN (nothing on this device)") + ": " + "; ".join(bad), flush=True)
+            return
+        if self.mode == "dry":
+            print(f"{head} would set " + ", ".join(f"{k} {now} -> {want}{how}" for k, now, want, how in plan),
+                  flush=True)
+            return
+        done = []
+        for k, now, want, how in plan:
+            ok, err = self.lv.try_({"set": f"{dev}.{k}", "value": want})
+            got = self.lv.get(f"{dev}.{k}")
+            done.append(f"{k} {now} -> {got}")
+            if not ok:
+                self.errs.append(f"{track} {name} {k}: not written ({err}); reads {got!r}")
+                break                          # as for parameters: the first failed write stops the device
+            if not prop_same(got, want):
+                self.errs.append(f"{track} {name} {k}: reads back {got!r}, wanted {want!r}")
+        print(f"{head} " + ", ".join(done), flush=True)
 
     # ------------------------------------------------------------------ mixer
     def shown(self, p):
@@ -494,9 +752,13 @@ class Pass:
         if g == "LEAD" and not LEAD:
             print("LEAD    nothing yet: the lead is redesigned from the producer's fragment, its values come with it",
                   flush=True)
-        self.params(PARAMS[g], g)
+        self.params(PARAMS[g] + SET_ONLY.get(g, []), g)
+        self.props(PROPS.get(g, []), g)
         self.sends(g)
         self.faders(g)
+        for x in BY_HAND.get(g, []):
+            print(f"{g:7s} BY HAND {x}", flush=True)
+            self.hand.append(f"{g}: {x}")
 
 
 def main(argv=None):
@@ -544,6 +806,8 @@ def main(argv=None):
             lv.sock.close()
     for n in p.notes:
         print("NOTE ", n)
+    for h in p.hand:
+        print("BY HAND", h)
     for e in p.errs:
         print("ERROR", e)
     print(f"{len(p.errs)} errors" + (" (check: read only, nothing written)" if mode == "check" else ""))
