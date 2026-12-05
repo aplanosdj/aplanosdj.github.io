@@ -2,7 +2,7 @@
 """Rave Edit: builds the whole sound of the open Live set (instruments, effects, pump, returns, master,
 mixer) from the table in rig_data.py, through live.py. Standard library only: plain `python3` on the Mac.
 
-Live must have the base set open: the 23 tracks of SPEC.md section 4, the returns HALL / DELAY / PLATE and
+Live must have the base set open: the 24 tracks of SPEC.md section 4, the returns HALL / DELAY / PLATE and
 the master, without devices. rig.py only inserts, names, sets and (with --rebuild) deletes devices and sets
 mixer values on those tracks. It never saves, opens or closes a set and never touches the transport.
 
@@ -916,8 +916,8 @@ def fake_kit(folder, without_role=(), without_file=()):
     tune = {"kick": (2, -13.0), "kick_alt": (-1, 20.0), "bass": (27, -8.5), "hoover": (15, 12.0),
             "stab_minor": (3, -4.0), "stab_major": (-5, 31.0)}
     roles = {}
-    for i, role in enumerate(["kick", "kick_alt", "clap", "snare", "hat_open", "hat_closed", "ride", "crash", "bass",
-                              "hoover", "stab_minor", "stab_major", "riser", "impact", "noise_up", "noise_down"]):
+    for i, role in enumerate(["kick", "kick_alt", "clap", "snare", "perc", "hat_open", "hat_closed", "ride", "crash",
+                              "bass", "hoover", "stab_minor", "stab_major", "riser", "impact", "noise_up", "noise_down"]):
         if role in without_role:
             continue
         if role not in without_file:

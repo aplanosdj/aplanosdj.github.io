@@ -9,7 +9,7 @@
 
 What it is: a TCP server on 127.0.0.1 speaking the JSON protocol live.py expects (one JSON object in,
 one out; command `aplanos_lom` with ops get / set / call / dir / each; paths with `[n]` and `{NAME}`
-selectors, `{"ref": path}` arguments). It holds a fake song: the 23 tracks of SPEC.md section 4 (19 MIDI,
+selectors, `{"ref": path}` arguments). It holds a fake song: the 24 tracks of SPEC.md section 4 (20 MIDI,
 4 audio), three return tracks and the master, all without devices. `insert_device(name[, index])` creates
 a fake device from the table DEVICES below; `delete_device(i)`, Simpler `replace_sample(path)`, and the
 mixer volume / panning / sends work like the Live objects rig.py uses.
@@ -42,9 +42,9 @@ from pathlib import Path
 
 # SPEC.md section 4, in order.
 TRACKS = [("KICK", "midi"), ("CLAP", "midi"), ("HAT OFF", "midi"), ("HAT 16", "midi"), ("RIDE", "midi"),
-          ("CRASH", "midi"), ("ROLL", "midi"), ("BASS OFF", "midi"), ("BASS OCT", "midi"), ("ACID", "midi"),
-          ("LEAD", "midi"), ("STAB m", "midi"), ("STAB M", "midi"), ("HOOVER", "midi"), ("ARP", "midi"),
-          ("PAD", "midi"), ("RISER", "midi"), ("IMPACT", "midi"), ("NOISE", "midi"),
+          ("CRASH", "midi"), ("ROLL", "midi"), ("PERC", "midi"), ("BASS OFF", "midi"), ("BASS OCT", "midi"),
+          ("ACID", "midi"), ("LEAD", "midi"), ("STAB m", "midi"), ("STAB M", "midi"), ("HOOVER", "midi"),
+          ("ARP", "midi"), ("PAD", "midi"), ("RISER", "midi"), ("IMPACT", "midi"), ("NOISE", "midi"),
           ("VOX REFRAIN", "audio"), ("VOX HOOK A", "audio"), ("VOX HOOK B", "audio"), ("VOX FX", "audio")]
 RETURNS = ["HALL", "DELAY", "PLATE"]
 

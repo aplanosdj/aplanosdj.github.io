@@ -2,7 +2,10 @@
 """kit_prep.py - choose, measure and collect the one-shot samples of the Rave Edit (SPEC.md section 7, owner "samples").
 
 Runs on the Mac:
-    uv run --with numpy --with soundfile --with scipy python kit_prep.py [--dry-run] [--all-kicks] [--top N]
+    uv run --with numpy --with soundfile --with scipy python kit_prep.py [--dry-run] [--all-kicks] [--top N] [--perc PATH]
+    uv run --with numpy --with soundfile --with scipy python kit_prep.py --roles perc [--perc PATH] [--dry-run]
+        (v03) measures and collects only the named drum / FX roles with a fixed source and merges them into the
+        existing kit.json and kit_detail.json: every other role, file and number of the kit stays as it is
 
 What it does
   1. Kick: measures every candidate the way the kick of track B was measured (ref_profile section 6:
@@ -23,6 +26,8 @@ which is what SPEC.md uses for frequencies. Live shows the same key one octave l
 import argparse
 import json
 import math
+import os
+import re
 import shutil
 import sys
 from fractions import Fraction
@@ -131,6 +136,13 @@ ALTERNATIVES = {   # measured for comparison only, never copied
                  CORE_FX / "Riser Noise Gated.wav"],
     "noise_down": [CORE_FX / "Whoosh Down Dark.wav"],
 }
+# v03: the role "perc" (track PERC, the gallop 16th after each kick): a non-metallic one-shot, never a bell.
+# First choice the 909 low tom (909 Core Kit, pad G#1 "Tom Low"), else the 808 low conga (808 Core Kit, E1). Their
+# file names are looked up in the Core Library (plain AIFF / WAV there, unlike the able-encoded pack samples): the
+# first file whose name holds every word of an entry of PERC_WORDS, in that order of preference. --perc PATH
+# overrides the search.
+PERC_CAND = [CORE_DRUMS / "Tom/Tom 909 Low.aif", CORE_DRUMS / "Tom/Tom 909 Lo.aif"]
+PERC_WORDS = [("tom", "909", "lo|low"), ("conga", "808", "lo|low")]
 BASS_CAND = [PACK / "02_BASS" / n for n in ("APL_Bass_Offbeat_A0.wav", "APL_Bass_Offbeat_C1.wav",
                                             "APL_Bass_Offbeat_E1.wav", "APL_Sub_A0_long.wav")]
 HOOVER_CAND = [PACK / "03_HOOVER_LEAD" / n for n in ("APL_Hoover_A1.wav", "APL_Hoover_C2.wav", "APL_Hoover_E2.wav",
@@ -144,8 +156,27 @@ BASS_TARGETS = [("Db2", 37), ("D2", 38), ("Eb2", 39), ("Gb2", 42), ("Ab2", 44)]
 HOOVER_TARGETS = [("Eb3", 51), ("F3", 53), ("Gb3", 54), ("Ab3", 56), ("Bb3", 58)]
 MINOR_CHORDS = [("Ebm", 3), ("Abm", 8)]                       # (name, pitch class of the root)
 MAJOR_CHORDS = [("Gb", 6), ("Db", 1), ("Cb", 11), ("Bb", 10)]
-ROLE_ORDER = ["kick", "kick_alt", "clap", "snare", "hat_open", "hat_closed", "ride", "crash", "bass", "hoover",
+ROLE_ORDER = ["kick", "kick_alt", "clap", "snare", "perc", "hat_open", "hat_closed", "ride", "crash", "bass", "hoover",
               "stab_minor", "stab_major", "riser", "impact", "noise_up", "noise_down"]
+FX_ROLES = ("riser", "impact", "noise_up", "noise_down")
+# kit.json "processing": how each role is meant to be used (kick and kick_alt come from the kick search).
+PROCESSING = {
+    "clap": "Transpose 0. High-pass 200 Hz. Send to PLATE. Level by ear against the kick (target: under the kick by 6 to 8 dB peak).",
+    "snare": "Roll and fills only. High-pass 150 Hz; in rolls automate Simpler volume or velocity up and a high-pass from 150 Hz to 1 kHz.",
+    "perc": "v03 track PERC, the gallop: the 16th after each kick (steps 1, 5, 9, 13 at 64 / 100), drops and peaks only. Note 60, Transpose 0. High-pass 80 Hz, low-pass 3 kHz at 24 dB (nothing in 4-16 kHz), no sends, peak 10 dB under the kick.",
+    "hat_open": "Off-beat 8th. High-pass 6 kHz. Keep the tail under an 8th (194 ms): if len20_ms is longer, 1-Shot Fade Out or Classic decay so that it is silent before the next kick. Target +7 dB above 7 kHz against the on-beat level.",
+    "hat_closed": "16ths. High-pass 7 kHz. Velocity to volume 40 to 60 % so the accents of the pattern are heard.",
+    "ride": "Peaks only. High-pass 5 kHz, 2 to 3 dB under the open hat. Converted from AIFF.",
+    "crash": "First beat after each kick-out bar. High-pass 300 Hz, send to HALL. Converted from AIFF.",
+    "bass": "Transpose and Detune as given, so MIDI 39 = Eb2 = 77.8 Hz. Mono. High-pass 30 Hz, low-pass or Saturator to taste; sidechain or volume shape so it only sounds on 16ths 3 and 4 of each beat; about 6 dB under the kick.",
+    "hoover": "Transpose and Detune as given. High-pass 150 Hz, chorus or widening above 250 Hz only, send to HALL and DELAY. The pitch movement at the start of the file is part of the sound: see pitch_settles_at_ms.",
+    "stab_minor": "Root-note MIDI. Transpose and Detune as given. High-pass 180 Hz, pumping on the off-beat 8th, send to PLATE.",
+    "stab_major": "Root-note MIDI. Transpose and Detune as given. Same chain as the minor stab so both sound like one instrument.",
+    "riser": "See transpose_to_fit to make it last a whole number of bars at 155 BPM; high-pass rising with the build; cut at the drop.",
+    "impact": "On the first beat of each drop, note 60. High-pass 30 Hz, mono below 120 Hz, send to HALL.",
+    "noise_up": "Layer under the riser in builds; high-pass 300 Hz; see transpose_to_fit.",
+    "noise_down": "After each drop entry and into breaks, note 60; high-pass 300 Hz, send to HALL.",
+}
 
 
 # ----------------------------------------------------------------------------- small helpers
@@ -799,12 +830,166 @@ def role_entry(role, src, meas, how, notes, extra=None):
     return e
 
 
+def perc_files():
+    """Core Library files that fit the role perc, best first: PERC_CAND, then by the words of PERC_WORDS."""
+    out = [p for p in PERC_CAND if p.is_file()]
+    if CORE_DRUMS.is_dir():
+        files = sorted(p for p in CORE_DRUMS.rglob("*") if p.is_file() and p.suffix.lower() in (".aif", ".aiff", ".wav"))
+        for words in PERC_WORDS:
+            out += [p for p in files if p not in out and all(
+                re.search(r"(?<![a-z0-9])(%s)(?![a-z0-9])" % w, p.stem.lower()) for w in words)]
+    return out
+
+
+def fixed_sources(perc_path, warnings):
+    """FIXED plus the role perc (--perc PATH, else the first of perc_files()), and the alternatives per role
+    (measured for comparison, never copied)."""
+    fixed, alternatives = dict(FIXED), dict(ALTERNATIVES)
+    found = perc_files()
+    src = Path(perc_path).expanduser() if perc_path else (found[0] if found else None)
+    if src is None:
+        warnings.append("perc: no 909 low tom nor 808 low conga found under %s; give a file with --perc PATH" % CORE_DRUMS)
+    else:
+        fixed["perc"] = src
+        alternatives["perc"] = [p for p in found if p != src][:2]
+    return fixed, alternatives
+
+
+def measure_fixed(role, src, alternatives, warnings, detail):
+    """A drum or FX role with a fixed source: measure it and its alternatives and print a line for each. Returns
+    (source, measurement, notes, extra), or None when the source cannot be read (a warning says why)."""
+    fx = role in FX_ROLES
+    m = safe(measure_plain, src, fx)
+    if "unreadable" in m:
+        warnings.append("%s: %s unreadable (%s)" % (role, src, m["unreadable"]))
+        return None
+    alts = []
+    for a in alternatives:
+        am = safe(measure_plain, a, fx)
+        am["source_path"] = str(a)
+        alts.append(am)
+    detail["alternatives"][role] = alts
+    extra = {"centroid_hz": m["centroid_hz"], "share_gt7k_db": m["share_gt7k_db"], "t12_ms": m["t12_ms"]}
+    notes = "One-shot: play note 60, Transpose 0."
+    if fx:
+        extra.update({k: m[k] for k in ("t_env_max_s", "env_max_at_fraction", "level_at_10%_db", "level_at_50%_db",
+                                        "level_at_90%_db", "centroid_thirds_hz")})
+        extra["length_beats_at_155"] = rnd(m["duration_s"] / BEAT, 2)
+        extra["length_bars_at_155"] = rnd(m["duration_s"] / BAR, 3)
+        if role in ("riser", "noise_up"):
+            fits = {}
+            for bars in (2, 4, 8):
+                st = 12 * math.log2(m["duration_s"] / (bars * BAR))
+                fits["%d_bars" % bars] = {"transpose_st": rnd(st, 2), "transpose": int(round(st)),
+                                          "detune_cents": rnd(100 * (st - round(st)), 0)}
+            extra["transpose_to_fit"] = fits
+            extra["start_before_drop_beats_untransposed"] = rnd(m["t_env_max_s"] / BEAT, 2)
+            notes = ("Rising one-shot. Untransposed it lasts %.2f beats at 155 BPM: either start the note that many "
+                     "beats before the target, or use transpose_to_fit so the file lasts exactly 2, 4 or 8 bars." % (
+                         m["duration_s"] / BEAT))
+    line = "%-10s %-30s dur %6.3f s peak %6.1f rms %6.1f onset %5.1f ms len20 %7.1f len30 %7.1f centroid %6.0f >7k %5.1f dB" % (
+        role, Path(src).name[:30], m["duration_s"], m["peak_dbfs"], m["rms_dbfs"], m["onset_ms"], m["len20_ms"],
+        m["len30_ms"], m["centroid_hz"], m["share_gt7k_db"])
+    if fx:
+        line += " | max at %.2f s (%.0f %%), levels 10/50/90 %% %s %s %s dB, centroid thirds %s" % (
+            m["t_env_max_s"], 100 * m["env_max_at_fraction"], m["level_at_10%_db"], m["level_at_50%_db"],
+            m["level_at_90%_db"], m["centroid_thirds_hz"])
+    print(line)
+    for am in alts:
+        if "unreadable" in am:
+            print("   alt %-30s unreadable: %s" % (Path(am["source_path"]).name[:30], am["unreadable"]))
+            continue
+        line = "   alt %-30s dur %6.3f s peak %6.1f rms %6.1f onset %5.1f ms len20 %7.1f len30 %7.1f centroid %6.0f >7k %5.1f dB" % (
+            Path(am["source_path"]).name[:30], am["duration_s"], am["peak_dbfs"], am["rms_dbfs"], am["onset_ms"],
+            am["len20_ms"], am["len30_ms"], am["centroid_hz"], am["share_gt7k_db"])
+        if fx:
+            line += " | max at %.2f s (%.0f %%), levels %s %s %s dB, centroid thirds %s" % (
+                am["t_env_max_s"], 100 * am["env_max_at_fraction"], am["level_at_10%_db"], am["level_at_50%_db"],
+                am["level_at_90%_db"], am["centroid_thirds_hz"])
+        print(line)
+    return src, m, notes, extra
+
+
+def kit_role(role, chosen, dry, warnings, detail):
+    """Collect the chosen file of a role into the kit and return its kit.json entry; the fields describe the
+    file that sits in the kit."""
+    src, meas, notes, extra = chosen[role]
+    name, how = collect(role, src, dry)
+    if not dry:
+        fin = measure_plain(KIT / name)
+        for k in ("sample_rate", "channels", "duration_s", "peak_dbfs", "rms_dbfs"):
+            if meas.get(k) is not None and fin[k] != meas[k] and abs(fin[k] - meas[k]) > 0.02:
+                warnings.append("%s: %s differs after collection (%s -> %s)" % (role, k, meas[k], fin[k]))
+            meas[k] = fin[k]
+    detail["roles"][role] = {k: v for k, v in meas.items() if k != "after_transposition"}
+    return role_entry(role, src, meas, how, notes, extra)
+
+
+def write_json(path, obj, **kw):
+    """Write through a temporary file, so that an interrupted run leaves the old file whole."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=True, **kw) + "\n")
+    os.replace(tmp, path)
+
+
+def add_roles(args, wanted):
+    """--roles (v03): measure and collect only the named roles with a fixed source (FIXED, and perc) and merge them
+    into the kit.json and kit_detail.json already in the kit folder. The kick search and the tonal choices are not
+    run again: every other role, file and number of the kit stays as it is."""
+    kit_file, detail_file = KIT / "kit.json", KIT / "kit_detail.json"
+    if not kit_file.is_file():
+        print("ERROR: %s is missing: run kit_prep.py once without --roles first" % kit_file)
+        return 2
+    kit = json.loads(kit_file.read_text())
+    detail = json.loads(detail_file.read_text()) if detail_file.is_file() else {}
+    detail.setdefault("roles", {})
+    detail.setdefault("alternatives", {})
+    warnings = []
+    fixed, alternatives = fixed_sources(args.perc, warnings)
+    unknown = [r for r in wanted if r not in fixed]
+    if unknown:
+        print("ERROR: --roles takes roles with a fixed source (%s), not %s" % (
+            ", ".join(r for r in ROLE_ORDER if r in fixed), ", ".join(unknown)))
+        for w in warnings:
+            print("  ", w)
+        return 2
+    chosen = {}
+    for role in wanted:
+        got = measure_fixed(role, fixed[role], alternatives.get(role, []), warnings, detail)
+        if got:
+            chosen[role] = got
+    new = {r: kit_role(r, chosen, args.dry_run, warnings, detail) for r in ROLE_ORDER if r in chosen}
+    print("WARNINGS:", warnings)
+    failed = [r for r in wanted if r not in chosen]
+    if args.dry_run:
+        print("dry run: nothing written; a run would add or replace %s in %s" % (", ".join(new) or "no role", kit_file))
+        return 2 if failed else 0
+    if new:
+        old = kit.get("roles", {})
+        order = ROLE_ORDER + [r for r in old if r not in ROLE_ORDER]
+        kit["roles"] = {r: new[r] if r in new else old[r] for r in order if r in new or r in old}
+        kit.setdefault("processing", {}).update({r: PROCESSING[r] for r in new if r in PROCESSING})
+        kit["warnings"] = [w for w in kit.get("warnings", []) if w.split(":")[0] not in wanted] + warnings
+        write_json(kit_file, kit)
+        write_json(detail_file, detail, default=str)
+        print("updated", kit_file, "and", detail_file, "(roles %s; the others unchanged)" % ", ".join(new))
+        for role, r in new.items():
+            print("  %-11s <- %s (%s)" % (r["file"], r["source_path"], r["collected"]))
+    return 2 if failed else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="measure and print, write nothing")
     ap.add_argument("--all-kicks", action="store_true", help="also scan every kick of the three kick folders")
     ap.add_argument("--top", type=int, default=24, help="how many kicks get the fade / drive search")
+    ap.add_argument("--perc", help="source file of the role perc (default: the 909 low tom of the Core Library, "
+                                   "else its 808 low conga)")
+    ap.add_argument("--roles", help="comma-separated roles with a fixed source (e.g. perc): measure and collect only "
+                                    "these and merge them into the existing kit.json")
     args = ap.parse_args()
+    if args.roles:
+        return add_roles(args, [r.strip() for r in args.roles.split(",") if r.strip()])
     warnings = []
     detail = {"kicks": [], "roles": {}, "alternatives": {}}
 
@@ -938,92 +1123,19 @@ def main():
                      m["simpler_detune_cents"], cost))
         chosen[role] = (m["source_path"], m, notes, {"after_transposition": rows, "voicing": m["voicing"]})
 
-    # ---- drums and FX with a fixed source
-    for role, src in FIXED.items():
-        fx = role in ("riser", "impact", "noise_up", "noise_down")
-        m = safe(measure_plain, src, fx)
-        if "unreadable" in m:
-            warnings.append("%s: %s unreadable (%s)" % (role, src, m["unreadable"]))
-            continue
-        alts = []
-        for a in ALTERNATIVES.get(role, []):
-            am = safe(measure_plain, a, fx)
-            am["source_path"] = str(a)
-            alts.append(am)
-        detail["alternatives"][role] = alts
-        extra = {"centroid_hz": m["centroid_hz"], "share_gt7k_db": m["share_gt7k_db"], "t12_ms": m["t12_ms"]}
-        notes = "One-shot: play note 60, Transpose 0."
-        if fx:
-            extra.update({k: m[k] for k in ("t_env_max_s", "env_max_at_fraction", "level_at_10%_db", "level_at_50%_db",
-                                            "level_at_90%_db", "centroid_thirds_hz")})
-            extra["length_beats_at_155"] = rnd(m["duration_s"] / BEAT, 2)
-            extra["length_bars_at_155"] = rnd(m["duration_s"] / BAR, 3)
-            if role in ("riser", "noise_up"):
-                fits = {}
-                for bars in (2, 4, 8):
-                    st = 12 * math.log2(m["duration_s"] / (bars * BAR))
-                    fits["%d_bars" % bars] = {"transpose_st": rnd(st, 2), "transpose": int(round(st)),
-                                              "detune_cents": rnd(100 * (st - round(st)), 0)}
-                extra["transpose_to_fit"] = fits
-                extra["start_before_drop_beats_untransposed"] = rnd(m["t_env_max_s"] / BEAT, 2)
-                notes = ("Rising one-shot. Untransposed it lasts %.2f beats at 155 BPM: either start the note that many "
-                         "beats before the target, or use transpose_to_fit so the file lasts exactly 2, 4 or 8 bars." % (
-                             m["duration_s"] / BEAT))
-        chosen[role] = (src, m, notes, extra)
-        line = "%-10s %-30s dur %6.3f s peak %6.1f rms %6.1f onset %5.1f ms len20 %7.1f len30 %7.1f centroid %6.0f >7k %5.1f dB" % (
-            role, Path(src).name[:30], m["duration_s"], m["peak_dbfs"], m["rms_dbfs"], m["onset_ms"], m["len20_ms"],
-            m["len30_ms"], m["centroid_hz"], m["share_gt7k_db"])
-        if fx:
-            line += " | max at %.2f s (%.0f %%), levels 10/50/90 %% %s %s %s dB, centroid thirds %s" % (
-                m["t_env_max_s"], 100 * m["env_max_at_fraction"], m["level_at_10%_db"], m["level_at_50%_db"],
-                m["level_at_90%_db"], m["centroid_thirds_hz"])
-        print(line)
-        for am in alts:
-            if "unreadable" in am:
-                print("   alt %-30s unreadable: %s" % (Path(am["source_path"]).name[:30], am["unreadable"]))
-                continue
-            line = "   alt %-30s dur %6.3f s peak %6.1f rms %6.1f onset %5.1f ms len20 %7.1f len30 %7.1f centroid %6.0f >7k %5.1f dB" % (
-                Path(am["source_path"]).name[:30], am["duration_s"], am["peak_dbfs"], am["rms_dbfs"], am["onset_ms"],
-                am["len20_ms"], am["len30_ms"], am["centroid_hz"], am["share_gt7k_db"])
-            if fx:
-                line += " | max at %.2f s (%.0f %%), levels %s %s %s dB, centroid thirds %s" % (
-                    am["t_env_max_s"], 100 * am["env_max_at_fraction"], am["level_at_10%_db"], am["level_at_50%_db"],
-                    am["level_at_90%_db"], am["centroid_thirds_hz"])
-            print(line)
+    # ---- drums and FX with a fixed source (v03: and the perc)
+    fixed, alternatives = fixed_sources(args.perc, warnings)
+    for role, src in fixed.items():
+        got = measure_fixed(role, src, alternatives.get(role, []), warnings, detail)
+        if got:
+            chosen[role] = got
 
     # ---- collect and write
-    roles = {}
-    for role in ROLE_ORDER:
-        if role not in chosen:
-            continue
-        src, meas, notes, extra = chosen[role]
-        name, how = collect(role, src, args.dry_run)
-        if not args.dry_run:                                  # the fields describe the file that sits in the kit
-            fin = measure_plain(KIT / name)
-            for k in ("sample_rate", "channels", "duration_s", "peak_dbfs", "rms_dbfs"):
-                if meas.get(k) is not None and fin[k] != meas[k] and abs(fin[k] - meas[k]) > 0.02:
-                    warnings.append("%s: %s differs after collection (%s -> %s)" % (role, k, meas[k], fin[k]))
-                meas[k] = fin[k]
-        roles[role] = role_entry(role, src, meas, how, notes, extra)
-        detail["roles"][role] = {k: v for k, v in meas.items() if k != "after_transposition"}
-
+    roles = {role: kit_role(role, chosen, args.dry_run, warnings, detail) for role in ROLE_ORDER if role in chosen}
     processing = {
         "kick": roles.get("kick", {}).get("processing"),
         "kick_alt": roles.get("kick_alt", {}).get("processing"),
-        "clap": "Transpose 0. High-pass 200 Hz. Send to PLATE. Level by ear against the kick (target: under the kick by 6 to 8 dB peak).",
-        "snare": "Roll and fills only. High-pass 150 Hz; in rolls automate Simpler volume or velocity up and a high-pass from 150 Hz to 1 kHz.",
-        "hat_open": "Off-beat 8th. High-pass 6 kHz. Keep the tail under an 8th (194 ms): if len20_ms is longer, 1-Shot Fade Out or Classic decay so that it is silent before the next kick. Target +7 dB above 7 kHz against the on-beat level.",
-        "hat_closed": "16ths. High-pass 7 kHz. Velocity to volume 40 to 60 % so the accents of the pattern are heard.",
-        "ride": "Peaks only. High-pass 5 kHz, 2 to 3 dB under the open hat. Converted from AIFF.",
-        "crash": "First beat after each kick-out bar. High-pass 300 Hz, send to HALL. Converted from AIFF.",
-        "bass": "Transpose and Detune as given, so MIDI 39 = Eb2 = 77.8 Hz. Mono. High-pass 30 Hz, low-pass or Saturator to taste; sidechain or volume shape so it only sounds on 16ths 3 and 4 of each beat; about 6 dB under the kick.",
-        "hoover": "Transpose and Detune as given. High-pass 150 Hz, chorus or widening above 250 Hz only, send to HALL and DELAY. The pitch movement at the start of the file is part of the sound: see pitch_settles_at_ms.",
-        "stab_minor": "Root-note MIDI. Transpose and Detune as given. High-pass 180 Hz, pumping on the off-beat 8th, send to PLATE.",
-        "stab_major": "Root-note MIDI. Transpose and Detune as given. Same chain as the minor stab so both sound like one instrument.",
-        "riser": "See transpose_to_fit to make it last a whole number of bars at 155 BPM; high-pass rising with the build; cut at the drop.",
-        "impact": "On the first beat of each drop, note 60. High-pass 30 Hz, mono below 120 Hz, send to HALL.",
-        "noise_up": "Layer under the riser in builds; high-pass 300 Hz; see transpose_to_fit.",
-        "noise_down": "After each drop entry and into breaks, note 60; high-pass 300 Hz, send to HALL.",
+        **PROCESSING,
     }
     for r in roles.values():
         r.pop("processing", None)

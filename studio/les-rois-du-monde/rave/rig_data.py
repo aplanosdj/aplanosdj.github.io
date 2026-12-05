@@ -34,7 +34,7 @@ PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
 KIT_DIR = PROJECT / "Samples/Imported/kit"
 REPORT = PROJECT / "Samples/Imported/rig_report.json"
 
-TRACKS = ["KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "BASS OFF", "BASS OCT", "ACID", "LEAD",
+TRACKS = ["KICK", "CLAP", "HAT OFF", "HAT 16", "RIDE", "CRASH", "ROLL", "PERC", "BASS OFF", "BASS OCT", "ACID", "LEAD",
           "STAB m", "STAB M", "HOOVER", "ARP", "PAD", "RISER", "IMPACT", "NOISE",
           "VOX REFRAIN", "VOX HOOK A", "VOX HOOK B", "VOX FX"]
 RETURNS = ["HALL", "DELAY", "PLATE"]
@@ -189,7 +189,12 @@ def SMP(name, role, mode, vel=0, env=None, fade_out="20 ms", end=None, tune=TUNE
 
 def EQ(name, hp=None, bells=(), shelf=None, lp=None, hp_slope=48, lp_slope=48, note=""):
     """EQ Eight: band 1 high-pass, bands 2-5 bells (freq Hz, gain dB, Q), band 7 high shelf (freq, gain),
-    band 8 low-pass. Bands that are not named keep Live's defaults (flat)."""
+    band 8 low-pass. Bands that are not named keep Live's defaults (flat). EQ Eight's cut filters are 12 or 48 dB
+    per octave: lp_slope 24 puts a second 12 dB low-pass at the same frequency on band 6 (-6 dB at `lp`)."""
+    if lp and lp_slope == 24:
+        p = EQ(name, hp, bells, shelf, lp, hp_slope, 12, note)["params"]
+        p.update({"6 Filter On A": ON, "6 Filter Type A": "Low Pass 12dB", "6 Frequency A": hz(lp)})
+        return D("EQ Eight", name, p, note=note)
     p = {}
     if hp:
         p.update({"1 Filter On A": ON, "1 Filter Type A": "High Pass %ddB" % hp_slope, "1 Frequency A": hz(hp)})
@@ -373,6 +378,18 @@ RIG = {
         ],
         "mix": mix(-7, "snare", HALL=-18, PLATE=-14),   # r 2.1: 6 to 8 dB under the kick at the end of the roll
     },
+    "PERC": {      # v03 (arrangement review c.2, d.2): the gallop, the 16th after each kick, at velocity 64 and 100
+        "chain": [
+            SMP("PERC SMP", "perc", ONE_SHOT, vel=40,
+                note="kit role perc: the 909 low tom (909 Core Kit pad G#1), else the 808 low conga; nothing "
+                     "metallic. Played as it is, as the other drums (Transpose 0); Vol < Vel 40 % as the ride, whose "
+                     "100 / 70 pattern is close to the gallop's 100 / 64"),
+            EQ("PERC EQ", hp=80, lp=3000, lp_slope=24,
+               note="v03 review d.2: high-pass 80 Hz (clear of the kick and bass), low-pass 3 kHz at 24 dB: "
+                    "nothing in 4-16 kHz"),
+        ],
+        "mix": mix(-10, "perc"),                     # peak 10 dB under the kick peak (Reynea's perc -10.3 dB re kick);
+    },                                               # no send: dry, as the review asks
     # ============================================================== BASS
     "BASS OFF": {
         "chain": [

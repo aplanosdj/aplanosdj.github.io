@@ -1096,14 +1096,16 @@ def self_checks(parts, pl, key_shift: int):
                 bad.append(f"{name}: sounds in the silent bar {bar}")
 
     # 9. hats, ride, bass and stabs run on through a kick-out bar (the fill of the ROLL sits on top, except
-    #    before a full chorus, where the roll keeps quiet for the 2 beats before the pick-up)
+    #    before a full chorus, where the roll keeps quiet for the 2 beats before the pick-up). v03: a fill or roll
+    #    stage holds every note of its table that does not start inside a clear window (VOX_CLEAR)
+    clear = vox_clear(pl)
     for bar in [b for b in KICK_OUT_BARS if b not in SILENT_BARS]:
         for names in (["HAT OFF"], ["HAT 16"], ["RIDE"], ["BASS OCT"], ["ACID"], ["STAB m", "STAB M"]):
             n0, n1 = (sum(1 for name in names for _, t, _, _ in parts[name] if beat(b) <= t < beat(b + 1))
                       for b in (bar - 1, bar))
             if bool(n0) != bool(n1) and bar not in BASS_REST_BARS:
                 bad.append(f"{names[0]}: {'stops' if n0 else 'starts'} in the kick-out bar {bar}")
-        want = len(FILL) if bar in FILL_BARS else 0
+        want = sum(1 for st, _ in FILL if not starts_in(beat(bar, st), clear)) if bar in FILL_BARS else 0
         if sum(1 for _, t, _, _ in parts["ROLL"] if beat(bar) <= t < beat(bar + 1)) != want:
             bad.append(f"ROLL: the kick-out bar {bar} should hold {want} fill notes")
     for bar in CHORUS_BARS:
@@ -1111,22 +1113,65 @@ def self_checks(parts, pl, key_shift: int):
             bad.append(f"ROLL: sounds in the 2 beats before the pick-up of the chorus at bar {bar}")
     for (a, b, n) in [x for stages in ROLLS.values() for x in stages]:
         got = sum(1 for _, t, _, _ in parts["ROLL"] if beat(a) <= t < beat(b + 1))
-        if got != (b - a + 1) * 4 * n:
-            bad.append(f"ROLL: bars {a}-{b} hold {got} notes, {(b - a + 1) * 4 * n} expected")
+        want = sum(1 for i in range((b - a + 1) * 4 * n) if not starts_in(beat(a) + i / n, clear))
+        if got != want:
+            bad.append(f"ROLL: bars {a}-{b} hold {got} notes, {want} expected (the notes outside VOX_CLEAR)")
 
-    # 10. FX: risers 17 beats before the drops, crash and impact after every kick-out bar and at bar 9
+    # 10. FX: the drop risers, the crash after every kick-out bar and at bar 9, the impact on IMPACT_ONLY (v03; v02:
+    #     with the crash)
     riser = {(round(t, 4), d) for _, t, d, _ in parts["RISER"]}
     for bar, n in RISERS:
         if (round(beat(bar) - n, 4), float(n)) not in riser:
-            bad.append(f"RISER into bar {bar} missing")
-    for name in ("CRASH", "IMPACT"):
+            bad.append(f"RISER into bar {bar} missing (inside a clear window?)")
+    for name, bars in (("CRASH", [9] + [k + 1 for k in KICK_OUT_BARS]), ("IMPACT", IMPACT_ONLY)):
         starts = {round(t, 4) for _, t, _, _ in parts[name]}
-        bad += [f"{name} missing at bar {b}" for b in [9] + [k + 1 for k in KICK_OUT_BARS] if beat(b) not in starts]
+        bad += [f"{name} missing at bar {b}" for b in bars if beat(b) not in starts]
+    if len(parts["IMPACT"]) != len(IMPACT_ONLY) or not set(IMPACT_ONLY) <= set(IMPACT_BARS):
+        bad.append("IMPACT: only on IMPACT_ONLY, which takes bars of IMPACT_BARS (with a crash)")
+
+    # 11. v03: the noise before the words is gone. No ROLL note starts, and no NOISE, RISER or IMPACT sounds, inside
+    #     a clear window (VOX_CLEAR); every NOISE_SWEEPS entry is there (the generators drop what would be inside)
+    for name in ("ROLL", "NOISE", "RISER", "IMPACT"):
+        for _, t, d, _ in parts[name]:
+            hit = starts_in(t, clear) if name == "ROLL" else sounds_in(t, d, clear)
+            bad += [f"{name}: note at bar {t / 4 + 1:g} inside the clear window of {p['phrase_id']} (bar {p['bar']})"
+                    for p in hit]
+    noise = {(round(t, 4), d) for _, t, d, _ in parts["NOISE"]}
+    bad += [f"NOISE into bar {bar} missing (inside a clear window?)" for bar, n in NOISE_SWEEPS.items()
+            if (round(beat(bar) - n, 4), float(n)) not in noise]
+    return bad
+
+
+def rig_data():
+    """rave/rig_data.py (the sound of the set: devices and their static values), imported when first needed."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    return __import__("rig_data")
+
+
+def automation_problems():
+    """AUTOMATION names a device and parameter of rig_data.py's chain for that track, holds its static value
+    outside the ramps, and its ramps lie in the song, in order, without overlap."""
+    bad = []
+    rig = rig_data().RIG
+    for track, device, param, curve, hold, ramps in AUTOMATION:
+        label = f"AUTOMATION {track} / {device} / {param}"
+        dev = next((d for d in rig.get(track, {}).get("chain", []) if d["name"] == device), None)
+        key = next((k for k in (dev or {}).get("params", {}) if param in k.split("|")), None)
+        if track not in MIDI_TRACKS or dev is None or key is None:
+            bad.append(f"{label}: no such track, device or parameter in rig_data.py")
+        elif dev["params"][key] != hold:
+            bad.append(f"{label}: holds {hold}, rig_data.py sets {dev['params'][key]}")
+        if curve not in ("lin", "log"):
+            bad.append(f"{label}: curve {curve!r}")
+        ends = [1] + [x for a, b, *_ in ramps for x in (a, b + 1)] + [TOTAL_BARS + 1]
+        if any(y < x for x, y in zip(ends, ends[1:])) or any(b < a for a, b, *_ in ramps):
+            bad.append(f"{label}: ramps out of order, overlapping or outside bars 1-{TOTAL_BARS}")
     return bad
 
 
 def als_checks(path):
-    """The written set: gzip XML, the 23 tracks of SPEC in order with exact names, 3 returns, tempo 155, one
+    """The written set: gzip XML, the 24 tracks of SPEC in order with exact names, 3 returns, tempo 155, one
     locator per section, clips named '<SECTION> <TRACK>' with every note inside. Returns problems."""
     bad = []
     try:
@@ -1198,8 +1243,11 @@ def song_json(parts, pl, key_shift: int):
                    for bar in range(1, TOTAL_BARS + 1) for h in (0, 1)],
         "kick_out_bars": KICK_OUT_BARS, "no_kick": NO_KICK, "no_bass": NO_BASS,
         "bass_rest_bars": BASS_REST_BARS, "silent_bars": SILENT_BARS,
-        "impact_bars": IMPACT_BARS, "crash_extra_bars": CRASH_EXTRA,
+        "impact_bars": IMPACT_BARS, "crash_extra_bars": CRASH_EXTRA, "impact_only_bars": IMPACT_ONLY,
         "risers": [dict(target_bar=b, start_beat=beat(b) - n, beats=n) for b, n in RISERS],
+        "noise_sweeps": [dict(target_bar=b, start_beat=beat(b) - n, beats=n) for b, n in NOISE_SWEEPS.items()],
+        "fill_bars": FILL_BARS,
+        "vox_clear": {k: list(v) for k, v in VOX_CLEAR.items()},
         "tracks": [dict(index=i, name=name, group=group, kind=kind, tonal=tonal)
                    for i, (group, name, kind, tonal, _) in enumerate(TRACKS)],
         "returns": [r[0] for r in RETURNS],
@@ -1218,6 +1266,26 @@ def song_json(parts, pl, key_shift: int):
                      bars=[[dict(step=st, note=note_name(midi(n) + key_shift), midi=midi(n) + key_shift, steps=length)
                             for st, n, length in bar] for bar in RIFF]),
     }
+
+
+def automation_plan():
+    """AUTOMATION in the plan format of resolve_plan.py: one lane per row, segments from bar 1 to bar 220 (to_bar
+    exclusive, the end of the set with its tail), the static value held between the ramps, values as Live displays
+    them ("400 Hz"). resolve_plan.py turns it into internal values on the Mac, automate.py writes it into a copy."""
+    end = TOTAL_BARS + TAIL_BARS + 1
+    lanes = []
+    for track, device, param, curve, hold, ramps in AUTOMATION:
+        segs, at = [], 1
+        for a, b, v0, v1 in ramps:
+            if a > at:
+                segs.append({"from_bar": at, "to_bar": a, "a": hold, "b": hold})
+            segs.append({"from_bar": a, "to_bar": b + 1, "a": v0, "b": v1})
+            at = b + 1
+        segs.append({"from_bar": at, "to_bar": end, "a": hold, "b": hold})
+        why = "; ".join(f"{v0} -> {v1} over bars {a}-{b}" for a, b, v0, v1 in ramps) + f"; {hold} elsewhere"
+        lanes.append({"track": track, "device": device, "param": param, "curve": curve, "segments": segs,
+                      "why": f"song.py AUTOMATION (v03 review c.2, e.17): {why}"})
+    return {"lanes": lanes, "static_changes": []}
 
 
 def print_summary(parts, pl):
@@ -1243,18 +1311,19 @@ def print_summary(parts, pl):
 
 
 def build(out_dir=None, key_shift: int = KEY_SHIFT, check_only: bool = False):
-    """Run every self-check, then write rave_base.als and rave_song.json into out_dir (default ../build).
-    With check_only the summary is printed and the set only goes to a temporary folder. Any problem stops
-    the build before a file is replaced (exit status 1)."""
+    """Run every self-check, then write rave_base.als, rave_song.json and automation_plan.json into out_dir
+    (default ../build). With check_only the summary is printed and the set only goes to a temporary folder. Any
+    problem stops the build before a file is replaced (exit status 1)."""
     pl = placements()
     parts = generate(key_shift)
     if check_only:
         print_summary(parts, pl)
     problems = self_checks(parts, pl, key_shift)
+    plan = automation_plan()
 
     out = Path(tempfile.mkdtemp(prefix="rave_song_")) if check_only else Path(out_dir or REPO / "build")
     out.mkdir(parents=True, exist_ok=True)
-    set_path, json_path = out / "rave_base.als", out / "rave_song.json"
+    set_path, json_path, plan_path = out / "rave_base.als", out / "rave_song.json", out / "automation_plan.json"
     tmp = out / "rave_base.als.tmp"
     if not problems:
         write_als(tmp, parts)
@@ -1277,8 +1346,10 @@ def build(out_dir=None, key_shift: int = KEY_SHIFT, check_only: bool = False):
         return None
     os.replace(tmp, set_path)
     json_path.write_text(json.dumps(song_json(parts, pl, key_shift), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    plan_path.write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"wrote {set_path}  ({n_clips} clips, {n_notes} notes, tempo {TEMPO:g}, {TOTAL_BARS} + {TAIL_BARS} bars)")
     print(f"wrote {json_path}  ({len(pl)} vocal placements)")
+    print(f"wrote {plan_path}  ({len(plan['lanes'])} lane(s), displayed values: run resolve_plan.py on the Mac)")
     return set_path, json_path
 
 

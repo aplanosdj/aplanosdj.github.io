@@ -72,9 +72,12 @@ class Rel:
 
 
 # (track, device display name, {parameter as Live shows it: value as Live displays it}); {"raw": x, "expect": text}
-# sets an internal value (whole semitones, as v02_pass.py) whose display must then read `expect`
+# sets an internal value (whole semitones, as v02_pass.py) whose display must then read `expect`. Where a frequency
+# is a low-pass of an EQ Eight band, the band's switch and type are restated with their v02 values: the values stay
+# absolute, and --check shows that band 8 really is that low-pass before its frequency is moved.
 ROLL = [
-    ("ROLL", "ROLL EQ", {"8 Frequency A": "4 kHz"}),                       # Low Pass 12dB since v02; v02 5.5 kHz
+    ("ROLL", "ROLL EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 12dB",   # both as v02_pass.py TOP
+                         "8 Frequency A": "4 kHz"}),                                  # v02 5.5 kHz
     ("ROLL", "ROLL SMP", {"Transpose": {"raw": -5, "expect": "-5 st"}}),   # v02 0 st: a 4th lower, darker
 ]
 NOISE = [
@@ -84,7 +87,8 @@ NOISE = [
 IMPACT = [("IMPACT", "IMPACT WIDTH", {"Stereo Width": "100 %"})]          # v02 140 %
 HALL = [
     ("HALL", "HALL VERB", {"Decay Time": "2 s"}),                          # v02 3 s
-    ("HALL", "HALL EQ", {"8 Frequency A": "5 kHz"}),                       # Low Pass 48dB; v02 6 kHz (v02_pass)
+    ("HALL", "HALL EQ", {"8 Filter On A": "On", "8 Filter Type A": "Low Pass 48dB",   # both as rig_data.py
+                         "8 Frequency A": "5 kHz"}),                                  # v02 6 kHz (v02_pass.py)
 ]
 PAD = [("PAD", "PAD WIDTH", {"Stereo Width": "110 %"})]                   # v02 140 %
 LEAD = []          # the lead's values: designed elsewhere, from the producer's fragment (lead_b section 7.1)
@@ -110,11 +114,15 @@ FADERS = {
 # What v02 left in the parameters above (rig_data.py, or v02_pass.py where it changed them); read by --check only.
 # NOISE EQ band 8 has no v02 value here: rig_data.py leaves that band at Live's default.
 V02 = {
+    ("ROLL", "ROLL EQ", "8 Filter On A"): "On",
+    ("ROLL", "ROLL EQ", "8 Filter Type A"): "Low Pass 12dB",
     ("ROLL", "ROLL EQ", "8 Frequency A"): "5.5 kHz",
     ("ROLL", "ROLL SMP", "Transpose"): "0 st",                     # kit_prep: drums play untransposed
     ("NOISE", "NOISE WIDTH", "Stereo Width"): "140 %",
     ("IMPACT", "IMPACT WIDTH", "Stereo Width"): "140 %",
     ("HALL", "HALL VERB", "Decay Time"): "3 s",
+    ("HALL", "HALL EQ", "8 Filter On A"): "On",
+    ("HALL", "HALL EQ", "8 Filter Type A"): "Low Pass 48dB",
     ("HALL", "HALL EQ", "8 Frequency A"): "6 kHz",
     ("PAD", "PAD WIDTH", "Stereo Width"): "140 %",
     ("ACID", "ACID 303", "LP Res"): 0.55,
