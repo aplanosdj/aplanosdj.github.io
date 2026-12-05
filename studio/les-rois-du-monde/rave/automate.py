@@ -27,7 +27,20 @@ clamped to the stored range. The lane is refused when
     nothing in the stored unit; a level ramp is "lin").
 "lin" means linear in displayed dB: a ramp between two levels is written as points at least every beat and
 every dB (no closer than 1/64 beat), so the level moves linearly in dB whatever Live does between two points;
-"-inf dB" counts as -70 dB there. A step is two events at one time, as for any lane.
+"-inf dB" counts as -70 dB there. A step is two events at one time, as for any lane. A ramp steeper than 64 dB per
+beat cannot keep 1 dB steps 1/64 beat apart: it is written with bigger steps and a "note" line says so.
+
+FREQUENCY lanes (HZ_TAGS: Drift "LP Freq", Wavetable "Flt 1 Freq") are the other exception. The set stores these
+cutoffs in Hz (the producer's v03a: Drift Filter_Frequency 599.512024 in [19.9999981, 19999.9961], Wavetable
+Voice_Filter1_Frequency in [19.9999981, 20479.998]) while Live's object model gives 0-1, so no stored value can
+match Live's (match_param: "0 parameters match"). When the parameter's stored range is its range in Hz (HZ_TAGS),
+the values come from what Live DISPLAYED, as for a MIXER lane: `shown` and `current_shown`, "600 Hz" or
+"3.00 kHz", clamped to the stored range; `current`, `min`, `max`, `a`, `b`, `interp` and `via` are not used. The
+lane is refused when the file's Manual is more than 1 % away from current_shown, when a displayed value is missing,
+not in Hz or kHz, or outside the stored range, and when a ramp's lane has a curve other than "log". A "log" ramp is
+geometric in Hz (even in octaves), with points at least every beat and every semitone (no closer than 1/64 beat).
+A parameter of HZ_TAGS stored on Live's own scale goes the usual way below, as before; stored in another range in
+Hz, it is refused (check the set, then HZ_TAGS).
 
 Envelope format as Live writes it: first event at Time -63072000, FloatEvent in stored units, a sudden change
 as two events at the same time. Standard library only.
@@ -49,8 +62,17 @@ PROJECT = Path.home() / "Music/Les Rois du Monde - Rave Edit Project"
 # tools/als.py VOL_MIN, VOL_MAX).
 GAIN_RANGE = {"send": (0.0003162277571, 1.0), "volume": (0.0003162277571, 1.99526238)}
 DB_STEP, BEAT_STEP, MIN_GAP = 1.0, 1.0, 1.0 / 64     # a level ramp: a point every dB and every beat at least
+ST_STEP = 1.0                                        # a frequency ramp: a point every semitone (and beat) at least
 LEVEL = re.compile(r"([-+]?(?:\d+(?:\.\d*)?|\.\d+))\s*dB", re.I)
 NO_LEVEL = re.compile(r"-\s*inf\s*dB", re.I)
+FREQ = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*(k?)Hz", re.I)
+# A filter cutoff the set stores in Hz while Live's object model reports it on 0-1: (device XML tag, parameter name
+# in Live) -> (path of the parameter element in the device, its MidiControllerRange in Hz). Read in the producer's
+# v03a set saved by Live 12.4.16 (Live displays the same ranges: "20.0 Hz .. 20.0 kHz", "20.0 Hz .. 20.5 kHz");
+# tools/live/rois_automation.py wrote these two paths in Hz too.
+HZ_TAGS = {("Drift", "LP Freq"): ("Filter_Frequency", (19.9999981, 19999.9961)),
+           ("InstrumentVector", "Flt 1 Freq"): ("Voice_Filter1_Frequency", (19.9999981, 20479.998))}
+HZ_TOL = 0.01          # the file's Manual against current_shown (Live shows 3 digits: at worst 0.5 % off)
 
 
 def amt(db):
@@ -88,13 +110,14 @@ def tracks(ls):
 
 
 def return_ids(ls):
-    """Return track name (without letter prefix) -> index of its send."""
+    """Return track name (without letter prefix) -> index of its send; None for a name two returns share
+    (resolve_plan.py takes the first one in Live, so which send is meant cannot be told)."""
     names = []
     for tr in ls.find("Tracks"):
         if tr.tag == "ReturnTrack":
             n = tr.find("Name/EffectiveName").get("Value")
             names.append(n[2:] if len(n) > 2 and n[1] == "-" else n)
-    return {n: i for i, n in enumerate(names)}
+    return {n: i if names.count(n) == 1 else None for i, n in enumerate(names)}
 
 
 def devices(tr):
@@ -150,6 +173,24 @@ def match_param(dev, lane):
     return hits[0]
 
 
+def hz_param(dev, name):
+    """(element, None) of a parameter of HZ_TAGS that the set stores in Hz (its stored range is the one in HZ_TAGS);
+    (None, None) when the lane goes the usual way (not in HZ_TAGS, or stored on another scale, such as Live's 0-1);
+    (None, error) when it is stored in another range in Hz."""
+    spec = HZ_TAGS.get((dev.tag, name))
+    e = dev.find(spec[0]) if spec else None
+    r = e.find("MidiControllerRange") if e is not None else None
+    if r is None or e.find("AutomationTarget") is None or e.find("Manual") is None:
+        return None, None
+    lo, hi = float(r.find("Min").get("Value")), float(r.find("Max").get("Value"))
+    if math.isclose(lo, spec[1][0], rel_tol=1e-6) and math.isclose(hi, spec[1][1], rel_tol=1e-6):
+        return e, None
+    if lo >= 1.0:
+        return None, (f"{dev.tag}/{spec[0]} is stored in [{lo}, {hi}] Hz, not in the range HZ_TAGS gives it "
+                      f"{list(spec[1])}: check the set, then HZ_TAGS")
+    return None, None
+
+
 def fmt(v):
     return f"{float(v):.10g}"
 
@@ -165,10 +206,25 @@ def envelope_xml(env_id, pointee, pre, pts):
         f'</Automation></AutomationEnvelope>')
 
 
-def points(segments, level=False):
+def steep_note(s, beats, size, n, unit):
+    """A line about a ramp of `size` units (dB or semitones) over `beats` that MIN_GAP allows only n steps."""
+    r = (10.0 ** (size / 20.0) if unit == "dB" else 2.0 ** (size / 12.0)) ** (1.0 / n)   # ratio of one step
+    k = (r - 1.0) / math.log(r)               # linear interpolation in the stored unit between two points: worst
+    off = math.log(k) - (k - 1.0) / (r - 1.0) * math.log(r)   # distance from the line, in nepers, at u = (k-1)/(r-1)
+    off *= 20.0 / math.log(10.0) if unit == "dB" else 12.0 / math.log(2.0)
+    top = (DB_STEP if unit == "dB" else ST_STEP) / MIN_GAP
+    return (f"the ramp at bars {s['from_bar']}-{s['to_bar']} ({size:.1f} {unit} in {beats:g} beat) is steeper than "
+            f"{top:g} {unit} per beat: {n} step{'s' if n > 1 else ''} of {size / n:.2f} {unit}, {beats / n:.4g} beat "
+            f"apart; between two points, a line in the stored unit leaves the curve by up to {off:.2f} {unit}")
+
+
+def points(segments, level=False, hz=False, notes=None):
     """Segments [{from_bar, to_bar, a, b, interp, via}] (bars from 1, to_bar exclusive) -> (pre, [(beat, value)]).
     level=True: a and b are mixer levels (linear gains); a ramp moves linearly in dB, with a point at least every
-    BEAT_STEP beat and every DB_STEP dB, never closer than MIN_GAP beat (interp is not read)."""
+    BEAT_STEP beat and every DB_STEP dB. hz=True: a and b are frequencies in Hz; a ramp is geometric (even in
+    octaves), with a point at least every BEAT_STEP beat and every ST_STEP semitone. In both cases points are never
+    closer than MIN_GAP beat and interp is not read; a ramp too steep for that gets bigger steps, and a line about it
+    goes into `notes` (a list) when one is given."""
     pts = []
     for s in segments:
         t0, t1 = (s["from_bar"] - 1) * 4.0, (s["to_bar"] - 1) * 4.0
@@ -189,10 +245,14 @@ def points(segments, level=False):
                 pts.append((t0, a))                # jump
         if b != a:
             kind = s.get("interp", "lin")
-            if level:
+            if level or hz:
+                size = abs(20.0 * math.log10(b / a)) / DB_STEP if level else abs(12.0 * math.log2(b / a)) / ST_STEP
                 n = max(1, math.ceil((t1 - t0) / BEAT_STEP - 1e-9),
-                        min(math.ceil(abs(20.0 * math.log10(b / a)) / DB_STEP - 1e-6), int((t1 - t0) / MIN_GAP)))
+                        min(math.ceil(size - 1e-6), int((t1 - t0) / MIN_GAP)))
                 pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n)] + [(t1, b)]
+                if notes is not None and n < math.ceil(size - 1e-6):
+                    notes.append(steep_note(s, t1 - t0, size * (DB_STEP if level else ST_STEP), n,
+                                            "dB" if level else "semitones"))
             elif kind == "geo" and a > 0 and b > 0:
                 n = max(1, int(round(t1 - t0)))
                 pts += [(t0 + (t1 - t0) * i / n, a * (b / a) ** (i / n)) for i in range(1, n + 1)]
@@ -221,8 +281,15 @@ def level_db(text):
 
 
 def gain(db, lo, hi):
-    """dB (None = -inf) -> linear gain as the set stores it, clamped to the stored range [lo, hi]."""
-    return lo if db is None else min(max(10.0 ** (db / 20.0), lo), hi)
+    """dB (None = -inf) -> linear gain as the set stores it, clamped to the stored range [lo, hi] (a level too high
+    for a float, above about +6165 dB, is clamped like any level above the range)."""
+    if db is None:
+        return lo
+    try:
+        g = 10.0 ** (db / 20.0)
+    except OverflowError:
+        g = math.inf
+    return min(max(g, lo), hi)
 
 
 def db_text(g, lo):
@@ -230,9 +297,9 @@ def db_text(g, lo):
     return "-inf dB" if g <= lo * (1 + 1e-6) else f"{20.0 * math.log10(g):.2f} dB"
 
 
-def mixer_points(lane, manual, lo, hi):
+def mixer_points(lane, manual, lo, hi, notes=None):
     """(pre, [(beat, gain)]) of a MIXER lane, from the levels Live displayed, after checking the stored range
-    and the stored value against them (see the module docstring)."""
+    and the stored value against them (see the module docstring). `notes`: see points()."""
     kind = "send" if lane["param"].startswith("send ") else "volume"
     rlo, rhi = GAIN_RANGE[kind]
     if not (math.isclose(lo, rlo, rel_tol=1e-6) and math.isclose(hi, rhi, rel_tol=1e-6)):
@@ -267,7 +334,52 @@ def mixer_points(lane, manual, lo, hi):
         except ValueError as ex:
             raise ValueError(f"{where}: {ex}") from None
         segs.append(dict(s, a=a, b=b))
-    return points(segs, level=True)
+    return points(segs, level=True, notes=notes)
+
+
+# ------------------------------------------------------------------------------------------------ frequencies
+def freq(text, lo, hi):
+    """A frequency as Live displays it ("600 Hz", "3.00 kHz") -> Hz, clamped to the stored range [lo, hi]; refused
+    when it is not in Hz or kHz, or more than HZ_TOL outside the range (Live shows only values inside it)."""
+    m = FREQ.fullmatch(str(text).strip())
+    if not m:
+        raise ValueError(f"{text!r} is not a frequency in Hz or kHz")
+    f = float(m.group(1)) * (1000.0 if m.group(2) else 1.0)
+    if not lo / (1.0 + HZ_TOL) <= f <= hi * (1.0 + HZ_TOL):
+        raise ValueError(f"{text!r} is outside the stored range [{lo}, {hi}] Hz")
+    return min(max(f, lo), hi)
+
+
+def hz_points(lane, manual, lo, hi, notes=None):
+    """(pre, [(beat, Hz)]) of a lane on a frequency the set stores in Hz (HZ_TAGS), from the values Live displayed,
+    after checking the stored value against current_shown (see the module docstring). `notes`: see points()."""
+    if "current_shown" not in lane:
+        raise ValueError("no current_shown: a frequency stored in Hz takes the values Live displayed "
+                         "(resolve_plan.py)")
+    try:
+        want = freq(lane["current_shown"], lo, hi)
+    except ValueError as ex:
+        raise ValueError(f"current_shown: {ex}") from None
+    if not manual > 0 or abs(math.log(manual / want)) > math.log(1.0 + HZ_TOL):
+        raise ValueError(f"value in the file {manual} Hz differs from Live's {lane['current_shown']!r} by more than "
+                         f"{HZ_TOL:.0%}: wrong path, or the set changed in Live since it was saved?")
+    segs = []
+    for s in lane["segments"]:
+        where = f"segment {s.get('from_bar')}-{s.get('to_bar')}"
+        if segs and s["from_bar"] < segs[-1]["to_bar"]:
+            raise ValueError(f"{where} starts before the previous segment ends (bar {segs[-1]['to_bar']})")
+        shown = s.get("shown")
+        if not isinstance(shown, (list, tuple)) or len(shown) != 2:
+            raise ValueError(f"{where}: no displayed values ('shown': [a, b]) from resolve_plan.py")
+        try:
+            a, b = (freq(x, lo, hi) for x in shown)
+        except ValueError as ex:
+            raise ValueError(f"{where}: {ex}") from None
+        if a != b and lane.get("curve") != "log":
+            raise ValueError(f"{where}: a ramp on a frequency stored in Hz is written even in octaves, so the lane's "
+                             f"curve must be 'log', not {lane.get('curve')!r}")
+        segs.append(dict(s, a=a, b=b))
+    return points(segs, hz=True, notes=notes)
 
 
 def default_pump(sections, share):
@@ -329,12 +441,15 @@ def main():
         label = f"{lane['track']} / {lane['device']} / {lane['param']}"
         try:
             tr = T[lane["track"]]
-            mixer = lane["device"] == "MIXER"
+            mixer, hz = lane["device"] == "MIXER", False
             if mixer:
                 mx = tr.find("DeviceChain/Mixer")
                 if lane["param"].startswith("send "):
                     if lane["param"][5:] not in sends:
                         raise ValueError(f"no return track {lane['param'][5:]!r} in the set (returns: {list(sends)})")
+                    if sends[lane["param"][5:]] is None:
+                        raise ValueError(f"two return tracks are named {lane['param'][5:]!r} in the set: which send "
+                                         f"is meant cannot be told")
                     e = mx.find(f"Sends/TrackSendHolder[@Id='{sends[lane['param'][5:]]}']/Send")
                 elif lane["param"] in MIXER_TAGS:
                     e = mx.find(MIXER_TAGS[lane["param"]])
@@ -342,23 +457,32 @@ def main():
                     raise ValueError(f"unknown mixer parameter {lane['param']!r}: 'volume' or 'send <RETURN>'")
             else:
                 dev = find_device(tr, lane["device"])
-                tag = TAGS.get((dev.tag, lane["param"]))
-                if not tag:
-                    tag = match_param(dev, lane)
-                    print(f"     {label}: matched by value and range -> {dev.tag}/{tag}")
-                e = dev.find(tag)
+                e, why = hz_param(dev, lane["param"])
+                if why:
+                    raise ValueError(why)
+                hz = e is not None
+                if hz:
+                    print(f"     {label}: stored in Hz -> {dev.tag}/{HZ_TAGS[dev.tag, lane['param']][0]}")
+                else:
+                    tag = TAGS.get((dev.tag, lane["param"]))
+                    if not tag:
+                        tag = match_param(dev, lane)
+                        print(f"     {label}: matched by value and range -> {dev.tag}/{tag}")
+                    e = dev.find(tag)
             if e is None or e.find("AutomationTarget") is None:
                 raise ValueError("parameter not found in the set")
             manual = float(e.find("Manual").get("Value"))
             r = e.find("MidiControllerRange")
             lo, hi = float(r.find("Min").get("Value")), float(r.find("Max").get("Value"))
-            if "current" in lane and not mixer:   # a MIXER lane: gain in the set, fader in Live (mixer_points)
+            if "current" in lane and not mixer and not hz:   # MIXER, Hz: another unit in the set than in Live
                 tol = 1e-3 * max(1.0, abs(hi - lo))
                 if abs(lo - lane["min"]) > tol or abs(hi - lane["max"]) > tol:
                     raise ValueError(f"range in the file [{lo}, {hi}] differs from Live's [{lane['min']}, {lane['max']}]")
                 if abs(manual - lane["current"]) > 10 * tol:
                     raise ValueError(f"value in the file {manual} differs from Live's {lane['current']}: wrong path?")
-            pre, pts = mixer_points(lane, manual, lo, hi) if mixer else points(lane["segments"])
+            notes = []
+            pre, pts = (mixer_points(lane, manual, lo, hi, notes) if mixer else
+                        hz_points(lane, manual, lo, hi, notes) if hz else points(lane["segments"]))
             bad = [v for _, v in pts if not lo - 1e-6 <= v <= hi + 1e-6]
             if bad:
                 raise ValueError(f"values {bad[:3]} outside [{lo}, {hi}]")
@@ -371,8 +495,10 @@ def main():
             n += 1
             vmin, vmax = min(v for _, v in pts), max(v for _, v in pts)
             print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  {vmin:.4g}..{vmax:.4g}"
-                  + (f"  (gain: {db_text(vmin, lo)} .. {db_text(vmax, lo)})" if mixer else ""))
-        except (ValueError, KeyError) as ex:
+                  + (f"  (gain: {db_text(vmin, lo)} .. {db_text(vmax, lo)})" if mixer else "  (Hz)" if hz else ""))
+            for x in notes:
+                print(f"     note {label}: {x}")
+        except (ValueError, KeyError, OverflowError) as ex:
             errors.append(f"{label}: {ex}")
     for e in errors:
         print("ERROR", e)
