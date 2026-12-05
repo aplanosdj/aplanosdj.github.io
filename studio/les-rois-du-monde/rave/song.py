@@ -243,12 +243,20 @@ LEAD_RISE = {"BUILD 1": (0.70, 1.08), "BUILD 2": (0.70, 1.08)}   # velocity scal
 # in force (the third follows the chord). One letter per bar: H = the whole bar, h = second half only
 # ("5 1 3 1"), . = silent. It answers in the second half of the phrases.
 HOOVER_MOTIF = [(0, 0), (2, 0), (4, 1), (6, 0), (8, 2), (10, 0), (12, 1), (14, 0)]   # (step, index in chord "hoover")
-# v03: two half-bar accents at 189.5 and 193.5 only (95 notes -> 8): the hoover did the lead's answering job a
-# second time and the label has no hoover precedent; the producer's motif stays as a signature. v02: "GROOVE B"
-# "..........HH.H.h", "DROP 1B" "...h.H.h", "DROP 1C" "...h...h.H.h...h", "DROP 2A" "...h...h...h.H.h",
-# "PEAK 3B" "...h.H.h". lead_riff() reads this table for its gaps: the riff now also plays the second halves of
-# bars 92, 149 and 157, where the hoover answered in v02.
+# Where the riff of the LEAD gives way to the hoover: lead_riff() reads this table for its gaps. It keeps its v02
+# value (the v02 hoover answers) while the LEAD is redesigned elsewhere: until then the lead changes only through
+# VOX_MASK. What the hoover plays is HOOVER_PLAY below.
 HOOVER_BARS = {
+    "GROOVE B": "..........HH.H.h",   # v02: silent under the chorus (41-48)
+    "DROP 1B":  "...h.H.h",
+    "DROP 1C":  "...h...h.H.h...h",
+    "DROP 2A":  "...h...h...h.H.h",
+    "PEAK 3B":  "...h.H.h",
+}
+# v03: what the HOOVER plays, two half-bar accents at 189.5 and 193.5 only (95 notes -> 8): the hoover did the lead's
+# answering job a second time and the label has no hoover precedent; the producer's motif stays as a signature.
+# Both lie in gaps of the riff (HOOVER_BARS, PEAK 3B), so lead and hoover never meet (check 7). v02: HOOVER_BARS.
+HOOVER_PLAY = {
     "PEAK 3B":  "...h...h",
 }
 
@@ -266,6 +274,11 @@ ACID_PATTERNS = {
         [(1, "L"), (3, "L", "s"), (6, "H"), (9, "L"), (11, "L"), (14, "H", "a"), (15, "H")],
     ],
 }
+# v03: gated modes, {mode: pattern}. "rise" is the acid of the builds, under its filter ramp (AUTOMATION): the sparse
+# pattern without the notes that would sound inside a clear window (VOX_CLEAR), as the roll. The acid answers the
+# build lines in their gaps; it never plays in the 2 beats before a line or under it, where its opening filter and
+# ACID SAT would add 4-16 kHz before the words (check 11). v02: no acid in the builds.
+ACID_GATED = {"rise": "sparse"}
 
 # ARP: 16ths through the six lowest chord tones from Db4 up (octaves 4 and 5), in broken thirds.
 ARP_FLOOR = "Db4"
@@ -317,15 +330,18 @@ ROLLS = {
 ROLL_VEL = (34, 100, 1.6, 8)
 # (target bar, beats before it). v03: only the drop risers, each starting after the last line of its build (lines
 # end at 72.19 and 144.19); v02 [(73, 17), (146, 17), (25, 8), (41, 8), (105, 8), (162, 8)] sounded over the lines at
-# 23, 39, 41, 71, 103, 143, 160 and 162.
+# 23, 39, 41, 71, 103, 143, 160 and 162. The riser file lasts 17 beats: RISER SMP starts playback
+# rig_data.RISER_PLAY_BEATS (6) before its end, so the riser into 146 plays the loud last 6 beats, as in v02, and the
+# one into 73 beats 11-13 (check 10: the longest riser = RISER_PLAY_BEATS).
 RISERS = [(73, 2), (146, 6)]
 IMPACT_BARS = [9] + [b + 1 for b in KICK_OUT_BARS]                     # crash on these section starts
 # v03: the impact only on the two drop downbeats (v02: on every IMPACT_BARS bar, so under the first word of the
 # choruses at 41, 121, 162 and 178).
 IMPACT_ONLY = [73, 146]
-# Crash only, softer (8-bar steps). v03: without 49 (the last syllable of the chorus at 41) and 170 (the first word
-# of the chorus at 170). v02: [33, 49, 81, 97, 113, 154, 170, 186].
-CRASH_EXTRA = [33, 81, 97, 113, 154, 186]
+# Crash only, softer (8-bar steps). v03: without 49 (the last syllable of the chorus at 41), 170 (the first word of
+# the chorus at 170) and 186 (the last syllable of the chorus at 178, the same case as 49); none sounds in a line or
+# in the 2 beats before it (check 10). v02: [33, 49, 81, 97, 113, 154, 170, 186].
+CRASH_EXTRA = [33, 81, 97, 113, 154]
 # Target bar: length in beats of the sweep that ends on its first beat. v03: into BREAK 1 (no line before 59.125)
 # and the noise bar 145 into DROP 2A, as in track B. v02: 19 sweeps (9: 8, 17: 4, 25: 4, 41: 4, 57: 8, 65: 4, 81: 4,
 # 89: 4, 105: 4, 113: 4, 121: 8, 129: 4, 137: 4, 146: 4, 162: 4, 178: 4, 186: 4, 194: 8, 210: 4), ending on the
@@ -336,22 +352,44 @@ NOISE_SWEEPS = {57: 8, 146: 4}
 # Lanes for resolve_plan.py, written to build/automation_plan.json: (track, device, parameter, curve, value held
 # outside the ramps = its static value in rig_data.py, [(first bar, last bar, value at the start, value at the end)]),
 # values as Live displays them. The ACID chain has no Auto Filter (rig_data.py: ACID 303 > ACID EQ > ACID SAT >
-# PUMP): the lanes go on the Drift's own low-pass. v02: no lane.
+# PUMP): the lanes go on the Drift's own low-pass, before the saturator, which adds harmonics above the cutoff that
+# an Auto Filter at the end of the chain (the review's wording) would have removed. So both ramps top at 3 kHz
+# (review: 4 kHz into 145; the recipe r 1.6 stops at 2.5 kHz). The build acid keeps out of the clear windows
+# (ACID_GATED), so what is heard of the ramps is 0.4-2 kHz in BUILD 1 and 0.6-2.9 kHz in BUILD 2. v02: no lane.
 AUTOMATION = [
-    ("ACID", "ACID 303", "LP Freq", "log", "600 Hz", [(65, 71, "400 Hz", "3 kHz"), (141, 144, "600 Hz", "4 kHz")]),
+    ("ACID", "ACID 303", "LP Freq", "log", "600 Hz", [(65, 71, "400 Hz", "3 kHz"), (141, 144, "600 Hz", "3 kHz")]),
 ]
+
+# v03, held by check 14: the DJ windows of the review (a.3). DJ_INTRO holds drums only (a DJ cues bar 9). The
+# DJ_WINDOWS (sections KICK and HATS, and 202-217) hold no synth and no transition FX, hence no fill: the review
+# dropped the fills of 24 and 209 for that reason. OUTRO_BARE (OUTRO B) holds only kick, bass and the crash on 210
+# under the VOX FX lines at 212 and 216: in v02 they sat over the pad alone, and a clap or a hat there would be new
+# 4-16 kHz right before the words.
+DJ_INTRO = (9, 22)
+DJ_WINDOWS = [(9, 24), (202, 217)]
+OUTRO_BARE = (210, 217)
+SYNTHS = ("ACID", "LEAD", "STAB m", "STAB M", "HOOVER", "ARP", "PAD")
+TRANSITION_FX = ("ROLL", "NOISE", "RISER", "IMPACT")
+# v03 review d.1 targets, held by check 10: ROLL notes (v02 244; 26 + 48 in the builds and 3 fills of 4) and bars
+# where a transition FX sounds (v02 56, 25.8 %; at most 12 %).
+ROLL_MAX_NOTES = 86
+FX_MAX_BARS = 26
 
 # Who plays where. A value is a mode, or a list of (first bar, last bar, mode). KICK, BASS OFF, CRASH,
 # IMPACT, RISER, NOISE and ROLL follow the constants above; LEAD and HOOVER the tables above.
 # v03 (arrangement review, section e), with the v02 value in the comments:
 #   KICK      no PAD (v02 "full"): bars 9-22 are drums only, a window for the DJ
 #   HATS      no ARP (v02 "teaser"), for the same window
-#   BUILD 1/2 ACID sparse through the builds (v02 none), its filter opening (AUTOMATION)
+#   BUILD 1/2 ACID "rise" through the builds (v02 none): the sparse pattern in the gaps of the lines (ACID_GATED),
+#             its filter opening (AUTOMATION)
 #   DROP 1A   no STAB (v02 "full"), DROP 2A STAB from 154 only (v02 "full"): the riff's statements stand over kick
 #             and bass alone (and the acid in DROP 2A), as in track B's riff drop
 #   PEAK 1    no ARP in 117-120 (v02 on), PEAK 3A and PEAK 3B no ARP (v02 "on"): room for the lead's climax
 #   OUTRO A   STAB sparse in 194-201, none from 202 (v02 full 194-201, sparse 202-209): 202-217 without synth
-#   OUTRO B   CLAP and HAT OFF, no PAD (v02 {"PAD": "full"})
+#   OUTRO B   nothing but kick and bass (v02 {"PAD": "full"}), as Reynea's 16-bar outro. The review's item 15 gave
+#             it CLAP and HAT OFF: that puts a clap at 211+3.0 and open hats at 211+2.5 and 211+3.5 (215 the same)
+#             right before the VOX FX lines at 212 and 216, where v02 had only the pad: new 4-16 kHz before the
+#             words. {"CLAP": "on"} alone still lands one beat before each line: only with the producer's OK
 #   PERC      new: DROP 1B, DROP 1C, DROP 2A 154-161, PEAK 2, PEAK 3A, PEAK 3B
 ARR = {
     "INTRO":    {"PAD": "full"},
@@ -361,7 +399,7 @@ ARR = {
     "GROOVE B": {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "soft"},
     "BREAK 1":  {"HAT OFF": "soft", "ARP": "on", "PAD": "full"},
     "BUILD 1":  {"HAT OFF": "on", "HAT 16": [(69, 71, "rise")], "ARP": "on", "PAD": "full",
-                 "ACID": [(65, 71, "sparse")]},
+                 "ACID": [(65, 71, "rise")]},
     "DROP 1A":  {"BASS OCT": "on"},
     "DROP 1B":  {"CLAP": "on", "HAT OFF": "on", "BASS OCT": "on", "STAB": "full", "PERC": "on"},
     "DROP 1C":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "BASS OCT": "on", "STAB": "full",
@@ -372,7 +410,7 @@ ARR = {
     "BREAKDOWN": {"PAD": "full"},
     "BREAKDOWN THEME": {"ARP": "on", "PAD": "full"},
     "BUILD 2":  {"HAT OFF": "on", "HAT 16": [(141, 144, "rise")], "ARP": "on", "PAD": "full",
-                 "ACID": [(141, 144, "sparse")]},
+                 "ACID": [(141, 144, "rise")]},
     "DROP 2A":  {"CLAP": [(154, 161, "on")], "HAT OFF": "low", "BASS OCT": "on", "STAB": [(154, 161, "full")],
                  "ACID": "sparse", "PERC": [(154, 161, "on")]},
     "PEAK 2":   {"CLAP": "on", "HAT OFF": "on", "HAT 16": "on", "RIDE": "on", "BASS OCT": "on", "STAB": "full",
@@ -383,7 +421,7 @@ ARR = {
                  "ACID": "full", "PERC": "on"},
     "OUTRO A":  {"CLAP": "on", "HAT OFF": "on", "HAT 16": [(194, 201, "on")], "BASS OCT": [(194, 201, "on")],
                  "STAB": [(194, 201, "sparse")]},
-    "OUTRO B":  {"CLAP": "on", "HAT OFF": "on"},
+    "OUTRO B":  {},
 }
 
 # =============================================================================================== helpers
@@ -653,19 +691,23 @@ def p_bass_oct():
     return bass_notes(True)
 
 
-def p_acid():
+def p_acid(pl=None):
+    clear = vox_clear(pl)                        # v03: a gated mode (ACID_GATED) never sounds inside a clear window
     out = []
     for s in SECS:
         for bar in range(s.first, s.last + 1):
             m = mode(s.name, "ACID", bar)
             if not m or not has_bass(bar):
                 continue
-            pat = ACID_PATTERNS[m][(bar - s.first) % 2]
+            pat = ACID_PATTERNS[ACID_GATED.get(m, m)][(bar - s.first) % 2]
             for st, octv, *flag in pat:
                 root = midi(CHORDS[chord_of(bar, st // 8)]["bass"])
                 f = flag[0] if flag else ""
-                out.append((root + (12 if octv == "H" else 0), beat(bar, st),
-                            0.375 if f == "s" else 0.15, 127 if f == "a" else 96))
+                note = (root + (12 if octv == "H" else 0), beat(bar, st), 0.375 if f == "s" else 0.15,
+                        127 if f == "a" else 96)
+                if m in ACID_GATED and sounds_in(note[1], note[2], clear):
+                    continue
+                out.append(note)
     return out
 
 
@@ -717,7 +759,7 @@ def p_lead(pl=None):
 def p_hoover(pl=None):
     masks = vox_masks(pl if pl is not None else placements())
     out = []
-    for name, letters in HOOVER_BARS.items():
+    for name, letters in HOOVER_PLAY.items():    # v03: HOOVER_PLAY (v02: HOOVER_BARS, which the riff still reads)
         s = SEC[name]
         for i, bar in enumerate(range(s.first, s.last + 1)):
             if letters[i] == ".":
@@ -948,11 +990,11 @@ def self_checks(parts, pl, key_shift: int):
             bad.append(f"gap or overlap between {x.name} and {y.name}")
     if TRACK_NAMES != SPEC_TRACK_ORDER or [r[0] for r in RETURNS] != SPEC_RETURNS:
         bad.append("track list differs from SPEC section 4")
-    for table in (ARR, LEAD_THEME, LEAD_RIFF, HOOVER_BARS, VOCALS_SPEC, VOCALS_EXTRA, ROLLS):
+    for table in (ARR, LEAD_THEME, LEAD_RIFF, HOOVER_BARS, HOOVER_PLAY, VOCALS_SPEC, VOCALS_EXTRA, ROLLS):
         bad += [f"unknown section {k!r} in a table" for k in table if k not in SEC]
     for name, row in ARR.items():
         bad += [f"ARR[{name}]: unknown part {k!r}" for k in row if k != "STAB" and k not in MIDI_TRACKS]
-    for table, grids in ((LEAD_RIFF, "R"), (HOOVER_BARS, "RC")):    # the hoover follows the chord of each half bar
+    for table, grids in ((LEAD_RIFF, "R"), (HOOVER_BARS, "RC"), (HOOVER_PLAY, "RC")):   # the hoover: chord per half bar
         for name, letters in table.items():
             s = SEC[name]
             if len(letters) != s.last - s.first + 1 or s.grid not in grids:
@@ -1011,6 +1053,9 @@ def self_checks(parts, pl, key_shift: int):
     clash = sorted(bass_t & {round(t, 4) for _, t, _, _ in parts["PERC"]})
     if clash:                                    # v03: the gallop sits between the kick and the bass
         bad.append(f"PERC: starts together with the bass at beats {clash[:4]}")
+    lone = sorted({int(t // 4) + 1 for _, t, _, _ in parts["PERC"] if not has_kick(int(t // 4) + 1)})
+    if lone:                                     # the gallop answers the kick: never in a kick-out or kick-less bar
+        bad.append(f"PERC: plays in bars without kick {lone[:6]}")
     floor = midi("Db2") + key_shift
     bad += [f"ACID: {note_name(p)} at beat {t} is below Db2" for p, t, d, v in parts["ACID"] if p < floor]
 
@@ -1116,6 +1161,17 @@ def self_checks(parts, pl, key_shift: int):
         want = sum(1 for i in range((b - a + 1) * 4 * n) if not starts_in(beat(a) + i / n, clear))
         if got != want:
             bad.append(f"ROLL: bars {a}-{b} hold {got} notes, {want} expected (the notes outside VOX_CLEAR)")
+    bad += [f"FILL_BARS: a fill at {b}, inside the DJ window {w[0]}-{w[1]}" for b in FILL_BARS for w in DJ_WINDOWS
+            if w[0] <= b <= w[1]]
+    #    v03: HAT 16 plays all 16 steps of a bar, except steps HAT16_REST_LAST in the last bar of each 8-bar phrase
+    lo, hi = HAT16_REST_LAST
+    steps = {}
+    for _, t, _, _ in parts["HAT 16"]:
+        steps.setdefault(int(t // 4 + EPS) + 1, set()).add(int(round((t % 4) * 4)))
+    for bar, got in sorted(steps.items()):
+        rest = set(range(lo, hi + 1)) if (bar - sec_of_bar(bar).first) % 8 == 7 else set()
+        if got != set(range(16)) - rest:
+            bad.append(f"HAT 16: bar {bar} plays steps {sorted(got)}, {sorted(set(range(16)) - rest)} expected")
 
     # 10. FX: the drop risers, the crash after every kick-out bar and at bar 9, the impact on IMPACT_ONLY (v03; v02:
     #     with the crash)
@@ -1128,17 +1184,74 @@ def self_checks(parts, pl, key_shift: int):
         bad += [f"{name} missing at bar {b}" for b in bars if beat(b) not in starts]
     if len(parts["IMPACT"]) != len(IMPACT_ONLY) or not set(IMPACT_ONLY) <= set(IMPACT_BARS):
         bad.append("IMPACT: only on IMPACT_ONLY, which takes bars of IMPACT_BARS (with a crash)")
+    #     v03: the riser notes play the end of the riser file: RISER SMP starts RISER_PLAY_BEATS before its end
+    #     (rig_data.py), the length of the longest riser
+    play = rig_data().RISER_PLAY_BEATS
+    if RISERS and max(n for _, n in RISERS) != play:
+        bad.append(f"RISERS: the longest riser lasts {max(n for _, n in RISERS)} beats, rig_data.RISER_PLAY_BEATS is "
+                   f"{play}: the start marker of RISER SMP must sit that many beats before the end of the file")
+
+    def near_line(t, d):
+        """Placements whose line, or the 2 beats before its first syllable, a note from beat t, d beats long,
+        overlaps: [nominal start - 2, nominal end), from VOX_SPAN only (independent of VOX_CLEAR)."""
+        return [p for p in pl if t < p["nominal_end_beat"] - EPS and t + d > p["nominal_start_beat"] - 2.0 + EPS]
+
+    for b in CRASH_EXTRA:                        # v03: the extra crashes keep off the words (49, 170 and 186 did not)
+        for _, t, d, _ in [n for n in parts["CRASH"] if abs(n[1] - beat(b)) < EPS]:
+            bad += [f"CRASH_EXTRA: the crash at bar {b} sounds in {p['phrase_id']} (bar {p['bar']}) or in the 2 beats "
+                    f"before it" for p in near_line(t, d)]
+    #     v03 review d.1: at most ROLL_MAX_NOTES roll notes, transition FX in at most FX_MAX_BARS bars
+    if len(parts["ROLL"]) > ROLL_MAX_NOTES:
+        bad.append(f"ROLL: {len(parts['ROLL'])} notes, at most {ROLL_MAX_NOTES} (review d.1: shorter, lower rolls)")
+    fx_bars = {bar for name in TRANSITION_FX for _, t, d, _ in parts[name]
+               for bar in range(int(t // 4 + EPS) + 1, int((t + d - EPS) // 4 + EPS) + 2)}
+    if len(fx_bars) > FX_MAX_BARS:
+        bad.append(f"transition FX sound in {len(fx_bars)} bars, at most {FX_MAX_BARS} (review d.1)")
 
     # 11. v03: the noise before the words is gone. No ROLL note starts, and no NOISE, RISER or IMPACT sounds, inside
-    #     a clear window (VOX_CLEAR); every NOISE_SWEEPS entry is there (the generators drop what would be inside)
-    for name in ("ROLL", "NOISE", "RISER", "IMPACT"):
-        for _, t, d, _ in parts[name]:
+    #     a clear window (VOX_CLEAR), nor does the acid of a gated mode (ACID_GATED); every NOISE_SWEEPS entry is
+    #     there (the generators drop what would be inside). Then, independent of VOX_CLEAR and of the mode names:
+    #     none of them, and no ACID note in the bars of an AUTOMATION ramp (its filter opens there), sounds in a line
+    #     or in the 2 beats before it
+    def bar_of(t):
+        return int(t // 4 + EPS) + 1
+
+    gated = [n for n in parts["ACID"] if mode(sec_of_bar(bar_of(n[1])).name, "ACID", bar_of(n[1])) in ACID_GATED]
+    ramped = {bar for track, *_, ramps in AUTOMATION if track == "ACID" for a, b, *_ in ramps
+              for bar in range(a, b + 1)}
+    opened = [n for n in parts["ACID"] if bar_of(n[1]) in ramped]
+    for name, notes in [(x, parts[x]) for x in TRANSITION_FX] + [("ACID", gated)]:
+        for _, t, d, _ in notes:
             hit = starts_in(t, clear) if name == "ROLL" else sounds_in(t, d, clear)
             bad += [f"{name}: note at bar {t / 4 + 1:g} inside the clear window of {p['phrase_id']} (bar {p['bar']})"
                     for p in hit]
+    for name, notes in [(x, parts[x]) for x in TRANSITION_FX] + [("ACID", sorted(set(gated) | set(opened)))]:
+        for _, t, d, _ in notes:
+            bad += [f"{name}: note at bar {t / 4 + 1:g} sounds in {p['phrase_id']} (bar {p['bar']}) or in the 2 beats "
+                    f"before it" for p in near_line(t, d)]
     noise = {(round(t, 4), d) for _, t, d, _ in parts["NOISE"]}
     bad += [f"NOISE into bar {bar} missing (inside a clear window?)" for bar, n in NOISE_SWEEPS.items()
             if (round(beat(bar) - n, 4), float(n)) not in noise]
+
+    # 14. v03: the DJ windows (review a.3; checks 12 and 13 are left to the LEAD). DJ_INTRO: drums only, no voice.
+    #     DJ_WINDOWS: no synth, no transition FX (so no fill). OUTRO_BARE: kick, bass and crash only
+    def sounding(name, a, b):
+        lo, hi = beat(a), beat(b + 1)
+        return sorted({max(int(t // 4 + EPS) + 1, a) for _, t, d, _ in parts[name] if t < hi - EPS and t + d > lo + EPS})
+
+    a, b = DJ_INTRO
+    drums = [t[1] for t in TRACKS if t[0] == "DRUMS"]
+    bad += [f"{name}: sounds in the drums-only DJ intro {a}-{b} (bars {sounding(name, a, b)[:4]})"
+            for name in MIDI_TRACKS if name not in drums and sounding(name, a, b)]
+    bad += [f"vocal {p['phrase_id']} at bar {p['bar']}: inside the drums-only DJ intro {a}-{b}" for p in pl
+            if p["nominal_start_beat"] < beat(b + 1) - EPS and p["nominal_end_beat"] > beat(a) + EPS]
+    for a, b in DJ_WINDOWS:
+        bad += [f"{name}: sounds in the DJ window {a}-{b} (bars {sounding(name, a, b)[:4]})"
+                for name in SYNTHS + TRANSITION_FX if sounding(name, a, b)]
+    a, b = OUTRO_BARE
+    bad += [f"{name}: sounds in {a}-{b}, which hold only kick, bass and crash under the VOX FX lines "
+            f"(bars {sounding(name, a, b)[:4]})" for name in MIDI_TRACKS
+            if name not in ("KICK", "BASS OFF", "BASS OCT", "CRASH") and sounding(name, a, b)]
     return bad
 
 
@@ -1224,8 +1337,8 @@ def song_json(parts, pl, key_shift: int):
             row["LEAD"] = "theme+octave" if LEAD_THEME[s.name][1] else ("theme soft" if LEAD_THEME[s.name][0] < 1 else "theme")
         if s.name in LEAD_RIFF:
             row["LEAD"] = "riff " + LEAD_RIFF[s.name]
-        if s.name in HOOVER_BARS:
-            row["HOOVER"] = HOOVER_BARS[s.name]
+        if s.name in HOOVER_PLAY:                # v03: what the hoover plays (v02: HOOVER_BARS)
+            row["HOOVER"] = HOOVER_PLAY[s.name]
         if s.name in ROLLS:
             row["ROLL"] = [[a, b, f"{n} per beat"] for a, b, n in ROLLS[s.name]]
         arrangement[s.name] = row

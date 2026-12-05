@@ -17,7 +17,8 @@ Wanted values, as live.py set_param understands them:
                                                   semitones); MIN / MAX = lowest / highest internal value
     Kit("field", unit)                            taken from kit.json for the device's role at apply time
 A parameter key may hold alternatives, "Synced Rate|Sync Rate": the first name the device has is used.
-Property values: plain values, EndFrac(x) / EndMs(ms) for Simpler's `sample.end_marker` (in frames).
+Property values: plain values, EndFrac(x) / EndMs(ms) for Simpler's `sample.end_marker` and StartFrac(x) for its
+`sample.start_marker` (in frames).
 
 WHICH NAMES ARE CERTAIN. Live could not be reached while this was written. SEEN lists the parameter names
 and items that the earlier build set through the same remote script on this Mac (tools/live/rois_plan_*.json).
@@ -80,6 +81,13 @@ class EndFrac:
 
     def __repr__(self):
         return "EndFrac(%r)" % (self.fraction,)
+
+
+class StartFrac(EndFrac):
+    """sample.start_marker = fraction of the file length. rig.py turns it into frames as it does an EndFrac."""
+
+    def __repr__(self):
+        return "StartFrac(%r)" % (self.fraction,)
 
 
 class EndMs:
@@ -167,13 +175,15 @@ TUNE = (Kit("simpler_transpose", "st", default=0, digits=0, raw=True),     # who
         Kit("simpler_detune_cents", "ct", default=0, digits=0))
 
 
-def SMP(name, role, mode, vel=0, env=None, fade_out="20 ms", end=None, tune=TUNE, note=""):
+def SMP(name, role, mode, vel=0, env=None, fade_out="20 ms", end=None, tune=TUNE, start=None, note=""):
     """Simpler with the kit sample of `role`, tuned from kit.json: note 60 plays a one-shot as it is, a tonal
     role sounds MIDI note n at pitch n (SPEC section 4). `vel`: Vol < Vel in %. ONE_SHOT plays the file through
     whatever the note length (the score writes 16th-long notes on note 60); CLASSIC follows the note with
-    `env` = (attack, decay, sustain, release)."""
+    `env` = (attack, decay, sustain, release). `start`: a StartFrac, where in the file playback starts (v03)."""
     props = {"playback_mode": 1 if mode == ONE_SHOT else 0,     # 0 Classic, 1 One-Shot, 2 Slicing
              "sample.warping": OFF}                             # a warped sample would not follow Transpose
+    if start is not None:
+        props["sample.start_marker"] = start
     params = {"Transpose": tune[0], "Detune": tune[1],
               "Volume": "0 dB",                                 # Simpler opens at -12 dB; levels are set on the fader
               "Vol < Vel": "%g %%" % vel}
@@ -189,12 +199,7 @@ def SMP(name, role, mode, vel=0, env=None, fade_out="20 ms", end=None, tune=TUNE
 
 def EQ(name, hp=None, bells=(), shelf=None, lp=None, hp_slope=48, lp_slope=48, note=""):
     """EQ Eight: band 1 high-pass, bands 2-5 bells (freq Hz, gain dB, Q), band 7 high shelf (freq, gain),
-    band 8 low-pass. Bands that are not named keep Live's defaults (flat). EQ Eight's cut filters are 12 or 48 dB
-    per octave: lp_slope 24 puts a second 12 dB low-pass at the same frequency on band 6 (-6 dB at `lp`)."""
-    if lp and lp_slope == 24:
-        p = EQ(name, hp, bells, shelf, lp, hp_slope, 12, note)["params"]
-        p.update({"6 Filter On A": ON, "6 Filter Type A": "Low Pass 12dB", "6 Frequency A": hz(lp)})
-        return D("EQ Eight", name, p, note=note)
+    band 8 low-pass. Bands that are not named keep Live's defaults (flat)."""
     p = {}
     if hp:
         p.update({"1 Filter On A": ON, "1 Filter Type A": "High Pass %ddB" % hp_slope, "1 Frequency A": hz(hp)})
@@ -288,8 +293,15 @@ def vox_eq():
 
 
 # ---------------------------------------------------------------------------- the table
-RISER_FIT_BARS = None      # None: the riser plays untransposed (its 17 beats = the 17-beat risers of song.py).
+RISER_FIT_BARS = None      # None: the riser plays untransposed, the file lasts 17 beats at 155 BPM (6.58 s).
                            # 2, 4 or 8: use kit.json transpose_to_fit so the file lasts that many bars.
+# v03: the risers of song.py last 2 and 6 beats (RISERS); the RISER SMP start marker sits RISER_PLAY_BEATS before
+# the end of the file, so the 6-beat riser into 146 plays the last 6 beats, the loud end, as v02's 17-beat riser
+# did, and the 2-beat riser into 73 plays beats 11-13. song.py check 10: the longest riser = RISER_PLAY_BEATS.
+# v02: no start marker, so a 2- or 6-beat note played only the quiet first beats of the file.
+RISER_FILE_BEATS = 4 * RISER_FIT_BARS if RISER_FIT_BARS else 17
+RISER_PLAY_BEATS = 6
+RISER_START = StartFrac(round(1 - RISER_PLAY_BEATS / RISER_FILE_BEATS, 4))      # 0.6471 of the file
 RISER_TUNE = TUNE if not RISER_FIT_BARS else (
     Kit("transpose_to_fit.%d_bars.transpose" % RISER_FIT_BARS, "st", default=0, digits=0, raw=True),
     Kit("transpose_to_fit.%d_bars.detune_cents" % RISER_FIT_BARS, "ct", default=0, digits=0))
@@ -372,7 +384,8 @@ RIG = {
     "ROLL": {
         "chain": [
             SMP("ROLL SMP", "snare", ONE_SHOT, vel=80,
-                note="Vol < Vel 80 %: the score ramps the roll from velocity 34 to 127"),
+                note="Vol < Vel 80 %: the score ramps the roll from velocity 34 to 100 (song.py ROLL_VEL; the "
+                     "fills 64 to 96)"),
             EQ("ROLL EQ", hp=180, note="r 1.13"),
             SAT("ROLL SAT", "Soft Sine", 3),
         ],
@@ -384,9 +397,10 @@ RIG = {
                 note="kit role perc: the 909 low tom (909 Core Kit pad G#1), else the 808 low conga; nothing "
                      "metallic. Played as it is, as the other drums (Transpose 0); Vol < Vel 40 % as the ride, whose "
                      "100 / 70 pattern is close to the gallop's 100 / 64"),
-            EQ("PERC EQ", hp=80, lp=3000, lp_slope=24,
-               note="v03 review d.2: high-pass 80 Hz (clear of the kick and bass), low-pass 3 kHz at 24 dB: "
-                    "nothing in 4-16 kHz"),
+            EQ("PERC EQ", hp=80, lp=3000, lp_slope=48,
+               note="v03 review d.2: high-pass 80 Hz (clear of the kick and bass), low-pass 3 kHz at 48 dB: about "
+                    "-20 dB at 4 kHz and -48 dB at 6 kHz, nothing in 4-16 kHz. The review asked 24 dB, which EQ Eight "
+                    "has not; 'Low Pass 48dB' on band 8 is seen working on this Mac"),
         ],
         "mix": mix(-10, "perc"),                     # peak 10 dB under the kick peak (Reynea's perc -10.3 dB re kick);
     },                                               # no send: dry, as the review asks
@@ -506,9 +520,12 @@ RIG = {
     # ============================================================== FX
     "RISER": {
         "chain": [
-            SMP("RISER SMP", "riser", CLASSIC, vel=0, env=(MIN, "1 s", MAX, "30 ms"), tune=RISER_TUNE,
-                note="classic mode as a gate: the score holds one note for the whole rise (17 or 8 beats) and "
-                     "the note end cuts the riser dead on the drop"),
+            SMP("RISER SMP", "riser", CLASSIC, vel=0, env=("5 ms", "1 s", MAX, "30 ms"), tune=RISER_TUNE,
+                start=RISER_START,
+                note="classic mode as a gate: the score holds one note for the whole rise (2 or 6 beats) and the "
+                     "note end cuts the riser dead on the drop. v03: playback starts RISER_PLAY_BEATS before the end "
+                     "of the file (the last 6 beats into 146, beats 11-13 into 73); the 5 ms attack avoids a click "
+                     "where it starts mid-file. v02: from the file start, attack 0"),
             EQ("RISER EQ", hp=250),
             PUMP(40),
         ],
