@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, sosfiltfilt
+from scipy.signal import butter, sosfilt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from song import SECS, TEMPO  # noqa: E402
@@ -34,7 +34,7 @@ def db(x):
 
 def band(x, sr, lo, hi):
     sos = butter(6, [lo, min(hi, 0.45 * sr)], btype="band", fs=sr, output="sos")
-    return sosfiltfilt(sos, x)
+    return sosfilt(sos, x).astype(np.float32)   # one pass: only the power matters
 
 
 def framed_power(x, n):
@@ -44,7 +44,7 @@ def framed_power(x, n):
 
 def flatness(x, n, sr, lo, hi):
     k = len(x) // n
-    fr = x[: k * n].reshape(k, n) * np.hanning(n)
+    fr = x[: k * n].reshape(k, n) * np.hanning(n).astype(np.float32)
     spec = np.abs(np.fft.rfft(fr, axis=1)) ** 2 + 1e-20
     f = np.fft.rfftfreq(n, 1 / sr)
     b = spec[:, (f >= lo) & (f < hi)]
@@ -52,8 +52,9 @@ def flatness(x, n, sr, lo, hi):
 
 
 def analyse(path, offset_s):
-    x, sr = sf.read(path, always_2d=True)
+    x, sr = sf.read(path, always_2d=True, dtype="float32")   # float32 and mono: light on the Mac's memory
     m = x.mean(axis=1)
+    del x
     n = int(FRAME_S * sr)
     full = framed_power(m, n)
     hf_sig = band(m, sr, 6000, 14000)
