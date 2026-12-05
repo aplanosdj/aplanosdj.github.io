@@ -28,7 +28,10 @@ clamped to the stored range. The lane is refused when
 "lin" means linear in displayed dB: a ramp between two levels is written as points at least every beat and
 every dB (no closer than 1/64 beat), so the level moves linearly in dB whatever Live does between two points;
 "-inf dB" counts as -70 dB there. A step is two events at one time, as for any lane. A ramp steeper than 64 dB per
-beat cannot keep 1 dB steps 1/64 beat apart: it is written with bigger steps and a "note" line says so.
+beat cannot keep 1 dB steps 1/64 beat apart: it is written with bigger steps and a "note" line says so. A segment
+shorter than 1/64 beat, or a gap that short between two segments (song.py makes neither), is written as it is, so
+events around it can be closer than 1/64 beat (a ramp in such a segment is its two ends, with a "note" line when it
+moves more than 1 dB).
 
 FREQUENCY lanes (HZ_TAGS: Drift "LP Freq", Wavetable "Flt 1 Freq") are the other exception. The set stores these
 cutoffs in Hz (the producer's v03a: Drift Filter_Frequency 599.512024 in [19.9999981, 19999.9961], Wavetable
@@ -38,7 +41,8 @@ the values come from what Live DISPLAYED, as for a MIXER lane: `shown` and `curr
 "3.00 kHz", clamped to the stored range; `current`, `min`, `max`, `a`, `b`, `interp` and `via` are not used. The
 lane is refused when the file's Manual is more than 1 % away from current_shown, when a displayed value is missing,
 not in Hz or kHz, or outside the stored range, and when a ramp's lane has a curve other than "log". A "log" ramp is
-geometric in Hz (even in octaves), with points at least every beat and every semitone (no closer than 1/64 beat).
+geometric in Hz (even in octaves), with points at least every beat and every semitone (no closer than 1/64 beat; a
+steeper ramp, and a segment or a gap shorter than 1/64 beat, are written as for a level lane, in semitones).
 A parameter of HZ_TAGS stored on Live's own scale goes the usual way below, as before; stored in another range in
 Hz, it is refused (check the set, then HZ_TAGS).
 
@@ -222,9 +226,14 @@ def points(segments, level=False, hz=False, notes=None):
     """Segments [{from_bar, to_bar, a, b, interp, via}] (bars from 1, to_bar exclusive) -> (pre, [(beat, value)]).
     level=True: a and b are mixer levels (linear gains); a ramp moves linearly in dB, with a point at least every
     BEAT_STEP beat and every DB_STEP dB. hz=True: a and b are frequencies in Hz; a ramp is geometric (even in
-    octaves), with a point at least every BEAT_STEP beat and every ST_STEP semitone. In both cases points are never
-    closer than MIN_GAP beat and interp is not read; a ramp too steep for that gets bigger steps, and a line about it
-    goes into `notes` (a list) when one is given."""
+    octaves), with a point at least every BEAT_STEP beat and every ST_STEP semitone. In both cases interp is not read,
+    and the points of a ramp at least MIN_GAP beat long are never closer than MIN_GAP beat: a ramp too steep for that
+    gets bigger steps, and a line about it goes into `notes` (a list) when one is given. A segment shorter than
+    MIN_GAP, or a gap that short between two segments (song.py makes neither), is written as it is, so events around
+    it can be closer than MIN_GAP (a ramp in such a segment is its two ends, with a note when it moves more than
+    DB_STEP dB or ST_STEP semitone). No segments at all: refused (ValueError)."""
+    if not segments:
+        raise ValueError("no segments (a lane needs at least one, from bar 1)")
     pts = []
     for s in segments:
         t0, t1 = (s["from_bar"] - 1) * 4.0, (s["to_bar"] - 1) * 4.0
@@ -494,7 +503,8 @@ def main():
             envs.append(envelope_xml(env_id, pointee, pre, pts))
             n += 1
             vmin, vmax = min(v for _, v in pts), max(v for _, v in pts)
-            print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  {vmin:.4g}..{vmax:.4g}"
+            span = f"{vmin:.6g}..{vmax:.6g}" if hz else f"{vmin:.4g}..{vmax:.4g}"   # Hz: "14900", not "1.49e+04"
+            print(f"auto {label:52s} target {pointee:>6s} {len(pts) + 1:3d} points  {span}"
                   + (f"  (gain: {db_text(vmin, lo)} .. {db_text(vmax, lo)})" if mixer else "  (Hz)" if hz else ""))
             for x in notes:
                 print(f"     note {label}: {x}")
