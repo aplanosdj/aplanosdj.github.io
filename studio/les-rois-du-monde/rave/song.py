@@ -132,31 +132,38 @@ ABBREV = ["INTRO", "KICK", "HATS", "GRV A", "GRV B", "BRK 1", "BLD 1", "DRP1A", 
 # A placement is (track, suffix, bar, shift_beats); clip position = (bar-1)*4 + shift_beats + offset_beats
 # (offset_beats comes from vox_manifest.json).
 # v03, the producer's option D for "sur la Terre" (scratchpad rave/v03/vox_terre/finding.md: the cut is right, "terre"
-# was accelerated x1.35 and short on the kick): hook line 3 is placed as L3s, a variant file that vox_variants.py makes
+# was accelerated x1.35 and short on the kick): with it, hook line 3 is placed as L3s, a variant that vox_variants.py makes
 # on the Mac from cN_L3 with "terre" 20 % slower. A variant keeps the line of its source (VOX_VARIANTS: suffix -> the
 # suffix it replaces), hence the kind "L" for spans, masks, clear windows and the placement rule. v02/v03a: "L3".
+# v03, the producer (6 Dec), after the previews: "reprends le fichier als v02 avec les voix qui étaient présentes, et
+# mets les dans le v03". v03 keeps the vocal clips of the v02 set: v03a holds them unchanged (its 37 vocal clips equal
+# v02.als's, compared on the Mac), so the run sheet transplants v03 with --keep-vox. Option D is off: VOX_OPTION_D
+# False places "L3" as v02 did and leaves THROWS and THROW_SILENT_OK empty. True brings back L3s and the throws
+# (vox_variants.py then makes c1_L3s on the Mac, and place_vox.py places the vocals).
+VOX_OPTION_D = False
 VOX_VARIANTS = {"L3s": "L3"}
+L3X = "L3s" if VOX_OPTION_D else "L3"      # hook line 3 as placed: the variant with option D, else the v02 line
 HA, HB, FX, RF = "VOX HOOK A", "VOX HOOK B", "VOX FX", "VOX REFRAIN"
-VOCALS_SPEC = {      # version 02: the first full chorus at bar 41 (1:02); whole lines everywhere else. v03: L3 -> L3s
-    "INTRO": [(FX, "L3s", 7, 0)],
+VOCALS_SPEC = {      # version 02: the first full chorus at bar 41 (1:02); whole lines everywhere else. v03: L3X
+    "INTRO": [(FX, L3X, 7, 0)],
     "HATS": [(FX, "L7", 23, 0)],
-    "GROOVE A": [(HA, "L3s", 31, 0), (HB, "L7", 39, 0)],
+    "GROOVE A": [(HA, L3X, 31, 0), (HB, "L7", 39, 0)],
     "GROOVE B": [(RF, "full", 41, 0)],
-    "BREAK 1": [(HA, "L3s", 59, 0), (HB, "L7", 63, 0)],
-    "BUILD 1": [(HB, "L7", 67, 0), (HA, "L3s", 71, 0)],
-    "DROP 1B": [(HA, "L3s", 83, 0), (HB, "L7", 87, 0)],
-    "DROP 1C": [(HB, "L7", 95, 0), (HA, "L3s", 99, 0), (HB, "L7", 103, 0)],
-    "THEME": [(HA, "L3s", 107, 0), (HB, "L7", 111, 0)],
-    "PEAK 1": [(HA, "L3s", 115, 0), (HB, "L7", 119, 0), (FX, "L3s", 115, 0), (FX, "L7", 119, 0)],
+    "BREAK 1": [(HA, L3X, 59, 0), (HB, "L7", 63, 0)],
+    "BUILD 1": [(HB, "L7", 67, 0), (HA, L3X, 71, 0)],
+    "DROP 1B": [(HA, L3X, 83, 0), (HB, "L7", 87, 0)],
+    "DROP 1C": [(HB, "L7", 95, 0), (HA, L3X, 99, 0), (HB, "L7", 103, 0)],
+    "THEME": [(HA, L3X, 107, 0), (HB, "L7", 111, 0)],
+    "PEAK 1": [(HA, L3X, 115, 0), (HB, "L7", 119, 0), (FX, L3X, 115, 0), (FX, "L7", 119, 0)],
     "BREAKDOWN": [(RF, "full", 121, 0)],
     "BREAKDOWN THEME": [(RF, "full", 129, 0)],
-    "BUILD 2": [(HA, "L3s", 139, 0), (HB, "L7", 143, 0)],
-    "DROP 2A": [(HA, "L3s", 152, 0), (HB, "L7", 160, 0)],
+    "BUILD 2": [(HA, L3X, 139, 0), (HB, "L7", 143, 0)],
+    "DROP 2A": [(HA, L3X, 152, 0), (HB, "L7", 160, 0)],
     "PEAK 2": [(RF, "full", 162, 0), (RF, "full", 170, 0)],
     "PEAK 3A": [(RF, "full", 178, 0)],
-    "PEAK 3B": [(HA, "L3s", 188, 0), (HB, "L7", 192, 0)],
-    "OUTRO A": [(HA, "L3s", 200, 0), (HB, "L7", 208, 0)],
-    "OUTRO B": [(FX, "L3s", 212, 0), (FX, "L7", 216, 0)],
+    "PEAK 3B": [(HA, L3X, 188, 0), (HB, "L7", 192, 0)],
+    "OUTRO A": [(HA, L3X, 200, 0), (HB, "L7", 208, 0)],
+    "OUTRO B": [(FX, L3X, 212, 0), (FX, "L7", 216, 0)],
 }
 VOCALS_EXTRA = {}
 BARE_EXCEPTIONS = []
@@ -266,8 +273,9 @@ CHORUS_SYLLABLES = [
 #   '&' and the 'a', accent on the 'a' (A' of the review, outside the closed half of the PUMP).
 #   M3 (Eb5-Bb4, then 16th pairs, then Gb-Eb syncopes): cells B, BJ, BUC, BH.
 #   Counter-line (LEAD_COUNTER): one held note in each of the two breaths of the voice, under the three choruses.
-# After a line 3 (L3s), whose last word VOX HOOK A throws into the DELAY (THROWS), the LEAD enters at step 10 of the
-# next bar, over the echo's 3rd repeat (-19.8 dB): the thrown word is heard alone for its first two repeats.
+# After a line 3, the LEAD enters at step 10 of the next bar: "terre", on that bar's downbeat, is heard alone. (With
+# option D, VOX_OPTION_D, VOX HOOK A throws "terre" into the DELAY, THROWS, and the LEAD enters over the echo's 3rd
+# repeat, -19.8 dB: the thrown word alone for its first two repeats.)
 # Line 7 is answered 0.75 beat after its end, except where a full chorus follows one bar later (39, 119, 160): the
 # voice hands over to the chorus alone, since the 2 beats before its pick-up (step 14 of that bar) begin at step 6,
 # right where line 7's mask ends. No LEAD note starts in the 2 beats before a vocal entry (check 7): the bar before
@@ -608,14 +616,14 @@ At = namedtuple("At", "bar beats")
 # for L3, whose "terre" ends 0.19 beat earlier. A throw's echoes (THROW_REPEATS of 0.75 beat after its end; the 5th is
 # 27.7 dB under the first) end 2 beats before the next vocal entry and keep out of SILENT_BARS, but for THROW_SILENT_OK
 # (automation_problems(): it also wants a throw on every placement of a listed part, and at least one).
-THROWS = [("VOX HOOK A", "DELAY", "-24 dB", "-6 dB", (3.8125, 4.875), ("L3s",))]
+THROWS = [("VOX HOOK A", "DELAY", "-24 dB", "-6 dB", (3.8125, 4.875), ("L3s",))] if VOX_OPTION_D else []
 THROW_REPEATS = 5
 # v03 review of the vocal fix (verify_vox D1): the throw on the L3s at 71 echoes into the silent bar 72 (repeats 1 and
 # 2, -6 and -12.9 dB re the word, at beats 284.7-286.3, over the end of the dry line; the riser starts at 286; the 5th
 # repeat, about -34 dB, ends half a beat into 73). The producer chose option D on every line 3, and this echo is
 # "terre" alone before the drop: kept as the only exception, to be heard at the Mac pass (bars 70-73). A throw (track,
 # bar of its placement) whose window or echo reaches a silent bar must be listed here, and every entry must be one.
-THROW_SILENT_OK = [("VOX HOOK A", 71)]
+THROW_SILENT_OK = [("VOX HOOK A", 71)] if VOX_OPTION_D else []
 
 # v03 LEAD (scratchpad rave/v03/lead/lead_v3_spec.md). Flt 1 Freq opens over the teaser of GROOVE A and through both
 # builds (Anetha rec. 8: "filtre lead 1 -> 4.8 kHz") and closes over the last statement of OUTRO A, never above the
