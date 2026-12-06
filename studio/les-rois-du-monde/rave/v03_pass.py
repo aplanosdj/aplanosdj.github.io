@@ -270,10 +270,13 @@ V02 = {
     # LEAD EQ bands 3, 4 and 8: v02 set bands 1, 2 and 7 only (rig_data.py f05d4bc; v02_pass.py 7 Gain A), so Live's
     # default, as Env 2 (v03 review of the lead, verify_devices D5). Their switches and types are quantized and have no
     # default value: they stay absolute.
-    ("LEAD", "LEAD EQ", "3 Frequency A"): DEFAULT,
+    # The frequencies of bands 3 and 4 are not Live's default_value (100 Hz, 500 Hz): the producer's v02.als holds
+    # 1000 Hz and 5000 Hz there, as v03a.als and v03.als do (read on the Mac, 6 Dec), the band's initial value in
+    # the device rig.py inserted.
+    ("LEAD", "LEAD EQ", "3 Frequency A"): "1 kHz",
     ("LEAD", "LEAD EQ", "3 Gain A"): DEFAULT,
     ("LEAD", "LEAD EQ", "3 Q A"): DEFAULT,
-    ("LEAD", "LEAD EQ", "4 Frequency A"): DEFAULT,
+    ("LEAD", "LEAD EQ", "4 Frequency A"): "5 kHz",
     ("LEAD", "LEAD EQ", "4 Gain A"): DEFAULT,
     ("LEAD", "LEAD EQ", "4 Q A"): DEFAULT,
     ("LEAD", "LEAD EQ", "8 Frequency A"): DEFAULT,
